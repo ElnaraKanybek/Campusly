@@ -1,0 +1,90 @@
+using CampusMarketplace.Api.DTOs;
+using CampusMarketplace.Api.Exceptions;
+using CampusMarketplace.Api.Services;
+using Microsoft.AspNetCore.Mvc;
+
+namespace CampusMarketplace.Api.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class MediaController(IMediaService service) : ControllerBase
+    {
+        [HttpGet("listings/{listingId:guid}")]
+        public async Task<ActionResult<List<MediaAssetItemDto>>> GetByListing(Guid listingId)
+        {
+            var assets = await service.GetByListing(listingId);
+            return Ok(assets.Select(a => a.ToDto()).ToList());
+        }
+
+        [HttpGet("{id:guid}")]
+        public async Task<ActionResult<MediaAssetItemDto>> Get(Guid id)
+        {
+            var asset = await service.GetById(id);
+            if (asset is null)
+            {
+                return NotFound();
+            }
+
+            return Ok(asset.ToDto());
+        }
+
+        [HttpGet("{id:guid}/content")]
+        public async Task<IActionResult> GetContent(Guid id)
+        {
+            var media = await service.OpenContent(id);
+            if (media is null)
+            {
+                return NotFound();
+            }
+
+            return File(media.Content, media.Asset.ContentType);
+        }
+
+        [HttpPost("listings/{listingId:guid}")]
+        [Consumes("multipart/form-data")]
+        [IgnoreAntiforgeryToken]
+        // IFormFile is bound from the form by [ApiController]; Swashbuckle rejects an explicit [FromForm] on it.
+        public async Task<ActionResult<MediaAssetItemDto>> Upload(Guid listingId, IFormFile file, [FromForm] Guid uploadedByUserId)
+        {
+            try
+            {
+                var asset = await service.Upload(listingId, uploadedByUserId, file);
+                return CreatedAtAction(nameof(Get), new { id = asset.Id }, asset.ToDto());
+            }
+            catch (InvalidOperationException exception)
+            {
+                return BadRequest(new { error = exception.Message });
+            }
+            catch (NotFoundException exception)
+            {
+                return NotFound(new { error = exception.Message });
+            }
+        }
+
+        [HttpPut("listings/{listingId:guid}/order")]
+        public async Task<ActionResult<List<MediaAssetItemDto>>> Reorder(Guid listingId, ReorderRequest request)
+        {
+            try
+            {
+                var assets = await service.Reorder(listingId, request);
+                return Ok(assets.Select(a => a.ToDto()).ToList());
+            }
+            catch (InvalidOperationException exception)
+            {
+                return BadRequest(new { error = exception.Message });
+            }
+        }
+
+        [HttpDelete("{id:guid}")]
+        public async Task<IActionResult> Delete(Guid id)
+        {
+            var deleted = await service.Delete(id);
+            if (!deleted)
+            {
+                return NotFound();
+            }
+
+            return NoContent();
+        }
+    }
+}

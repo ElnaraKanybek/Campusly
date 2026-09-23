@@ -1,0 +1,459 @@
+@CampusMarketplace.Api_HostAddress = http://localhost:5000
+@listingId = 3fa85f64-5717-4562-b3fc-2c963f66afa6
+@sellerId = 0d9a3c1e-7b2f-4e53-9c1a-2a4f6b8d1e01
+@buyerId = 5e2b7c9d-1a3f-4d8e-b6c2-9f0e1d2c3b04
+
+# Replace the ids above with real ones from your database (or run demo.http, which chains them automatically).
+
+GET {{CampusMarketplace.Api_HostAddress}}/health
+
+###
+
+### ===== Categories =====
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/categories
+Accept: application/json
+
+###
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/categories?includeInactive=true
+Accept: application/json
+
+###
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/categories/1
+Accept: application/json
+
+###
+
+# @name createCategory
+POST {{CampusMarketplace.Api_HostAddress}}/api/categories
+Content-Type: application/json
+
+{
+  "name": "Sports Gear",
+  "description": "Bikes, rackets, balls, and gym equipment"
+}
+
+###
+
+PUT {{CampusMarketplace.Api_HostAddress}}/api/categories/{{createCategory.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "Sports Equipment",
+  "description": "Bikes, rackets, balls, and gym equipment",
+  "isActive": true
+}
+
+###
+
+DELETE {{CampusMarketplace.Api_HostAddress}}/api/categories/{{createCategory.response.body.$.id}}
+
+###
+
+### ===== Users =====
+
+# @name createUser
+POST {{CampusMarketplace.Api_HostAddress}}/api/users
+Content-Type: application/json
+
+{
+  "email": "jordan.lee.{{$randomInt 1000 999999}}@example.edu",
+  "firstName": "Jordan",
+  "lastName": "Lee",
+  "campus": "Downtown",
+  "phoneNumber": "555-0142",
+  "bio": "Second-year engineering student"
+}
+
+###
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
+Accept: application/json
+
+###
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}/summary
+Accept: application/json
+
+###
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/users?email={{createUser.response.body.$.email}}
+Accept: application/json
+
+###
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/users
+Accept: application/json
+
+###
+
+PUT {{CampusMarketplace.Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "firstName": "Jordan",
+  "lastName": "Lee",
+  "campus": "North",
+  "phoneNumber": "555-0142",
+  "bio": "Moved to North campus"
+}
+
+###
+
+DELETE {{CampusMarketplace.Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
+
+###
+
+### ===== Auth =====
+
+# @name register
+POST {{CampusMarketplace.Api_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "casey.morgan.{{$randomInt 1000 999999}}@example.edu",
+  "password": "CampusPass!2026",
+  "firstName": "Casey",
+  "lastName": "Morgan",
+  "campus": "South",
+  "phoneNumber": "555-0199"
+}
+
+###
+
+# @name login
+POST {{CampusMarketplace.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{register.response.body.$.email}}",
+  "password": "CampusPass!2026"
+}
+
+###
+
+POST {{CampusMarketplace.Api_HostAddress}}/api/auth/validate
+Content-Type: application/json
+
+{
+  "accessToken": "{{login.response.body.$.accessToken}}"
+}
+
+###
+
+# @name refresh
+POST {{CampusMarketplace.Api_HostAddress}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{login.response.body.$.refreshToken}}"
+}
+
+###
+
+POST {{CampusMarketplace.Api_HostAddress}}/api/auth/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refresh.response.body.$.refreshToken}}"
+}
+
+###
+
+# @name resetRequest
+POST {{CampusMarketplace.Api_HostAddress}}/api/auth/password-reset/request
+Content-Type: application/json
+
+{
+  "email": "{{register.response.body.$.email}}"
+}
+
+###
+
+POST {{CampusMarketplace.Api_HostAddress}}/api/auth/password-reset/confirm
+Content-Type: application/json
+
+{
+  "token": "{{resetRequest.response.body.$.devResetToken}}",
+  "newPassword": "NewCampusPass!2026"
+}
+
+###
+
+### ===== Listings =====
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/listings
+Accept: application/json
+
+###
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/listings?sellerId={{sellerId}}&categoryId=1&campus=Downtown
+Accept: application/json
+
+###
+
+# @name createListing
+POST {{CampusMarketplace.Api_HostAddress}}/api/listings
+Content-Type: application/json
+
+{
+  "title": "Calculus textbook",
+  "description": "Stewart, Calculus: Early Transcendentals, 8th edition. Light highlighting.",
+  "price": 45.00,
+  "condition": "Good",
+  "categoryId": 1,
+  "sellerId": "{{sellerId}}",
+  "campus": "Downtown"
+}
+
+###
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/listings/{{createListing.response.body.$.id}}
+Accept: application/json
+
+###
+
+PUT {{CampusMarketplace.Api_HostAddress}}/api/listings/{{createListing.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "title": "Calculus textbook (price drop)",
+  "description": "Stewart, Calculus: Early Transcendentals, 8th edition. Light highlighting.",
+  "price": 39.99,
+  "condition": "Good",
+  "categoryId": 1,
+  "campus": "Downtown"
+}
+
+###
+
+DELETE {{CampusMarketplace.Api_HostAddress}}/api/listings/{{createListing.response.body.$.id}}
+
+###
+
+### ===== Inventory =====
+
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory
+Content-Type: application/json
+
+{
+  "listingId": "{{listingId}}",
+  "sellerId": "{{sellerId}}"
+}
+
+###
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{listingId}}
+Accept: application/json
+
+###
+
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/batch
+Content-Type: application/json
+
+{
+  "listingIds": [ "{{listingId}}" ]
+}
+
+###
+
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{listingId}}/reserve
+Content-Type: application/json
+
+{
+  "buyerId": "{{buyerId}}",
+  "holdHours": 24
+}
+
+###
+
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{listingId}}/release
+Content-Type: application/json
+
+{
+  "actingUserId": "{{buyerId}}"
+}
+
+###
+
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{listingId}}/sell
+Content-Type: application/json
+
+{
+  "actingUserId": "{{sellerId}}"
+}
+
+###
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{listingId}}/history
+Accept: application/json
+
+###
+
+DELETE {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{listingId}}
+
+###
+
+### ===== Filters =====
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/filters/options
+Accept: application/json
+
+###
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/filters/conditions
+Accept: application/json
+
+###
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/filters/campuses
+Accept: application/json
+
+###
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/filters/price-ranges
+Accept: application/json
+
+###
+
+# Valid: values are normalised (good -> Good, downtown -> Downtown)
+POST {{CampusMarketplace.Api_HostAddress}}/api/filters/validate
+Content-Type: application/json
+
+{
+  "minPrice": 10,
+  "maxPrice": 100,
+  "condition": "good",
+  "categoryId": 1,
+  "campus": "downtown"
+}
+
+###
+
+# Invalid: every error is reported
+POST {{CampusMarketplace.Api_HostAddress}}/api/filters/validate
+Content-Type: application/json
+
+{
+  "minPrice": 100,
+  "maxPrice": 10,
+  "condition": "mint",
+  "categoryId": null,
+  "campus": "moon"
+}
+
+###
+
+### ===== Search =====
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/search?q=calculus
+Accept: application/json
+
+###
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/search?q=calculus&condition=good&campus=downtown&sort=price_asc&page=1&pageSize=10
+Accept: application/json
+
+###
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/search?minPrice=100&maxPrice=10
+Accept: application/json
+
+###
+
+### ===== Media =====
+
+# @name upload
+POST {{CampusMarketplace.Api_HostAddress}}/api/media/listings/{{listingId}}
+Content-Type: multipart/form-data; boundary=CampusMarketplaceBoundary
+
+--CampusMarketplaceBoundary
+Content-Disposition: form-data; name="file"; filename="textbook.jpg"
+Content-Type: image/jpeg
+
+< ../../docs/sample-images/textbook.jpg
+--CampusMarketplaceBoundary
+Content-Disposition: form-data; name="uploadedByUserId"
+
+{{sellerId}}
+--CampusMarketplaceBoundary--
+
+###
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/media/listings/{{listingId}}
+Accept: application/json
+
+###
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/media/{{upload.response.body.$.id}}
+Accept: application/json
+
+###
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/media/{{upload.response.body.$.id}}/content
+
+###
+
+PUT {{CampusMarketplace.Api_HostAddress}}/api/media/listings/{{listingId}}/order
+Content-Type: application/json
+
+{
+  "orderedIds": [ "{{upload.response.body.$.id}}" ]
+}
+
+###
+
+DELETE {{CampusMarketplace.Api_HostAddress}}/api/media/{{upload.response.body.$.id}}
+
+###
+
+### ===== Messaging =====
+
+# @name start
+POST {{CampusMarketplace.Api_HostAddress}}/api/conversations
+Content-Type: application/json
+
+{
+  "listingId": "{{listingId}}",
+  "buyerId": "{{buyerId}}",
+  "initialMessage": "Hi! Is the calculus textbook still available?"
+}
+
+###
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/conversations?userId={{buyerId}}
+Accept: application/json
+
+###
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/conversations/{{start.response.body.$.id}}?userId={{buyerId}}
+Accept: application/json
+
+###
+
+POST {{CampusMarketplace.Api_HostAddress}}/api/conversations/{{start.response.body.$.id}}/messages
+Content-Type: application/json
+
+{
+  "senderId": "{{start.response.body.$.sellerId}}",
+  "body": "Yes, it is. I can meet at the library tomorrow at 2pm."
+}
+
+###
+
+GET {{CampusMarketplace.Api_HostAddress}}/api/conversations/{{start.response.body.$.id}}/messages?userId={{buyerId}}&page=1&pageSize=50
+Accept: application/json
+
+###
+
+POST {{CampusMarketplace.Api_HostAddress}}/api/conversations/{{start.response.body.$.id}}/read
+Content-Type: application/json
+
+{
+  "readerId": "{{buyerId}}"
+}
+
+###
+

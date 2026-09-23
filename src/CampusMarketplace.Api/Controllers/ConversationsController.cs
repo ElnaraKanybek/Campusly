@@ -1,0 +1,137 @@
+using CampusMarketplace.Api.DTOs;
+using CampusMarketplace.Api.Exceptions;
+using CampusMarketplace.Api.Services;
+using Microsoft.AspNetCore.Mvc;
+
+namespace CampusMarketplace.Api.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class ConversationsController(IConversationService service) : ControllerBase
+    {
+        [HttpGet]
+        public async Task<ActionResult<List<ConversationItemDto>>> Get([FromQuery] Guid? userId)
+        {
+            try
+            {
+                var conversations = await service.GetForUser(userId);
+                return Ok(conversations.Select(c => c.ToDto()).ToList());
+            }
+            catch (InvalidOperationException exception)
+            {
+                return BadRequest(new { error = exception.Message });
+            }
+        }
+
+        [HttpGet("{id:guid}")]
+        public async Task<ActionResult<ConversationItemDto>> Get(Guid id, [FromQuery] Guid? userId)
+        {
+            try
+            {
+                var conversation = await service.GetById(id, userId);
+                if (conversation is null)
+                {
+                    return NotFound();
+                }
+
+                return Ok(conversation.ToDto());
+            }
+            catch (ForbiddenException exception)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+            }
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<ConversationItemDto>> Post(StartConversationRequest request)
+        {
+            try
+            {
+                var (conversation, created) = await service.Start(request);
+                if (!created)
+                {
+                    return Ok(conversation.ToDto());
+                }
+
+                return CreatedAtAction(nameof(Get), new { id = conversation.Id }, conversation.ToDto());
+            }
+            catch (InvalidOperationException exception)
+            {
+                return BadRequest(new { error = exception.Message });
+            }
+            catch (NotFoundException exception)
+            {
+                return NotFound(new { error = exception.Message });
+            }
+            catch (ConflictException exception)
+            {
+                return Conflict(new { error = exception.Message });
+            }
+        }
+
+        [HttpGet("{id:guid}/messages")]
+        public async Task<ActionResult<List<MessageItemDto>>> Messages(Guid id, [FromQuery] Guid? userId, [FromQuery] int page = 1, [FromQuery] int pageSize = 50)
+        {
+            try
+            {
+                var messages = await service.Messages(id, userId, page, pageSize);
+                if (messages is null)
+                {
+                    return NotFound();
+                }
+
+                return Ok(messages.Select(m => m.ToDto()).ToList());
+            }
+            catch (InvalidOperationException exception)
+            {
+                return BadRequest(new { error = exception.Message });
+            }
+            catch (ForbiddenException exception)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+            }
+        }
+
+        [HttpPost("{id:guid}/messages")]
+        public async Task<ActionResult<MessageItemDto>> Send(Guid id, SendMessageRequest request)
+        {
+            try
+            {
+                var message = await service.Send(id, request);
+                if (message is null)
+                {
+                    return NotFound();
+                }
+
+                return StatusCode(StatusCodes.Status201Created, message.ToDto());
+            }
+            catch (InvalidOperationException exception)
+            {
+                return BadRequest(new { error = exception.Message });
+            }
+            catch (ForbiddenException exception)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+            }
+        }
+
+        [HttpPost("{id:guid}/read")]
+        public async Task<IActionResult> MarkRead(Guid id, MarkReadRequest request)
+        {
+            try
+            {
+                var found = await service.MarkRead(id, request);
+                if (!found)
+                {
+                    return NotFound();
+                }
+
+                return NoContent();
+            }
+            catch (ForbiddenException exception)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+            }
+        }
+    }
+}

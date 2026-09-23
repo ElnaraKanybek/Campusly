@@ -1,0 +1,76 @@
+using CampusMarketplace.Api.DTOs;
+using CampusMarketplace.Api.Exceptions;
+using CampusMarketplace.Api.Services;
+using Microsoft.AspNetCore.Mvc;
+
+namespace CampusMarketplace.Api.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class ListingsController(IListingService service) : ControllerBase
+    {
+        [HttpGet]
+        public async Task<ActionResult<List<ListingItemDto>>> Get([FromQuery] Guid? sellerId, [FromQuery] int? categoryId, [FromQuery] string? campus)
+        {
+            var listings = await service.GetAll(sellerId, categoryId, campus);
+            return Ok(listings.Select(l => l.ToDto()).ToList());
+        }
+
+        [HttpGet("{id:guid}")]
+        public async Task<ActionResult<ListingItemDto>> Get(Guid id)
+        {
+            var listing = await service.GetById(id);
+            if (listing is null)
+            {
+                return NotFound();
+            }
+
+            return Ok(listing.ToDto());
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<ListingItemDto>> Post(CreateListingRequest request)
+        {
+            try
+            {
+                var listing = await service.Create(request);
+                return CreatedAtAction(nameof(Get), new { id = listing.Id }, listing.ToDto());
+            }
+            catch (InvalidOperationException exception)
+            {
+                return BadRequest(new { error = exception.Message });
+            }
+        }
+
+        [HttpPut("{id:guid}")]
+        public async Task<ActionResult<ListingItemDto>> Update(Guid id, UpdateListingRequest request)
+        {
+            try
+            {
+                var listing = await service.Update(id, request);
+                if (listing is null)
+                {
+                    return NotFound();
+                }
+
+                return Ok(listing.ToDto());
+            }
+            catch (InvalidOperationException exception)
+            {
+                return BadRequest(new { error = exception.Message });
+            }
+        }
+
+        [HttpDelete("{id:guid}")]
+        public async Task<IActionResult> Delete(Guid id)
+        {
+            var deleted = await service.Delete(id);
+            if (!deleted)
+            {
+                return NotFound();
+            }
+
+            return NoContent();
+        }
+    }
+}
