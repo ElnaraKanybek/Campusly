@@ -233,6 +233,106 @@ DELETE {{CampusMarketplace.Api_HostAddress}}/api/listings/{{createListing.respon
 
 ###
 
+### ===== Listings: sold listings are read-only =====
+
+# @name soldSeller
+POST {{CampusMarketplace.Api_HostAddress}}/api/users
+Content-Type: application/json
+
+{
+  "email": "riley.park.{{$randomInt 1000 999999}}@example.edu",
+  "firstName": "Riley",
+  "lastName": "Park",
+  "campus": "Downtown"
+}
+
+###
+
+# @name soldBuyer
+POST {{CampusMarketplace.Api_HostAddress}}/api/users
+Content-Type: application/json
+
+{
+  "email": "sam.ortiz.{{$randomInt 1000 999999}}@example.edu",
+  "firstName": "Sam",
+  "lastName": "Ortiz",
+  "campus": "Downtown"
+}
+
+###
+
+# @name soldListing
+POST {{CampusMarketplace.Api_HostAddress}}/api/listings
+Content-Type: application/json
+
+{
+  "title": "TI-84 Plus calculator",
+  "description": "Works perfectly, new batteries.",
+  "price": 60.00,
+  "condition": "Good",
+  "categoryId": 1,
+  "sellerId": "{{soldSeller.response.body.$.id}}",
+  "campus": "Downtown"
+}
+
+###
+
+# Expect 200
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{soldListing.response.body.$.id}}/reserve
+Content-Type: application/json
+
+{
+  "buyerId": "{{soldBuyer.response.body.$.id}}",
+  "holdHours": 24
+}
+
+###
+
+# Expect 200: reserved listings are still editable
+PUT {{CampusMarketplace.Api_HostAddress}}/api/listings/{{soldListing.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "title": "TI-84 Plus calculator (reserved)",
+  "description": "Works perfectly, new batteries.",
+  "price": 55.00,
+  "condition": "Good",
+  "categoryId": 1,
+  "campus": "Downtown"
+}
+
+###
+
+# Expect 200
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{soldListing.response.body.$.id}}/sell
+Content-Type: application/json
+
+{
+  "actingUserId": "{{soldSeller.response.body.$.id}}"
+}
+
+###
+
+# Expect 409: sold listings can no longer be edited
+PUT {{CampusMarketplace.Api_HostAddress}}/api/listings/{{soldListing.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "title": "TI-84 Plus calculator (sold)",
+  "description": "Works perfectly, new batteries.",
+  "price": 10.00,
+  "condition": "Good",
+  "categoryId": 1,
+  "campus": "Downtown"
+}
+
+###
+
+# Expect 204: delete is unaffected
+DELETE {{CampusMarketplace.Api_HostAddress}}/api/listings/{{soldListing.response.body.$.id}}
+
+###
+
 ### ===== Inventory =====
 
 POST {{CampusMarketplace.Api_HostAddress}}/api/inventory

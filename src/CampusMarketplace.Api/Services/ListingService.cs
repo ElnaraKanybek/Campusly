@@ -1,4 +1,5 @@
 using CampusMarketplace.Api.DTOs;
+using CampusMarketplace.Api.Exceptions;
 using CampusMarketplace.Api.Models;
 using CampusMarketplace.Api.Repositories;
 
@@ -64,6 +65,13 @@ namespace CampusMarketplace.Api.Services
             if (listing is null)
             {
                 return null;
+            }
+
+            // Editing after a sale would rewrite the record of what was sold.
+            var availability = await inventoryService.GetById(id);
+            if (availability is { Status: AvailabilityStatus.Sold })
+            {
+                throw new ConflictException("This listing has been sold and can no longer be edited.");
             }
 
             if (request.CategoryId != listing.CategoryId)
