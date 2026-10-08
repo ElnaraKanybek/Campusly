@@ -43,6 +43,8 @@ namespace CampusMarketplace.Api.Controllers
         }
 
         [HttpPut("{id:guid}")]
+        [ProducesResponseType<ListingItemDto>(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
         public async Task<ActionResult<ListingItemDto>> Update(Guid id, UpdateListingRequest request)
         {
             try
@@ -58,6 +60,10 @@ namespace CampusMarketplace.Api.Controllers
             catch (InvalidOperationException exception)
             {
                 return BadRequest(new { error = exception.Message });
+            }
+            catch (ConflictException exception)
+            {
+                return Conflict(new { error = exception.Message });
             }
         }
 
