@@ -1,8 +1,7 @@
+using CampusMarketplace.Api.Authorization;
 using CampusMarketplace.Api.Services;
 using CampusMarketplace.Data.Context;
 using CampusMarketplace.Data.Repositories;
-using CampusMarketplace.Domain.Entities;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 
@@ -14,16 +13,15 @@ namespace CampusMarketplace.Api
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            // The signing key lives only in appsettings.Development.json; other environments must supply it.
-            if (string.IsNullOrWhiteSpace(builder.Configuration["Jwt:SigningKey"]))
-            {
-                throw new InvalidOperationException("Jwt:SigningKey is not configured. Use user-secrets or an environment variable outside Development.");
-            }
-
             builder.Services.AddControllers()
                 .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
             builder.Services.AddEndpointsApiExplorer();
-            builder.Services.AddSwaggerGen();
+            builder.Services.AddCampuslySwagger(builder.Configuration);
+
+            builder.Services.AddCampuslyAuthentication(builder.Configuration);
+            builder.Services.AddCampuslyAuthorization();
+            builder.Services.AddHttpContextAccessor();
+            builder.Services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
 
             builder.Services.AddDbContext<CampusMarketplaceDbContext>(options =>
                 options.UseSqlServer(builder.Configuration.GetConnectionString("CampusMarketplaceDatabase")));
@@ -35,13 +33,6 @@ namespace CampusMarketplace.Api
 
             builder.Services.AddScoped<IUserRepository, UserRepository>();
             builder.Services.AddScoped<IUserService, UserService>();
-
-            builder.Services.AddScoped<ICredentialRepository, CredentialRepository>();
-            builder.Services.AddScoped<IRefreshSessionRepository, RefreshSessionRepository>();
-            builder.Services.AddScoped<IPasswordResetRepository, PasswordResetRepository>();
-            builder.Services.AddScoped<IPasswordHasher<UserCredential>, PasswordHasher<UserCredential>>();
-            builder.Services.AddScoped<ITokenGenerator, TokenGenerator>();
-            builder.Services.AddScoped<IAuthService, AuthService>();
 
             builder.Services.AddScoped<IInventoryRepository, InventoryRepository>();
             builder.Services.AddScoped<IInventoryService, InventoryService>();
@@ -74,11 +65,13 @@ namespace CampusMarketplace.Api
                 }
 
                 app.UseSwagger();
-                app.UseSwaggerUI();
+                app.UseSwaggerUI(options => options.ConfigureCampuslyOAuth(app.Configuration));
             }
 
             app.UseHttpsRedirection();
 
+            // Authentication must run first so authorization sees the validated principal.
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapControllers();
@@ -88,7 +81,7 @@ namespace CampusMarketplace.Api
                 var databaseUp = await db.Database.CanConnectAsync();
                 var body = new { service = "campus-marketplace", status = databaseUp ? "Healthy" : "Unhealthy", database = databaseUp ? "Up" : "Down", timestamp = DateTime.UtcNow };
                 return databaseUp ? Results.Ok(body) : Results.Json(body, statusCode: 503);
-            });
+            }).AllowAnonymous();
 
             app.Run();
         }

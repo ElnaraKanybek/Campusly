@@ -9,12 +9,6 @@ namespace CampusMarketplace.Data.Context
 
         public DbSet<UserProfile> Users => Set<UserProfile>();
 
-        public DbSet<UserCredential> Credentials => Set<UserCredential>();
-
-        public DbSet<RefreshSession> RefreshSessions => Set<RefreshSession>();
-
-        public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
-
         public DbSet<Listing> Listings => Set<Listing>();
 
         public DbSet<ItemAvailability> Availabilities => Set<ItemAvailability>();

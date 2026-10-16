@@ -8,9 +8,7 @@ namespace CampusMarketplace.Api.Contracts
 
     public sealed record CreateAvailabilityRequest(Guid ListingId, Guid SellerId);
 
-    public sealed record ReserveRequest(Guid BuyerId, int HoldHours = 24);
-
-    public sealed record StatusChangeRequest(Guid ActingUserId);
+    public sealed record ReserveRequest(int HoldHours = 24);
 
     public sealed record BatchAvailabilityRequest(List<Guid> ListingIds);
 }

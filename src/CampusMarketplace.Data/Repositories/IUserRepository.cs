@@ -7,6 +7,7 @@ namespace CampusMarketplace.Data.Repositories
         Task<List<UserProfile>> GetAllActive();
         Task<UserProfile?> GetById(Guid id);
         Task<UserProfile?> GetByEmail(string email);
+        Task<UserProfile?> GetBySubject(string subject);
         Task Add(UserProfile user);
         Task Update(UserProfile user);
     }

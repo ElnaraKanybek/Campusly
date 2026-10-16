@@ -3,11 +3,10 @@ using CampusMarketplace.Data.Repositories;
 using CampusMarketplace.Domain.Entities;
 using CampusMarketplace.Domain.Exceptions;
 using CampusMarketplace.Domain.Services;
-using System.Net.Mail;
 
 namespace CampusMarketplace.Api.Services
 {
-    public sealed class UserService(IUserRepository repository) : IUserService
+    public sealed class UserService(IUserRepository repository, ICurrentUser currentUser) : IUserService
     {
         public async Task<List<UserProfile>> GetAll(string? email)
         {
@@ -28,12 +27,31 @@ namespace CampusMarketplace.Api.Services
             return user is { IsActive: true } ? user : null;
         }
 
+        public async Task<UserProfile?> GetCurrent()
+        {
+            var user = await repository.GetBySubject(currentUser.Subject);
+            return user is { IsActive: true } ? user : null;
+        }
+
+        public async Task<UserProfile> RequireCurrent()
+        {
+            return await GetCurrent()
+                ?? throw new ForbiddenException("No marketplace profile exists for the signed-in user. Create one with POST /api/users.");
+        }
+
         public async Task<UserProfile> Create(CreateUserRequest request)
         {
             UserRules.ValidateProfile(request.FirstName, request.LastName, request.Campus, request.PhoneNumber, request.Bio);
-            UserRules.ValidateEmail(request.Email);
 
-            var email = UserRules.NormalizeEmail(request.Email);
+            var subject = currentUser.Subject;
+            if (await repository.GetBySubject(subject) is not null)
+            {
+                throw new ConflictException("A marketplace profile already exists for the signed-in user.");
+            }
+
+            // The email is the identity provider's, so a profile can't claim someone else's address.
+            UserRules.ValidateEmail(currentUser.Email);
+            var email = UserRules.NormalizeEmail(currentUser.Email!);
             if (await repository.GetByEmail(email) is not null)
             {
                 throw new ConflictException($"A user with email '{email}' already exists.");
@@ -43,6 +61,7 @@ namespace CampusMarketplace.Api.Services
             var user = new UserProfile
             {
                 Id = Guid.NewGuid(),
+                IdentitySubject = subject,
                 Email = email,
                 FirstName = request.FirstName.Trim(),
                 LastName = request.LastName.Trim(),
@@ -68,6 +87,8 @@ namespace CampusMarketplace.Api.Services
                 return null;
             }
 
+            UserRules.EnsureSelf(user, (await RequireCurrent()).Id);
+
             user.FirstName = request.FirstName.Trim();
             user.LastName = request.LastName.Trim();
             user.Campus = request.Campus.Trim();
@@ -86,6 +107,8 @@ namespace CampusMarketplace.Api.Services
             {
                 return false;
             }
+
+            UserRules.EnsureSelf(user, (await RequireCurrent()).Id);
 
             user.IsActive = false;
             user.UpdatedAt = DateTime.UtcNow;

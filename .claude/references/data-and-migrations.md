@@ -15,13 +15,12 @@ Read this when touching `Domain/Entities/`, `Data/Context/`, `Data/Configuration
 | Time | All `DateTime`/`DateTime?` go through `UtcDateTimeConverter` (sets `Kind = Utc` on read). Always write `DateTime.UtcNow`. | `ConfigureConventions` |
 | Money | `decimal` with `.HasPrecision(10, 2)` | per entity |
 | Enums | `.HasConversion<string>().HasMaxLength(20)` | per entity |
-| Uniqueness | `HasIndex(...).IsUnique()` (emails, slugs, token hashes, `(ListingId, BuyerId)` on conversations, `(Type, Value)` on filter options) | per entity |
+| Uniqueness | `HasIndex(...).IsUnique()` (emails, slugs, identity subjects, `(ListingId, BuyerId)` on conversations, `(Type, Value)` on filter options) | per entity |
 | Lookups | Index FK-like columns used in `Where` (`SellerId`, `CategoryId`, `Campus`, `Price`, `ListingId`) | per entity |
 
 ## Relationships
 
 Hard FKs (all `DeleteBehavior.Restrict` except messages):
-- `Credentials.UserId` → `Users` (one-to-one)
 - `Listings.CategoryId` → `Categories`
 - `Listings.SellerId` → `Users`
 - `Messages.ConversationId` → `Conversations` (**Cascade**)

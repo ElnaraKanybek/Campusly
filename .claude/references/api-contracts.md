@@ -20,10 +20,10 @@ Read this when adding or changing an endpoint, a DTO, or error handling. The mac
 | Not found | service returns `null` / `false`, or `NotFoundException` | `404` | none, or `{ error }` |
 | Validation / business rule | `InvalidOperationException` | `400` | `{ "error": "..." }` |
 | Bad filters (search) | `FilterValidationFailedException` | `400` | `{ "error": "...", "errors": ["..."] }` |
-| Bad credentials / token | `UnauthorizedAccessException` | `401` | `{ "error": "..." }` |
-| Not participant / not owner | `ForbiddenException` | `403` | `{ "error": "..." }` |
+| Missing / invalid access token | JWT bearer handler (before the controller) | `401` | none, `WWW-Authenticate: Bearer` |
+| Token lacks the policy's scope | authorization middleware | `403` | none |
+| Not participant / not owner / no profile yet | `ForbiddenException` | `403` | `{ "error": "..." }` |
 | State conflict / duplicate / concurrency | `ConflictException` | `409` | `{ "error": "..." }` |
-| Account locked | `LockedException` | `423` | `{ "error": "..." }` |
 | DB unreachable | — | `503` from `/health` | health body |
 
 Each action catches **only** the exceptions its service can throw. There's no global exception middleware, so an uncaught exception becomes a 500. If you add a new throw to a service, update every controller action that calls it.
@@ -32,9 +32,6 @@ Each action catches **only** the exceptions its service can throw. There's no gl
 
 ```
 GET    /health
-
-POST   /api/auth/register | login | refresh | logout | validate
-POST   /api/auth/password-reset/request | password-reset/confirm
 
 GET    /api/categories[?includeInactive=true]      POST /api/categories
 GET|PUT|DELETE /api/categories/{id:int}            (DELETE = soft delete)
@@ -76,15 +73,14 @@ For the exact request/response fields, read the matching `Contracts/<Area>Reques
 - Update requests leave out immutable fields (e.g. `UpdateListingRequest` has no `SellerId`).
 - Response mapping goes in `Controllers/DtoMappings.cs` as `ToDto()` / `ToSummaryDto()` / `To<Purpose>Dto()` extension methods. Computed fields like `MediaAssetItemDto.Url` and the search snippet (150 chars) are built there.
 
-## Acting-user parameters (pre-auth)
+## Authentication and the acting user
 
-Until JWT enforcement lands, identity is passed explicitly:
+See `docs/authentication.md` for the full endpoint → scope table.
 
-- `sellerId` in `CreateListingRequest`
-- `buyerId` in `ReserveRequest`
-- `actingUserId` in `StatusChangeRequest` (release/sell), plus conversation and message requests
-
-Keep new endpoints consistent: a single acting-user id field, checked in the service, with `ForbiddenException` on mismatch.
+- Every action is `[AllowAnonymous]` or `[Authorize(Policy = Scopes.X)]`.
+- The acting user is **never** a request field. Services call `IUserService.RequireCurrent()`, which resolves the profile linked to the token's `sub`. It throws `ForbiddenException` (403) if the caller hasn't created a profile with `POST /api/users`.
+- Ownership mismatches (not the seller, not a participant, not yourself) → `ForbiddenException` (403).
+- Filters that pick *whose* data to list (e.g. `GET /api/listings?sellerId=`) are fine; they aren't the acting user.
 
 ## When you change the contract
 

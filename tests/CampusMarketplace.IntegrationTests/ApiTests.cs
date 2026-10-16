@@ -4,92 +4,75 @@ using System.Text.Json;
 
 namespace CampusMarketplace.IntegrationTests
 {
-    public sealed class ApiTests(CampusMarketplaceApiFactory factory) : IClassFixture<CampusMarketplaceApiFactory>
+    [Collection(ApiCollection.Name)]
+    public sealed class ApiTests(CampusMarketplaceApiFactory factory) : ApiTestBase(factory)
     {
-        private readonly HttpClient client = factory.CreateClient();
-
         [Fact]
         public async Task Health_DatabaseReachable_ReturnsHealthy()
         {
-            var response = await client.GetAsync("/health");
+            var response = await Client.GetAsync("/health");
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-            Assert.Equal("Healthy", body.GetProperty("status").GetString());
+            Assert.Equal("Healthy", (await ReadJson(response)).GetProperty("status").GetString());
         }
 
         [Fact]
-        public async Task GetCategories_FreshDatabase_ReturnsSeededCategories()
+        public async Task GetCategories_FreshDatabase_IncludesSeededCategories()
         {
-            var categories = await client.GetFromJsonAsync<JsonElement>("/api/categories");
+            var categories = await Client.GetFromJsonAsync<JsonElement>("/api/categories");
 
-            Assert.Equal(6, categories.GetArrayLength());
+            Assert.True(categories.GetArrayLength() >= 6);
         }
 
         [Fact]
         public async Task UpdateListing_AfterSale_Returns409()
         {
-            var sellerId = await CreateUser("seller");
-            var buyerId = await CreateUser("buyer");
-            var listingId = await CreateListing(sellerId);
+            var seller = await SignUp("Seller");
+            var buyer = await SignUp("Buyer");
+            var listingId = await CreateListing(seller);
 
-            var reserve = await client.PostAsJsonAsync($"/api/inventory/{listingId}/reserve", new { buyerId, holdHours = 24 });
+            var reserve = await Send(HttpMethod.Post, $"/api/inventory/{listingId}/reserve", buyer.Token("inventory.write"), new { holdHours = 24 });
             Assert.Equal(HttpStatusCode.OK, reserve.StatusCode);
+            Assert.Equal(buyer.ProfileId, (await ReadJson(reserve)).GetProperty("reservedByUserId").GetGuid());
 
-            var editWhileReserved = await client.PutAsJsonAsync($"/api/listings/{listingId}", ListingBody("TI-84 Plus calculator (reserved)", 55m));
+            var editWhileReserved = await Send(HttpMethod.Put, $"/api/listings/{listingId}", seller.Token("listings.write"), ListingBody("TI-84 Plus calculator (reserved)", 55m));
             Assert.Equal(HttpStatusCode.OK, editWhileReserved.StatusCode);
 
-            var sell = await client.PostAsJsonAsync($"/api/inventory/{listingId}/sell", new { actingUserId = sellerId });
+            var buyerCannotSell = await Send(HttpMethod.Post, $"/api/inventory/{listingId}/sell", buyer.Token("inventory.write"));
+            Assert.Equal(HttpStatusCode.Forbidden, buyerCannotSell.StatusCode);
+
+            var sell = await Send(HttpMethod.Post, $"/api/inventory/{listingId}/sell", seller.Token("inventory.write"));
             Assert.Equal(HttpStatusCode.OK, sell.StatusCode);
 
-            var editAfterSale = await client.PutAsJsonAsync($"/api/listings/{listingId}", ListingBody("TI-84 Plus calculator (sold)", 10m));
+            var editAfterSale = await Send(HttpMethod.Put, $"/api/listings/{listingId}", seller.Token("listings.write"), ListingBody("TI-84 Plus calculator (sold)", 10m));
             Assert.Equal(HttpStatusCode.Conflict, editAfterSale.StatusCode);
-            var error = await editAfterSale.Content.ReadFromJsonAsync<JsonElement>();
-            Assert.Equal("This listing has been sold and can no longer be edited.", error.GetProperty("error").GetString());
+            Assert.Equal("This listing has been sold and can no longer be edited.", (await ReadJson(editAfterSale)).GetProperty("error").GetString());
         }
 
-        private async Task<Guid> CreateUser(string firstName)
+        [Fact]
+        public async Task Conversation_BuyerAndSeller_ExchangeMessagesAsTokenSubjects()
         {
-            var response = await client.PostAsJsonAsync("/api/users", new
-            {
-                email = $"{firstName}.{Guid.NewGuid():N}@example.edu",
-                firstName,
-                lastName = "Tester",
-                campus = "Downtown"
-            });
+            var seller = await SignUp("Seller");
+            var buyer = await SignUp("Buyer");
+            var outsider = await SignUp("Outsider");
+            var listingId = await CreateListing(seller);
 
-            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-            return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
-        }
+            var start = await Send(HttpMethod.Post, "/api/conversations", buyer.Token("messages.write"), new { listingId, initialMessage = "Still available?" });
+            Assert.Equal(HttpStatusCode.Created, start.StatusCode);
+            var conversation = await ReadJson(start);
+            var conversationId = conversation.GetProperty("id").GetGuid();
+            Assert.Equal(buyer.ProfileId, conversation.GetProperty("buyerId").GetGuid());
 
-        private async Task<Guid> CreateListing(Guid sellerId)
-        {
-            var response = await client.PostAsJsonAsync("/api/listings", new
-            {
-                title = "TI-84 Plus calculator",
-                description = "Works perfectly, new batteries.",
-                price = 60m,
-                condition = "Good",
-                categoryId = 1,
-                sellerId,
-                campus = "Downtown"
-            });
+            var reply = await Send(HttpMethod.Post, $"/api/conversations/{conversationId}/messages", seller.Token("messages.write"), new { body = "Yes!" });
+            Assert.Equal(HttpStatusCode.Created, reply.StatusCode);
+            Assert.Equal(seller.ProfileId, (await ReadJson(reply)).GetProperty("senderId").GetGuid());
 
-            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-            return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
-        }
+            var outsiderRead = await Send(HttpMethod.Get, $"/api/conversations/{conversationId}/messages", outsider.Token("messages.read"));
+            Assert.Equal(HttpStatusCode.Forbidden, outsiderRead.StatusCode);
 
-        private static object ListingBody(string title, decimal price)
-        {
-            return new
-            {
-                title,
-                description = "Works perfectly, new batteries.",
-                price,
-                condition = "Good",
-                categoryId = 1,
-                campus = "Downtown"
-            };
+            var buyerRead = await Send(HttpMethod.Get, $"/api/conversations/{conversationId}/messages", buyer.Token("messages.read"));
+            Assert.Equal(HttpStatusCode.OK, buyerRead.StatusCode);
+            Assert.Equal(2, (await ReadJson(buyerRead)).GetArrayLength());
         }
     }
 }

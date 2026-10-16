@@ -25,26 +25,32 @@ Check `GET /health`. It should return `{ "status": "Healthy", "database": "Up" }
 | Key | File | Notes |
 |---|---|---|
 | `ConnectionStrings:CampusMarketplaceDatabase` | `appsettings.json` | LocalDB by default |
-| `Jwt:*` (Issuer, Audience, SigningKey, AccessTokenMinutes, RefreshTokenDays) | `appsettings.Development.json` | The app **throws on startup** if `SigningKey` is missing. Outside Dev, use user-secrets or env vars (`Jwt__SigningKey`). |
+| `Authentication:*` (Authority, Audience, RequireHttpsMetadata) | `appsettings.Development.json` | Points at the local Keycloak realm. The app **throws on startup** if Authority/Audience are missing. Outside Dev, supply them as env vars (`Authentication__Authority`). No secret is needed. |
+| `Swagger:*` (OAuthClientId, AuthorizationUrl, TokenUrl) | `appsettings.Development.json` | Enables the Swagger **Authorize** button (code + PKCE as `campusly-swagger`). |
+| `KEYCLOAK_ADMIN_USERNAME` / `KEYCLOAK_ADMIN_PASSWORD` | `.env` (git-ignored; copy `.env.example`) | Keycloak admin console only. |
 | `Media:*` (StorageRoot, MaxFileSizeBytes, MaxImagesPerListing, AllowedContentTypes) | `appsettings.json` | uploads go to `src/CampusMarketplace.Api/App_Data/uploads`. This folder is **not** gitignored yet, so don't commit uploads. |
 
 ## A typical demo flow (via `CampusMarketplace.Api.http`)
 
-1. `POST /api/users` or `POST /api/auth/register` to create a seller and a buyer.
-2. `POST /api/listings` with `sellerId`, `categoryId` (1–6), `condition` (`New`/`LikeNew`/`Good`/`Fair`/`Poor`), `campus`. Availability is created automatically.
+0. `docker compose up -d keycloak`, register two accounts on the Keycloak sign-in page, and get a token for each with `./scripts/get-dev-token.ps1` (or use Swagger's **Authorize**). Paste them into `@sellerToken` / `@buyerToken`.
+1. `POST /api/users` with each token to create the seller's and buyer's profiles.
+2. `POST /api/listings` (seller token) with `categoryId` (1–6), `condition` (`New`/`LikeNew`/`Good`/`Fair`/`Poor`), `campus`. Availability is created automatically.
 3. `POST /api/media/listings/{listingId}` (multipart) to attach a photo.
 4. `GET /api/search?q=calculator&campus=North` to find it.
 5. `POST /api/conversations` → `POST /api/conversations/{id}/messages` to talk.
-6. `POST /api/inventory/{listingId}/reserve` (`buyerId`, `holdHours`), then `/sell` (`actingUserId` = seller).
+6. `POST /api/inventory/{listingId}/reserve` (buyer token, `holdHours`), then `/sell` (seller token).
 7. `GET /api/inventory/{listingId}/history` to see the audit trail.
 
-The ids at the top of the `.http` file are placeholders. Replace them, or chain with `# @name` responses.
+The tokens and `@listingId` at the top of the `.http` file are placeholders. Tokens expire after 5 minutes.
 
 ## Troubleshooting
 
 | Symptom | Fix |
 |---|---|
-| `Jwt:SigningKey is not configured` | You're not in Development. Set `ASPNETCORE_ENVIRONMENT=Development` or supply the key. |
+| `Authentication:Authority and Authentication:Audience must be configured` | You're not in Development. Set `ASPNETCORE_ENVIRONMENT=Development` or supply them. |
+| Every protected call returns 401 | Keycloak isn't running (`docker compose up -d keycloak`), the token expired (5 min), or it was issued by another realm/host. |
+| 403 with no body | The token lacks the endpoint's scope; request it in Swagger's Authorize dialog or `get-dev-token.ps1 -Scopes`. |
+| 403 "No marketplace profile exists..." | Call `POST /api/users` once with a `users.write` token. |
 | Can't connect to `(localdb)\MSSQLLocalDB` | `sqllocaldb start MSSQLLocalDB`. If it's missing, run `sqllocaldb create MSSQLLocalDB`. |
 | Pending model changes / migration errors after pulling | `dotnet build`, then restart the API. If the schema is badly out of sync, run `./scripts/reset-databases.ps1`. |
 | Reset script says the DB is in use | Stop the API (and any SSMS/VS SQL connections) first. |

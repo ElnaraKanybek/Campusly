@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CampusMarketplace.Api.Services
 {
-    public sealed class InventoryService(IInventoryRepository repository) : IInventoryService
+    public sealed class InventoryService(IInventoryRepository repository, IUserService userService) : IInventoryService
     {
         private const int MaxBatchSize = 100;
 
@@ -88,7 +88,8 @@ namespace CampusMarketplace.Api.Services
 
         public async Task<ItemAvailability?> Reserve(Guid listingId, ReserveRequest request)
         {
-            AvailabilityRules.ValidateReservation(request.BuyerId, request.HoldHours);
+            var buyer = await userService.RequireCurrent();
+            AvailabilityRules.ValidateReservation(buyer.Id, request.HoldHours);
 
             var item = await repository.GetById(listingId);
             if (item is null)
@@ -96,31 +97,33 @@ namespace CampusMarketplace.Api.Services
                 return null;
             }
 
-            await Save(item, AvailabilityRules.Reserve(item, request.BuyerId, request.HoldHours, DateTime.UtcNow));
+            await Save(item, AvailabilityRules.Reserve(item, buyer.Id, request.HoldHours, DateTime.UtcNow));
             return item;
         }
 
-        public async Task<ItemAvailability?> Release(Guid listingId, StatusChangeRequest request)
+        public async Task<ItemAvailability?> Release(Guid listingId)
         {
+            var actingUser = await userService.RequireCurrent();
             var item = await repository.GetById(listingId);
             if (item is null)
             {
                 return null;
             }
 
-            await Save(item, AvailabilityRules.Release(item, request.ActingUserId, DateTime.UtcNow));
+            await Save(item, AvailabilityRules.Release(item, actingUser.Id, DateTime.UtcNow));
             return item;
         }
 
-        public async Task<ItemAvailability?> Sell(Guid listingId, StatusChangeRequest request)
+        public async Task<ItemAvailability?> Sell(Guid listingId)
         {
+            var actingUser = await userService.RequireCurrent();
             var item = await repository.GetById(listingId);
             if (item is null)
             {
                 return null;
             }
 
-            await Save(item, AvailabilityRules.Sell(item, request.ActingUserId, DateTime.UtcNow));
+            await Save(item, AvailabilityRules.Sell(item, actingUser.Id, DateTime.UtcNow));
             return item;
         }
 

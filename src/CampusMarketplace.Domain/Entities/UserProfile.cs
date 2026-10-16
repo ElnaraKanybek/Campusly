@@ -6,6 +6,10 @@ namespace CampusMarketplace.Domain.Entities
     {
         public Guid Id { get; set; }
 
+        // The identity provider's stable "sub" for this person; links a token to a marketplace profile.
+        [MaxLength(255)]
+        public string? IdentitySubject { get; set; }
+
         [Required]
         [MaxLength(256)]
         public string Email { get; set; } = string.Empty;

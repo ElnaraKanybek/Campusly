@@ -9,6 +9,7 @@ namespace CampusMarketplace.Data.Configurations
         public void Configure(EntityTypeBuilder<UserProfile> builder)
         {
             builder.HasIndex(u => u.Email).IsUnique();
+            builder.HasIndex(u => u.IdentitySubject).IsUnique();
         }
     }
 }

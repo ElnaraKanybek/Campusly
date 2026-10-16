@@ -1,7 +1,9 @@
+using CampusMarketplace.Api.Authorization;
 using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Api.Services;
 using CampusMarketplace.Domain.Entities;
 using CampusMarketplace.Domain.Exceptions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CampusMarketplace.Api.Controllers
@@ -10,6 +12,7 @@ namespace CampusMarketplace.Api.Controllers
     [Route("api/[controller]")]
     public class CategoriesController(ICategoryService service) : ControllerBase
     {
+        [AllowAnonymous]
         [HttpGet]
         public async Task<ActionResult<List<CategoryItemDto>>> Get([FromQuery] bool includeInactive = false)
         {
@@ -17,6 +20,7 @@ namespace CampusMarketplace.Api.Controllers
             return Ok(categories.Select(c => c.ToDto()).ToList());
         }
 
+        [AllowAnonymous]
         [HttpGet("{id:int}")]
         public async Task<ActionResult<CategoryItemDto>> Get(int id)
         {
@@ -29,6 +33,7 @@ namespace CampusMarketplace.Api.Controllers
             return Ok(category.ToDto());
         }
 
+        [Authorize(Policy = Scopes.CatalogAdmin)]
         [HttpPost]
         public async Task<ActionResult<CategoryItemDto>> Post(CreateCategoryRequest request)
         {
@@ -47,6 +52,7 @@ namespace CampusMarketplace.Api.Controllers
             }
         }
 
+        [Authorize(Policy = Scopes.CatalogAdmin)]
         [HttpPut("{id:int}")]
         public async Task<ActionResult<CategoryItemDto>> Update(int id, UpdateCategoryRequest request)
         {
@@ -70,6 +76,7 @@ namespace CampusMarketplace.Api.Controllers
             }
         }
 
+        [Authorize(Policy = Scopes.CatalogAdmin)]
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {

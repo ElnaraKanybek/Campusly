@@ -34,6 +34,14 @@ namespace CampusMarketplace.Domain.Services
             }
         }
 
+        public static void EnsureSeller(Listing listing, Guid actingUserId)
+        {
+            if (listing.SellerId != actingUserId)
+            {
+                throw new ForbiddenException("Only the seller can change this listing.");
+            }
+        }
+
         // Editing after a sale would rewrite the record of what was sold.
         public static void EnsureEditable(ItemAvailability? availability)
         {

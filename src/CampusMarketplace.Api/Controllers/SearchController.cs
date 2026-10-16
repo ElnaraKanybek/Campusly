@@ -2,6 +2,7 @@ using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Api.Services;
 using CampusMarketplace.Domain.Entities;
 using CampusMarketplace.Domain.Exceptions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CampusMarketplace.Api.Controllers
@@ -10,6 +11,7 @@ namespace CampusMarketplace.Api.Controllers
     [Route("api/[controller]")]
     public class SearchController(ISearchService service) : ControllerBase
     {
+        [AllowAnonymous]
         [HttpGet]
         public async Task<ActionResult<PagedResultDto<SearchResultItemDto>>> Get(
             [FromQuery] string? q,

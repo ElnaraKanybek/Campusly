@@ -27,11 +27,7 @@ namespace CampusMarketplace.Api.Services
             ListingRules.Validate(request.Title, request.Description, request.Price, request.Condition, request.Campus);
 
             await EnsureCategoryIsActive(request.CategoryId);
-
-            if (request.SellerId == Guid.Empty || await userService.GetById(request.SellerId) is null)
-            {
-                throw new InvalidOperationException($"Seller {request.SellerId} does not exist.");
-            }
+            var seller = await userService.RequireCurrent();
 
             var now = DateTime.UtcNow;
             var listing = new Listing
@@ -42,7 +38,7 @@ namespace CampusMarketplace.Api.Services
                 Price = request.Price,
                 Condition = request.Condition,
                 CategoryId = request.CategoryId,
-                SellerId = request.SellerId,
+                SellerId = seller.Id,
                 Campus = request.Campus.Trim(),
                 CreatedAt = now,
                 UpdatedAt = now
@@ -67,6 +63,7 @@ namespace CampusMarketplace.Api.Services
                 return null;
             }
 
+            ListingRules.EnsureSeller(listing, (await userService.RequireCurrent()).Id);
             ListingRules.EnsureEditable(await inventoryService.GetById(id));
 
             if (request.CategoryId != listing.CategoryId)
@@ -93,6 +90,8 @@ namespace CampusMarketplace.Api.Services
             {
                 return false;
             }
+
+            ListingRules.EnsureSeller(listing, (await userService.RequireCurrent()).Id);
 
             return await unitOfWork.InTransaction(async () =>
             {

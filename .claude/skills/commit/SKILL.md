@@ -18,7 +18,7 @@ Run these in parallel: `git status --short`, `git diff`, `git diff --staged`, `g
 Don't stage, and point out:
 - `.vs/`, `bin/`, `obj/`, `*.user`
 - uploaded files under `src/CampusMarketplace.Api/App_Data/` (not gitignored yet)
-- secrets: any real `Jwt:SigningKey`, connection strings with passwords, `.env`
+- secrets: connection strings with passwords, `.env`, any client secret or Keycloak admin credential
 
 Check the following:
 - A changed model or DbContext needs a matching migration **and** the updated `CampusMarketplaceDbContextModelSnapshot.cs` in the same commit.

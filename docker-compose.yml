@@ -1,0 +1,13 @@
+# Local identity provider for development only. Start with:  docker compose up -d keycloak
+# Admin console: http://localhost:8080/admin  (credentials from .env; see .env.example)
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:?set KEYCLOAK_ADMIN_USERNAME in .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./deploy/keycloak/campusly-realm.json:/opt/keycloak/data/import/campusly-realm.json:ro

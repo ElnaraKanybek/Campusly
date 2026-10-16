@@ -13,13 +13,14 @@ namespace CampusMarketplace.UnitTests.Services
     public class InventoryServiceTests
     {
         private readonly IInventoryRepository repository = Substitute.For<IInventoryRepository>();
+        private readonly IUserService userService = Substitute.For<IUserService>();
         private readonly InventoryService service;
         private readonly Guid sellerId = Guid.NewGuid();
         private readonly Guid buyerId = Guid.NewGuid();
 
         public InventoryServiceTests()
         {
-            service = new InventoryService(repository);
+            service = new InventoryService(repository, userService);
         }
 
         [Fact]
@@ -27,7 +28,7 @@ namespace CampusMarketplace.UnitTests.Services
         {
             var item = Existing(AvailabilityStatus.Available);
 
-            var result = await service.Reserve(item.ListingId, new ReserveRequest(buyerId, 24));
+            var result = await ActingAs(buyerId).Reserve(item.ListingId, new ReserveRequest(24));
 
             Assert.NotNull(result);
             Assert.Equal(AvailabilityStatus.Reserved, result.Status);
@@ -44,7 +45,7 @@ namespace CampusMarketplace.UnitTests.Services
         {
             var item = Existing(AvailabilityStatus.Available);
 
-            await Assert.ThrowsAsync<InvalidOperationException>(() => service.Reserve(item.ListingId, new ReserveRequest(buyerId, holdHours)));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => ActingAs(buyerId).Reserve(item.ListingId, new ReserveRequest(holdHours)));
         }
 
         [Fact]
@@ -52,7 +53,7 @@ namespace CampusMarketplace.UnitTests.Services
         {
             var item = Existing(AvailabilityStatus.Reserved, reservedBy: Guid.NewGuid(), reservedUntil: DateTime.UtcNow.AddHours(1));
 
-            await Assert.ThrowsAsync<ConflictException>(() => service.Reserve(item.ListingId, new ReserveRequest(buyerId)));
+            await Assert.ThrowsAsync<ConflictException>(() => ActingAs(buyerId).Reserve(item.ListingId, new ReserveRequest()));
         }
 
         [Fact]
@@ -60,7 +61,7 @@ namespace CampusMarketplace.UnitTests.Services
         {
             var item = Existing(AvailabilityStatus.Sold);
 
-            await Assert.ThrowsAsync<ConflictException>(() => service.Reserve(item.ListingId, new ReserveRequest(buyerId)));
+            await Assert.ThrowsAsync<ConflictException>(() => ActingAs(buyerId).Reserve(item.ListingId, new ReserveRequest()));
         }
 
         [Fact]
@@ -68,7 +69,7 @@ namespace CampusMarketplace.UnitTests.Services
         {
             var item = Existing(AvailabilityStatus.Available);
 
-            await Assert.ThrowsAsync<InvalidOperationException>(() => service.Reserve(item.ListingId, new ReserveRequest(sellerId)));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => ActingAs(sellerId).Reserve(item.ListingId, new ReserveRequest()));
         }
 
         [Fact]
@@ -76,7 +77,7 @@ namespace CampusMarketplace.UnitTests.Services
         {
             var item = Existing(AvailabilityStatus.Reserved, reservedBy: Guid.NewGuid(), reservedUntil: DateTime.UtcNow.AddMinutes(-1));
 
-            var result = await service.Reserve(item.ListingId, new ReserveRequest(buyerId));
+            var result = await ActingAs(buyerId).Reserve(item.ListingId, new ReserveRequest());
 
             Assert.Equal(buyerId, result!.ReservedByUserId);
             await repository.Received(1).Update(item, Arg.Is<List<AvailabilityHistory>>(h =>
@@ -88,7 +89,7 @@ namespace CampusMarketplace.UnitTests.Services
         [Fact]
         public async Task Reserve_MissingListing_ReturnsNull()
         {
-            Assert.Null(await service.Reserve(Guid.NewGuid(), new ReserveRequest(buyerId)));
+            Assert.Null(await ActingAs(buyerId).Reserve(Guid.NewGuid(), new ReserveRequest()));
         }
 
         [Fact]
@@ -97,7 +98,7 @@ namespace CampusMarketplace.UnitTests.Services
             var item = Existing(AvailabilityStatus.Available);
             repository.Update(item, Arg.Any<List<AvailabilityHistory>>()).ThrowsAsync(new DbUpdateConcurrencyException("changed"));
 
-            await Assert.ThrowsAsync<ConflictException>(() => service.Reserve(item.ListingId, new ReserveRequest(buyerId)));
+            await Assert.ThrowsAsync<ConflictException>(() => ActingAs(buyerId).Reserve(item.ListingId, new ReserveRequest()));
         }
 
         [Fact]
@@ -105,7 +106,7 @@ namespace CampusMarketplace.UnitTests.Services
         {
             var item = Existing(AvailabilityStatus.Reserved, reservedBy: buyerId, reservedUntil: DateTime.UtcNow.AddHours(1));
 
-            var result = await service.Release(item.ListingId, new StatusChangeRequest(buyerId));
+            var result = await ActingAs(buyerId).Release(item.ListingId);
 
             Assert.Equal(AvailabilityStatus.Available, result!.Status);
             Assert.Null(result.ReservedByUserId);
@@ -117,7 +118,7 @@ namespace CampusMarketplace.UnitTests.Services
         {
             var item = Existing(AvailabilityStatus.Reserved, reservedBy: buyerId, reservedUntil: DateTime.UtcNow.AddHours(1));
 
-            await Assert.ThrowsAsync<ForbiddenException>(() => service.Release(item.ListingId, new StatusChangeRequest(Guid.NewGuid())));
+            await Assert.ThrowsAsync<ForbiddenException>(() => ActingAs(Guid.NewGuid()).Release(item.ListingId));
         }
 
         [Fact]
@@ -125,7 +126,7 @@ namespace CampusMarketplace.UnitTests.Services
         {
             var item = Existing(AvailabilityStatus.Available);
 
-            await Assert.ThrowsAsync<ConflictException>(() => service.Release(item.ListingId, new StatusChangeRequest(sellerId)));
+            await Assert.ThrowsAsync<ConflictException>(() => ActingAs(sellerId).Release(item.ListingId));
         }
 
         [Fact]
@@ -133,7 +134,7 @@ namespace CampusMarketplace.UnitTests.Services
         {
             var item = Existing(AvailabilityStatus.Reserved, reservedBy: buyerId, reservedUntil: DateTime.UtcNow.AddHours(1));
 
-            var result = await service.Sell(item.ListingId, new StatusChangeRequest(sellerId));
+            var result = await ActingAs(sellerId).Sell(item.ListingId);
 
             Assert.Equal(AvailabilityStatus.Sold, result!.Status);
             Assert.Equal(buyerId, result.ReservedByUserId);
@@ -145,7 +146,7 @@ namespace CampusMarketplace.UnitTests.Services
         {
             var item = Existing(AvailabilityStatus.Available);
 
-            await Assert.ThrowsAsync<ForbiddenException>(() => service.Sell(item.ListingId, new StatusChangeRequest(buyerId)));
+            await Assert.ThrowsAsync<ForbiddenException>(() => ActingAs(buyerId).Sell(item.ListingId));
         }
 
         [Fact]
@@ -153,7 +154,7 @@ namespace CampusMarketplace.UnitTests.Services
         {
             var item = Existing(AvailabilityStatus.Sold);
 
-            await Assert.ThrowsAsync<ConflictException>(() => service.Sell(item.ListingId, new StatusChangeRequest(sellerId)));
+            await Assert.ThrowsAsync<ConflictException>(() => ActingAs(sellerId).Sell(item.ListingId));
         }
 
         [Fact]
@@ -181,6 +182,13 @@ namespace CampusMarketplace.UnitTests.Services
             await service.GetBatch(new BatchAvailabilityRequest([id, id]));
 
             await repository.Received(1).GetByIds(Arg.Is<List<Guid>>(ids => ids.Count == 1 && ids[0] == id));
+        }
+
+        // The caller comes from the access token in production; here the user service stands in for it.
+        private InventoryService ActingAs(Guid userId)
+        {
+            userService.RequireCurrent().Returns(new UserProfile { Id = userId });
+            return service;
         }
 
         private ItemAvailability Existing(AvailabilityStatus status, Guid? reservedBy = null, DateTime? reservedUntil = null)
