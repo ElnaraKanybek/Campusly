@@ -1,4 +1,4 @@
-using CampusMarketplace.Api.Models;
+using CampusMarketplace.Domain.Entities;
 
 namespace CampusMarketplace.Api.Services
 {

@@ -1,7 +1,7 @@
-using CampusMarketplace.Api.Data;
-using CampusMarketplace.Api.Models;
-using CampusMarketplace.Api.Repositories;
 using CampusMarketplace.Api.Services;
+using CampusMarketplace.Data.Context;
+using CampusMarketplace.Data.Repositories;
+using CampusMarketplace.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
@@ -56,7 +56,8 @@ namespace CampusMarketplace.Api
             builder.Services.AddScoped<ISearchService, SearchService>();
 
             builder.Services.AddScoped<IMediaRepository, MediaRepository>();
-            builder.Services.AddScoped<IFileStorage, LocalFileStorage>();
+            var mediaRoot = Path.Combine(builder.Environment.ContentRootPath, builder.Configuration["Media:StorageRoot"] ?? "App_Data/uploads");
+            builder.Services.AddScoped<IFileStorage>(_ => new LocalFileStorage(mediaRoot));
             builder.Services.AddScoped<IMediaService, MediaService>();
 
             builder.Services.AddScoped<IConversationRepository, ConversationRepository>();

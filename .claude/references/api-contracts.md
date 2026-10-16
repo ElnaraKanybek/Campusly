@@ -8,7 +8,7 @@ Read this when adding or changing an endpoint, a DTO, or error handling. The mac
 - JSON: camelCase properties; enums serialised as **strings** (`JsonStringEnumConverter` in `Program.cs`).
 - Timestamps are UTC and always carry a `Z` suffix (`UtcDateTimeConverter`).
 - IDs: `Guid` for users, listings, conversations, messages, media; `int` for categories. Route constraints are typed (`{id:guid}`, `{id:int}`).
-- Request and response bodies are `sealed record` DTOs from `DTOs/`. Models are never serialised directly.
+- Request and response bodies are `sealed record` DTOs from `Contracts/`. Models are never serialised directly.
 
 ## Status codes and error shape
 
@@ -66,11 +66,11 @@ GET|POST /api/conversations                        GET /api/conversations/{id}
 GET|POST /api/conversations/{id}/messages          POST /api/conversations/{id}/read
 ```
 
-For the exact request/response fields, read the matching `DTOs/<Area>Request.cs` file or `docs/swagger.json`.
+For the exact request/response fields, read the matching `Contracts/<Area>Request.cs` file or `docs/swagger.json`.
 
 ## DTO conventions
 
-- One file per area: `DTOs/ListingRequest.cs` holds `ListingItemDto`, `CreateListingRequest`, `UpdateListingRequest`.
+- One file per area: `Contracts/ListingRequest.cs` holds `ListingItemDto`, `CreateListingRequest`, `UpdateListingRequest`.
 - Naming: `Create<X>Request`, `Update<X>Request`, `<X>ItemDto` (full), `<X>SummaryDto` (trimmed), `<X>OptionItemDto` (dropdown shape).
 - Positional records: `public sealed record CreateListingRequest(string Title, ...);`
 - Update requests leave out immutable fields (e.g. `UpdateListingRequest` has no `SellerId`).

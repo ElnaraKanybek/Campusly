@@ -29,7 +29,7 @@ Work through the tasks **in order**. For each task:
    - `IUnitOfWork.InTransaction` for writes that span areas
 3. Tick the box in the plan (`[x]`).
 
-For schema tasks, run `dotnet ef migrations add <Name> --project src/CampusMarketplace.Api` and read the generated `Up`/`Down` before you continue.
+For schema tasks, run `dotnet ef migrations add <Name> --project src/CampusMarketplace.Data --startup-project src/CampusMarketplace.Api` and read the generated `Up`/`Down` before you continue.
 
 If the plan turns out to be wrong (a missing file, a rule that conflicts, a better existing pattern), **stop and tell the user** before you deviate. Record what you agreed under "Decisions" in the plan.
 

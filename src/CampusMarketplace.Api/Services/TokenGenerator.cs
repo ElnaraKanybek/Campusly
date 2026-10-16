@@ -1,10 +1,10 @@
+using CampusMarketplace.Domain.Entities;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
-using CampusMarketplace.Api.Models;
-using Microsoft.IdentityModel.JsonWebTokens;
-using Microsoft.IdentityModel.Tokens;
-using TokenValidationResult = CampusMarketplace.Api.Models.TokenValidationResult;
+using TokenValidationResult = CampusMarketplace.Domain.Entities.TokenValidationResult;
 
 namespace CampusMarketplace.Api.Services
 {
