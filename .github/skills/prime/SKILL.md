@@ -1,49 +1,46 @@
 ---
 name: prime
-description: Load working context for Campusly before starting a task: repo state, structure, conventions, and the references relevant to the area being touched. Use at the start of a session or when switching feature areas.
-argument-hint: "[feature area or task, e.g. 'inventory' or 'add listing favourites']"
+description: Research step of R-PIV. Load working context for Campusly before starting a task: repo state, structure, conventions, and the references relevant to the area being touched. Use at the start of a session, when switching feature areas, or when given a GitHub issue to work on.
 ---
 
-# Prime
+# Prime (Research)
 
 Build an accurate picture of the codebase before doing any work. Read and summarise, but don't change files.
 
-Focus: $ARGUMENTS
+Focus: the feature area, task, or GitHub issue the user gave you.
 
 ## 1. Repo state
 
-Run these in parallel:
-- `git status --short` and `git branch --show-current`
-- `git log --oneline -10`
-- List `.claude/plans/` (if it exists) to see plans that are in progress
+Run in parallel: `git status --short`, `git branch --show-current`, `git log --oneline -10`, and list `docs/plans/` to see plans in progress.
 
 ## 2. Core context
 
-- `CLAUDE.md` is already loaded, so don't re-read it.
-- Read `.claude/references/architecture.md` every time.
+- `.github/copilot-instructions.md` is already loaded, so don't re-read it.
+- Read `.github/references/architecture.md` every time.
 - Then load only the references the focus needs:
 
 | Focus touches… | Also read |
 |---|---|
-| endpoints, DTOs, status codes | `.claude/references/api-contracts.md` |
-| a new area / entity / endpoint | `.claude/references/vertical-slice-walkthrough.md` |
-| models, DbContext, migrations, concurrency | `.claude/references/data-and-migrations.md` |
-| setup, running, config, errors on startup | `.claude/references/onboarding.md` |
+| endpoints, DTOs, status codes | `.github/references/api-contracts.md` |
+| a new area / entity / endpoint | `.github/references/vertical-slice-walkthrough.md` |
+| models, DbContext, migrations, concurrency | `.github/references/data-and-migrations.md` |
+| setup, running, config, errors on startup | `.github/references/onboarding.md` |
 
 If no focus was given, read only `architecture.md` and skip to step 4.
 
 ## 3. The area's code
 
-For each feature area in the focus, read its slice: controller, service interface + implementation, repositories, DTO file, models, and its `entity` block in `Data/CampusMarketplaceDbContext.cs`. Note every other service it injects, and every service that injects it (`grep -rn "I<Area>Service" src/`).
+For each feature area in the focus, read its slice: controller, service interface + implementation, repositories, DTO file, models, and its `entity` block in `Data/CampusMarketplaceDbContext.cs`. Note every other service it injects, and every service that injects it.
 
 ## 4. Report
 
-Reply with a short brief (no more than about 25 lines):
+Reply with a short brief (about 25 lines max):
 
 - **State:** branch, uncommitted changes, open plans
-- **Area map:** the files involved and what each one does, in one line each
-- **Rules in play:** the validation rules, transactions, concurrency and exceptions that apply to this area
+- **Problem, restated:** the task in your own words, with assumptions and open questions
+- **Area map:** files involved, one line each
+- **Rules in play:** validation rules, transactions, concurrency, exceptions
 - **Cross-area edges:** what it depends on and what depends on it
-- **Gaps / risks:** known gaps from `architecture.md` that are relevant here, plus anything odd you noticed
+- **Gaps / risks:** relevant known gaps from `architecture.md`, plus anything odd
 
-End by suggesting the next step, which is usually `/plan-feature <task>`.
+End by suggesting the `planner` agent. Do not change any file.

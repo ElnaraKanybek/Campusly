@@ -45,7 +45,7 @@ None.
    - PUT `/api/listings/{{soldListing.response.body.$.id}}` → **409**
    - DELETE `/api/listings/{{soldListing.response.body.$.id}}` → 204 (delete unaffected)
    Leave the existing hardcoded inventory requests as they are.
-4. [ ] Docs — `.claude/references/api-contracts.md` line 46: note `PUT → 409 if the item is Sold`. Check the same file's status-code/error sections for anything listing per-endpoint 409s and add it there too.
+4. [ ] Docs — `.github/references/api-contracts.md` line 46: note `PUT → 409 if the item is Sold`. Check the same file's status-code/error sections for anything listing per-endpoint 409s and add it there too.
 5. [ ] Regenerate `docs/swagger.json` from `http://localhost:5000/swagger/v1/swagger.json`; confirm the diff is only the new `200`/`409` responses on `PUT /api/listings/{id}`.
 
 ## Validation
