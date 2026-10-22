@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.0.31903.59
+# Visual Studio Version 18
+VisualStudioVersion = 18.9.12112.369 stable
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
 EndProject
@@ -16,6 +16,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CampusMarketplace.UnitTests", "tests\CampusMarketplace.UnitTests\CampusMarketplace.UnitTests.csproj", "{7C87373E-EA9C-412B-8CAE-7F0532AEAED9}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CampusMarketplace.IntegrationTests", "tests\CampusMarketplace.IntegrationTests\CampusMarketplace.IntegrationTests.csproj", "{F9C8774E-F2FF-4C10-803F-8580DC9428D0}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ServiceName.Client", "ServiceName.Client\ServiceName.Client.csproj", "{5B786B5C-54FE-4D87-899D-D940E259C98C}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -87,6 +89,18 @@ Global
 		{F9C8774E-F2FF-4C10-803F-8580DC9428D0}.Release|x64.Build.0 = Release|Any CPU
 		{F9C8774E-F2FF-4C10-803F-8580DC9428D0}.Release|x86.ActiveCfg = Release|Any CPU
 		{F9C8774E-F2FF-4C10-803F-8580DC9428D0}.Release|x86.Build.0 = Release|Any CPU
+		{5B786B5C-54FE-4D87-899D-D940E259C98C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5B786B5C-54FE-4D87-899D-D940E259C98C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5B786B5C-54FE-4D87-899D-D940E259C98C}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{5B786B5C-54FE-4D87-899D-D940E259C98C}.Debug|x64.Build.0 = Debug|Any CPU
+		{5B786B5C-54FE-4D87-899D-D940E259C98C}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{5B786B5C-54FE-4D87-899D-D940E259C98C}.Debug|x86.Build.0 = Debug|Any CPU
+		{5B786B5C-54FE-4D87-899D-D940E259C98C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5B786B5C-54FE-4D87-899D-D940E259C98C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5B786B5C-54FE-4D87-899D-D940E259C98C}.Release|x64.ActiveCfg = Release|Any CPU
+		{5B786B5C-54FE-4D87-899D-D940E259C98C}.Release|x64.Build.0 = Release|Any CPU
+		{5B786B5C-54FE-4D87-899D-D940E259C98C}.Release|x86.ActiveCfg = Release|Any CPU
+		{5B786B5C-54FE-4D87-899D-D940E259C98C}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -97,5 +111,9 @@ Global
 		{73BE63DE-17EC-4001-9270-AD826C4DD6E5} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{7C87373E-EA9C-412B-8CAE-7F0532AEAED9} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{F9C8774E-F2FF-4C10-803F-8580DC9428D0} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{5B786B5C-54FE-4D87-899D-D940E259C98C} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {4A0E4A3C-D9FB-4666-B9E2-467A0B030C62}
 	EndGlobalSection
 EndGlobal
