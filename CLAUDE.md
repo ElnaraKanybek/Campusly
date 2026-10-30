@@ -80,13 +80,13 @@ Before calling work done:
 
 Read the matching file when a task touches its topic. They are plain paths on purpose: `@` imports would load them into every session.
 
-- `.claude/references/architecture.md` — feature areas, ownership, cross-area calls, transactions, known gaps
-- `.claude/references/api-contracts.md` — every endpoint, status codes, error shapes, JSON rules
-- `.claude/references/vertical-slice-walkthrough.md` — step-by-step: adding a feature end-to-end (uses Listings as the model)
-- `.claude/references/data-and-migrations.md` — EF Core config, seeding, soft delete, concurrency, migration workflow
-- `.claude/references/onboarding.md` — first-time setup, running, resetting, troubleshooting
+- `.github/references/architecture.md` — feature areas, ownership, cross-area calls, transactions, known gaps
+- `.github/references/api-contracts.md` — every endpoint, status codes, error shapes, JSON rules
+- `.github/references/vertical-slice-walkthrough.md` — step-by-step: adding a feature end-to-end (uses Listings as the model)
+- `.github/references/data-and-migrations.md` — EF Core config, seeding, soft delete, concurrency, migration workflow
+- `.github/references/onboarding.md` — first-time setup, running, resetting, troubleshooting
 - `docs/architecture-notes.md` — the authoritative Milestone 1 design write-up
 
 ## Workflow (PIV loop)
 
-`/prime [area]` → `/plan-feature <feature>` (writes `.claude/plans/<slug>.md`) → `/execute <plan>` (implement + validate) → `/commit`. Skills live in `.claude/skills/`.
+`/prime [area]` → `/plan-feature <feature>` (writes `docs/plans/<slug>.md`) → `/execute <plan>` (implement + validate) → `/commit`. Skills live in `.github/skills/`.

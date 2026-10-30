@@ -15,7 +15,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 	ProjectSection(SolutionItems) = preProject
 		CLAUDE.md = CLAUDE.md
 		README.md = README.md
-		.claude\skills\plan-feature\SKILL.md = .claude\skills\plan-feature\SKILL.md
+		.github\skills\plan-feature\SKILL.md = .github\skills\plan-feature\SKILL.md
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".github", ".github", "{6E53F0A1-6BBD-4EBF-B324-EE273E5B65AC}"
