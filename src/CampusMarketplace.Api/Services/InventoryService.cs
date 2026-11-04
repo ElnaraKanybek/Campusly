@@ -27,9 +27,9 @@ namespace CampusMarketplace.Api.Services
 
         public async Task<List<ItemAvailability>> GetBatch(BatchAvailabilityRequest request)
         {
-            if (request.ListingIds is null)
+            if (request.ListingIds is null || request.ListingIds.Count == 0)
             {
-                throw new InvalidOperationException("ListingIds is required.");
+                throw new InvalidOperationException("ListingIds must contain at least one id.");
             }
 
             if (request.ListingIds.Count > MaxBatchSize)
@@ -48,11 +48,14 @@ namespace CampusMarketplace.Api.Services
 
         public async Task<List<AvailabilityHistory>?> History(Guid listingId)
         {
-            if (await repository.GetById(listingId) is null)
+            var item = await repository.GetById(listingId);
+            if (item is null)
             {
                 return null;
             }
 
+            // Release a lapsed hold first so its release shows up in the history being read.
+            await ApplyExpiry(item);
             return await repository.GetHistory(listingId);
         }
 

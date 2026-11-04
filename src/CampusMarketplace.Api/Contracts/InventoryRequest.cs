@@ -10,6 +10,5 @@ namespace CampusMarketplace.Api.Contracts
 
     public sealed record ReserveRequest(int HoldHours = 24);
 
-
     public sealed record BatchAvailabilityRequest(List<Guid> ListingIds);
 }
