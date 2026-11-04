@@ -190,6 +190,100 @@ namespace CampusMarketplace.UnitTests.Services
         }
 
         [Fact]
+        public async Task GetBatch_EmptyList_Throws()
+        {
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => service.GetBatch(new BatchAvailabilityRequest([])));
+
+            Assert.Equal("ListingIds must contain at least one id.", exception.Message);
+            await repository.DidNotReceive().GetByIds(Arg.Any<List<Guid>>());
+        }
+
+        [Fact]
+        public async Task GetBatch_Null_Throws()
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.GetBatch(new BatchAvailabilityRequest(null!)));
+        }
+
+        [Fact]
+        public async Task GetBatch_ExactlyAtLimit_IsAllowed()
+        {
+            var ids = Enumerable.Range(0, 100).Select(_ => Guid.NewGuid()).ToList();
+            repository.GetByIds(Arg.Any<List<Guid>>()).Returns([]);
+
+            await service.GetBatch(new BatchAvailabilityRequest(ids));
+
+            await repository.Received(1).GetByIds(Arg.Is<List<Guid>>(list => list.Count == 100));
+        }
+
+        [Fact]
+        public async Task GetBatch_ExpiredHold_IsReleasedAndRecordedBeforeReturning()
+        {
+            var item = Existing(AvailabilityStatus.Reserved, reservedBy: buyerId, reservedUntil: DateTime.UtcNow.AddMinutes(-1));
+            repository.GetByIds(Arg.Any<List<Guid>>()).Returns([item]);
+
+            var result = await service.GetBatch(new BatchAvailabilityRequest([item.ListingId]));
+
+            Assert.Equal(AvailabilityStatus.Available, result.Single().Status);
+            await repository.Received(1).Update(item, Arg.Is<List<AvailabilityHistory>>(h => h.Count == 1 && h[0].ToStatus == AvailabilityStatus.Available && h[0].ChangedByUserId == null));
+        }
+
+        [Fact]
+        public async Task GetById_ExpiredHold_IsReleasedAndRecordedBeforeReturning()
+        {
+            var item = Existing(AvailabilityStatus.Reserved, reservedBy: buyerId, reservedUntil: DateTime.UtcNow.AddMinutes(-1));
+
+            var result = await service.GetById(item.ListingId);
+
+            Assert.Equal(AvailabilityStatus.Available, result!.Status);
+            Assert.Null(result.ReservedByUserId);
+            await repository.Received(1).Update(item, Arg.Is<List<AvailabilityHistory>>(h => h.Count == 1 && h[0].ToStatus == AvailabilityStatus.Available));
+        }
+
+        [Fact]
+        public async Task GetById_ActiveHold_IsLeftAlone()
+        {
+            var item = Existing(AvailabilityStatus.Reserved, reservedBy: buyerId, reservedUntil: DateTime.UtcNow.AddHours(1));
+
+            var result = await service.GetById(item.ListingId);
+
+            Assert.Equal(AvailabilityStatus.Reserved, result!.Status);
+            await repository.DidNotReceive().Update(Arg.Any<ItemAvailability>(), Arg.Any<List<AvailabilityHistory>>());
+        }
+
+        [Fact]
+        public async Task History_ExpiredHold_IsReleasedAndRecordedBeforeReading()
+        {
+            var item = Existing(AvailabilityStatus.Reserved, reservedBy: buyerId, reservedUntil: DateTime.UtcNow.AddMinutes(-1));
+            repository.GetHistory(item.ListingId).Returns([]);
+
+            await service.History(item.ListingId);
+
+            Received.InOrder(() =>
+            {
+                repository.Update(item, Arg.Any<List<AvailabilityHistory>>());
+                repository.GetHistory(item.ListingId);
+            });
+        }
+
+        [Fact]
+        public async Task History_MissingListing_ReturnsNull()
+        {
+            Assert.Null(await service.History(Guid.NewGuid()));
+        }
+
+        [Fact]
+        public async Task GetById_ExpiryLosesRace_ReturnsTheOtherRequestsVersion()
+        {
+            var item = Existing(AvailabilityStatus.Reserved, reservedBy: buyerId, reservedUntil: DateTime.UtcNow.AddMinutes(-1));
+            repository.Update(item, Arg.Any<List<AvailabilityHistory>>()).ThrowsAsync(new DbUpdateConcurrencyException("changed"));
+
+            var result = await service.GetById(item.ListingId);
+
+            Assert.NotNull(result);
+            await repository.Received(1).Reload(item);
+        }
+
+        [Fact]
         public async Task GetBatch_DuplicateIds_QueriesDistinct()
         {
             var id = Guid.NewGuid();
