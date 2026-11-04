@@ -27,21 +27,6 @@ namespace CampusMarketplace.Api.Controllers
             return new UserSummaryDto(user.Id, user.FirstName, user.LastName, user.Campus);
         }
 
-        public static RegisterResultDto ToDto(this UserCredential credential)
-        {
-            return new RegisterResultDto(credential.UserId, credential.Email);
-        }
-
-        public static TokenDto ToDto(this AuthTokens tokens)
-        {
-            return new TokenDto(tokens.AccessToken, tokens.AccessTokenExpiresAt, tokens.RefreshToken, tokens.RefreshTokenExpiresAt, tokens.UserId);
-        }
-
-        public static ValidateTokenResultDto ToDto(this TokenValidationResult result)
-        {
-            return new ValidateTokenResultDto(result.IsValid, result.UserId, result.Email, result.ExpiresAt);
-        }
-
         public static ListingItemDto ToDto(this Listing listing)
         {
             return new ListingItemDto(listing.Id, listing.Title, listing.Description, listing.Price, listing.Condition, listing.CategoryId, listing.SellerId, listing.Campus, listing.CreatedAt, listing.UpdatedAt);

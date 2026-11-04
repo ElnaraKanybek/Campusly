@@ -25,12 +25,12 @@ Check `GET /health`. It should return `{ "status": "Healthy", "database": "Up" }
 | Key | File | Notes |
 |---|---|---|
 | `ConnectionStrings:CampusMarketplaceDatabase` | `appsettings.json` | LocalDB by default |
-| `Jwt:*` (Issuer, Audience, SigningKey, AccessTokenMinutes, RefreshTokenDays) | `appsettings.Development.json` | The app **throws on startup** if `SigningKey` is missing. Outside Dev, use user-secrets or env vars (`Jwt__SigningKey`). |
+| `Authentication:*` (Authority, Audience, RequireHttpsMetadata) | `appsettings*.json` | The app **throws on startup** if Authority or Audience is empty. Development points at the local Keycloak (`deploy/keycloak/docker-compose.yml`); elsewhere set `Authentication__Authority`. |
 | `Media:*` (StorageRoot, MaxFileSizeBytes, MaxImagesPerListing, AllowedContentTypes) | `appsettings.json` | uploads go to `src/CampusMarketplace.Api/App_Data/uploads`. This folder is **not** gitignored yet, so don't commit uploads. |
 
 ## A typical demo flow (via `CampusMarketplace.Api.http`)
 
-1. `POST /api/users` or `POST /api/auth/register` to create a seller and a buyer.
+1. Start Keycloak, get tokens with `./scripts/get-dev-token.ps1`, then `POST /api/users` as the seller and as the buyer.
 2. `POST /api/listings` with `sellerId`, `categoryId` (1–6), `condition` (`New`/`LikeNew`/`Good`/`Fair`/`Poor`), `campus`. Availability is created automatically.
 3. `POST /api/media/listings/{listingId}` (multipart) to attach a photo.
 4. `GET /api/search?q=calculator&campus=North` to find it.
@@ -44,7 +44,8 @@ The ids at the top of the `.http` file are placeholders. Replace them, or chain 
 
 | Symptom | Fix |
 |---|---|
-| `Jwt:SigningKey is not configured` | You're not in Development. Set `ASPNETCORE_ENVIRONMENT=Development` or supply the key. |
+| `Authentication:Authority and Authentication:Audience must be configured` | You're not in Development. Set `ASPNETCORE_ENVIRONMENT=Development` or supply `Authentication__Authority`. |
+| Every request returns 401 | No or expired token (they last 5 minutes), or Keycloak isn't running on `localhost:8080`. |
 | Can't connect to `(localdb)\MSSQLLocalDB` | `sqllocaldb start MSSQLLocalDB`. If it's missing, run `sqllocaldb create MSSQLLocalDB`. |
 | Pending model changes / migration errors after pulling | `dotnet build`, then restart the API. If the schema is badly out of sync, run `./scripts/reset-databases.ps1`. |
 | Reset script says the DB is in use | Stop the API (and any SSMS/VS SQL connections) first. |

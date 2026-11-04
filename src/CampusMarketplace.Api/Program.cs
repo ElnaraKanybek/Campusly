@@ -2,8 +2,6 @@ using CampusMarketplace.Api.Authorization;
 using CampusMarketplace.Api.Services;
 using CampusMarketplace.Data.Context;
 using CampusMarketplace.Data.Repositories;
-using CampusMarketplace.Domain.Entities;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 
@@ -25,6 +23,7 @@ namespace CampusMarketplace.Api
 
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
+            builder.Services.AddCampuslyAuthentication(builder.Configuration);
             builder.Services.AddHttpContextAccessor();
             builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
@@ -33,13 +32,6 @@ namespace CampusMarketplace.Api
 
             builder.Services.AddScoped<IUserRepository, UserRepository>();
             builder.Services.AddScoped<IUserService, UserService>();
-
-            builder.Services.AddScoped<ICredentialRepository, CredentialRepository>();
-            builder.Services.AddScoped<IRefreshSessionRepository, RefreshSessionRepository>();
-            builder.Services.AddScoped<IPasswordResetRepository, PasswordResetRepository>();
-            builder.Services.AddScoped<IPasswordHasher<UserCredential>, PasswordHasher<UserCredential>>();
-            builder.Services.AddScoped<ITokenGenerator, TokenGenerator>();
-            builder.Services.AddScoped<IAuthService, AuthService>();
 
             builder.Services.AddScoped<IInventoryRepository, InventoryRepository>();
             builder.Services.AddScoped<IInventoryService, InventoryService>();
@@ -77,6 +69,7 @@ namespace CampusMarketplace.Api
 
             app.UseHttpsRedirection();
 
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapControllers();
@@ -86,7 +79,7 @@ namespace CampusMarketplace.Api
                 var databaseUp = await db.Database.CanConnectAsync();
                 var body = new { service = "campus-marketplace", status = databaseUp ? "Healthy" : "Unhealthy", database = databaseUp ? "Up" : "Down", timestamp = DateTime.UtcNow };
                 return databaseUp ? Results.Ok(body) : Results.Json(body, statusCode: 503);
-            });
+            }).AllowAnonymous();
 
             app.Run();
         }

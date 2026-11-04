@@ -19,7 +19,6 @@ The modular boundaries are deliberate: they are what would let one area be extra
 | Area | Route | Service | Repositories | Tables owned |
 |---|---|---|---|---|
 | Users | `/api/users` | `IUserService` | `IUserRepository` | `Users` |
-| Auth | `/api/auth` | `IAuthService`, `ITokenGenerator` | `ICredentialRepository`, `IRefreshSessionRepository`, `IPasswordResetRepository` | `Credentials`, `RefreshSessions`, `PasswordResetTokens` |
 | Categories | `/api/categories` | `ICategoryService` | `ICategoryRepository` | `Categories` |
 | Listings | `/api/listings` | `IListingService` | `IListingRepository` | `Listings` |
 | Inventory | `/api/inventory` | `IInventoryService` | `IInventoryRepository` | `Availabilities`, `AvailabilityHistory` |
@@ -37,7 +36,6 @@ A service may depend on **its own repositories** and **other areas' service inte
 Current cross-area dependencies (keep this list honest when you add one):
 
 - `ListingService` → `ICategoryService` (category active?), `IUserService` (seller exists?), `IInventoryService` (create/delete availability)
-- `AuthService` → `IUserService` (create profile on register)
 - `SearchService` → `IFilterService` (validate and normalise filters)
 - `FilterService` → `ICategoryService` (category options and validation)
 - `MediaService` → `IListingService` (listing exists)
@@ -49,7 +47,7 @@ Avoid cycles. If two areas need each other, one of them is probably taking on th
 ## Area rules worth knowing
 
 - **Users:** inactive users are treated as not found everywhere. That's the single "does this person exist" rule. Users never stores passwords.
-- **Auth:** passwords hashed with `PasswordHasher<UserCredential>`; refresh/reset tokens stored as SHA-256 hashes. 5 failed logins → 15-minute lockout (423). Issues JWTs, but **no endpoint requires one yet**.
+- **Identity:** Keycloak (realm `campusly`) issues tokens; the API only validates them (`Api/Authorization/AuthenticationSetup.cs`). The local `Credentials`, `RefreshSessions` and `PasswordResetTokens` tables are no longer used and are dropped in #5.
 - **Categories:** delete is a soft delete (`IsActive = false`) so existing listings stay valid.
 - **Listings:** soft-deleted via `IsDeleted` + global query filter. Validates title 3–100, description ≤1000, price 0–100000, campus ≤50.
 - **Inventory:** states `Available → Reserved → Sold`, with `Reserved → Available` on release or expiry. Holds are 1–72 hours. Expired reservations are lazily reverted on read. Every transition writes an `AvailabilityHistory` row. Optimistic concurrency via `[Timestamp] RowVersion`, and `DbUpdateConcurrencyException` becomes `ConflictException` (409). Sellers can't reserve their own item; only the seller can sell; seller or reserving buyer can release.
@@ -64,17 +62,16 @@ Avoid cycles. If two areas need each other, one of them is probably taking on th
 
 - Create listing + `Available` availability record
 - Soft-delete listing + delete availability record
-- Register: user profile + credential
 
 Repositories call `SaveChangesAsync` per method, which is fine inside `InTransaction` because the outer transaction holds them together.
 
-## Identity (Milestone 1 limitation)
+## Identity
 
-The caller's identity comes in as IDs in the body or query (`sellerId`, `buyerId`, `actingUserId`) and is trusted. Milestone 2 plans to add `AddAuthentication().AddJwtBearer(...)`, put `[Authorize]` on user-facing endpoints, and read the user id from the `sub` claim. Design new endpoints so that swap is easy: keep "acting user" as a single parameter.
+`AddJwtBearer` validates issuer, audience, lifetime and signing key against `Authentication:Authority` (Keycloak), with `MapInboundClaims = false` and a required `sub`. `Scopes.cs` registers one policy per scope (`users.read`, `users.write`, `listings.write`, `inventory.write`, `messages.read`, `messages.write`, `catalog.admin`), checked against the space-separated `scope` claim. A fallback policy requires an authenticated user, so an action without `[AllowAnonymous]` or `[Authorize(Policy = ...)]` is protected (401 with `WWW-Authenticate: Bearer`; 403 when a scope is missing). Services read the caller from `ICurrentUser` (`sub`, `email`) and never from the request.
 
 ## Known gaps (from Milestone 1)
 
-- No auth enforcement (above).
+- Until #7 marks endpoints, every controller action falls back to "authenticated user": public reads also need a token, and no scope is enforced per endpoint yet.
 - Deleting a listing leaves its images on disk/in `MediaAssets`.
 - `POST /api/inventory` is a test hook and doesn't check that the listing exists.
 - Listing campus isn't validated against the Filters vocabulary.

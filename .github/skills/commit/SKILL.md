@@ -11,7 +11,7 @@ Run in parallel: `git status --short`, `git diff`, `git diff --staged`, `git bra
 
 ## 2. Guard
 
-Don't stage, and point out: `.vs/`, `bin/`, `obj/`, `*.user`; uploaded files under `src/CampusMarketplace.Api/App_Data/`; secrets (real `Jwt:SigningKey`, connection strings with passwords, `.env`).
+Don't stage, and point out: `.vs/`, `bin/`, `obj/`, `*.user`; uploaded files under `src/CampusMarketplace.Api/App_Data/`; secrets (client secrets, tokens, connection strings with passwords, `.env`).
 
 Check:
 

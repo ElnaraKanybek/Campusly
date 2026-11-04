@@ -4,7 +4,8 @@ using System.Text.Json;
 
 namespace CampusMarketplace.IntegrationTests
 {
-    public sealed class ApiTests(CampusMarketplaceApiFactory factory) : IClassFixture<CampusMarketplaceApiFactory>
+    [Collection(ApiCollection.Name)]
+    public sealed class ApiTests(CampusMarketplaceApiFactory factory)
     {
         private readonly HttpClient client = factory.CreateClient();
 
@@ -21,8 +22,11 @@ namespace CampusMarketplace.IntegrationTests
         [Fact]
         public async Task GetCategories_FreshDatabase_ReturnsSeededCategories()
         {
-            var categories = await client.GetFromJsonAsync<JsonElement>("/api/categories");
+            // Signed in until #7 marks the public catalogue endpoints [AllowAnonymous].
+            var response = await Send(HttpMethod.Get, "/api/categories", Guid.NewGuid());
 
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var categories = await response.Content.ReadFromJsonAsync<JsonElement>();
             Assert.Equal(6, categories.GetArrayLength());
         }
 
@@ -36,13 +40,13 @@ namespace CampusMarketplace.IntegrationTests
             var reserve = await Send(HttpMethod.Post, $"/api/inventory/{listingId}/reserve", buyerId, new { holdHours = 24 });
             Assert.Equal(HttpStatusCode.OK, reserve.StatusCode);
 
-            var editWhileReserved = await client.PutAsJsonAsync($"/api/listings/{listingId}", ListingBody("TI-84 Plus calculator (reserved)", 55m));
+            var editWhileReserved = await Send(HttpMethod.Put, $"/api/listings/{listingId}", sellerId, ListingBody("TI-84 Plus calculator (reserved)", 55m));
             Assert.Equal(HttpStatusCode.OK, editWhileReserved.StatusCode);
 
             var sell = await Send(HttpMethod.Post, $"/api/inventory/{listingId}/sell", sellerId);
             Assert.Equal(HttpStatusCode.OK, sell.StatusCode);
 
-            var editAfterSale = await client.PutAsJsonAsync($"/api/listings/{listingId}", ListingBody("TI-84 Plus calculator (sold)", 10m));
+            var editAfterSale = await Send(HttpMethod.Put, $"/api/listings/{listingId}", sellerId, ListingBody("TI-84 Plus calculator (sold)", 10m));
             Assert.Equal(HttpStatusCode.Conflict, editAfterSale.StatusCode);
             var error = await editAfterSale.Content.ReadFromJsonAsync<JsonElement>();
             Assert.Equal("This listing has been sold and can no longer be edited.", error.GetProperty("error").GetString());
