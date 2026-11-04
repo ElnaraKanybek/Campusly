@@ -2,6 +2,7 @@ using CampusMarketplace.Api.Authorization;
 using CampusMarketplace.Api.Services;
 using CampusMarketplace.Data.Context;
 using CampusMarketplace.Data.Repositories;
+using CampusMarketplace.Data.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using System.Text.Json.Serialization;

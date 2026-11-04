@@ -1,6 +1,7 @@
 using CampusMarketplace.Api.Authorization;
 using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Data.Repositories;
+using CampusMarketplace.Data.Storage;
 using CampusMarketplace.Domain.Entities;
 using CampusMarketplace.Domain.Exceptions;
 
