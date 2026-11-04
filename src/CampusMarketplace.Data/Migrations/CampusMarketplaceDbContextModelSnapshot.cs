@@ -644,6 +644,11 @@ namespace CampusMarketplace.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("IdentitySubject")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -663,6 +668,10 @@ namespace CampusMarketplace.Data.Migrations
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("IdentitySubject")
+                        .IsUnique()
+                        .HasFilter("[IdentitySubject] <> ''");
 
                     b.ToTable("Users");
                 });
