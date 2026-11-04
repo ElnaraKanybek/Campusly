@@ -9,7 +9,7 @@ Fix the request/response DTOs, endpoint paths and required policy of every area 
 
 ## Decisions
 - **Caller seam:** add `ICurrentUser` + `CurrentUser` in `Api/Authorization/` (files listed under #6). `CurrentUser` reads `sub` (and `email`) from `HttpContext.User` and throws `UnauthorizedAccessException` when `sub` is missing or not a GUID. Services inject `ICurrentUser`, as #6 requires ("services use it instead of any id in the request"). #6 then only adds `AddJwtBearer`, `Scopes.cs`, the policies and `UseAuthentication()`. **Until #6 merges, every endpoint that needs the caller returns 401.** Semen must be told.
-- **Profile id = `sub`:** `POST /api/users` creates the caller's profile with `Id = sub` and `Email` from the token claim, so `CreateUserRequest` drops `Email`. #5 (Semen) still owns dropping the credential tables.
+- **Profile id = `sub`:** `POST /api/users` creates the caller's profile with `Id = sub` and `Email` from the token claim, so `CreateUserRequest` drops `Email`. #5 drops the credential tables and adds `IdentitySubject` with `IUserRepository.GetBySubject`.
 - **Filters are not callers:** `GET /api/listings?sellerId=` stays, because it browses *a* seller's listings and doesn't identify the caller. The same goes for `GET /api/users?email=` (admin lookup under `users.read`).
 - **Removed records:** `StatusChangeRequest` and `MarkReadRequest` are gone (they only carried the caller). `release`, `sell` and `read` take no body.
 - **Auth area:** `/api/auth/*` is left out of the contract. #6 deletes `AuthController`, `AuthService`, `TokenGenerator` and the auth DTOs; this ticket doesn't touch them.
