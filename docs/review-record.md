@@ -18,6 +18,8 @@ Reviewed 2026-11-04 on commits `1717575` and `3212080`, before the PR was opened
 
 **After the fixes:** build 0 warnings, 139 unit tests passed, 53 integration tests passed, 1 skipped.
 
+**After merging #7 and #11 into the branch** (the reviewer ran before that merge): build 0 warnings, 163 unit tests passed. The missing-scope test is no longer skipped, and 57 integration tests pass with a locally generated, uncommitted migration for `UserProfile.IdentitySubject`. Without a migration for that column the API won't start in Development (`PendingModelChangesWarning`), which is already true on the base branch. Pending: Elnara (#12) and Semen (#5) to agree who adds it.
+
 ## PR #79: API contracts (#70), reviewed after merge
 
 Reviewed 2026-11-04 on commit `813310f`. The PR was merged with no review, so the agent ran afterwards.
