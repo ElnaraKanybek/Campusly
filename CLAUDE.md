@@ -100,4 +100,4 @@ Read the matching file when a task touches its topic. They are plain paths on pu
 
 ## Workflow (PIV loop)
 
-`/prime [area]` → `/plan-feature <feature>` (writes `.github/plans/<slug>.md`) → `/execute <plan>` (implement + validate) → `/commit`. Skills live in `.github/skills/`.
+`/prime [area]` → `/plan-feature <feature>` (writes `docs/plans/<slug>.md`) → `/execute <plan>` (implement + validate) → `/commit`. Skills live in `.github/skills/`.
