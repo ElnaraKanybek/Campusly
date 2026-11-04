@@ -1,0 +1,31 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+
+namespace CampusMarketplace.IntegrationTests
+{
+    // Stand-in caller until the JWT bearer handler (#6) and the test token issuer (#71) land:
+    // the X-Test-User header becomes the `sub` claim that ICurrentUser reads.
+    public sealed class TestCallerStartupFilter : IStartupFilter
+    {
+        public const string Header = "X-Test-User";
+
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next)
+        {
+            return app =>
+            {
+                app.Use(async (context, nextMiddleware) =>
+                {
+                    if (context.Request.Headers.TryGetValue(Header, out var subject))
+                    {
+                        var claims = new[] { new Claim("sub", subject.ToString()), new Claim("email", $"{subject}@example.edu") };
+                        context.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "Test"));
+                    }
+
+                    await nextMiddleware();
+                });
+                next(app);
+            };
+        }
+    }
+}

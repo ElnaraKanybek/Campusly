@@ -11,25 +11,25 @@ namespace CampusMarketplace.Api.Controllers
     public class ConversationsController(IConversationService service) : ControllerBase
     {
         [HttpGet]
-        public async Task<ActionResult<List<ConversationItemDto>>> Get([FromQuery] Guid? userId)
+        public async Task<ActionResult<List<ConversationItemDto>>> Get()
         {
             try
             {
-                var conversations = await service.GetForUser(userId);
+                var conversations = await service.GetForUser();
                 return Ok(conversations.Select(c => c.ToDto()).ToList());
             }
-            catch (InvalidOperationException exception)
+            catch (UnauthorizedAccessException exception)
             {
-                return BadRequest(new { error = exception.Message });
+                return Unauthorized(new { error = exception.Message });
             }
         }
 
         [HttpGet("{id:guid}")]
-        public async Task<ActionResult<ConversationItemDto>> Get(Guid id, [FromQuery] Guid? userId)
+        public async Task<ActionResult<ConversationItemDto>> Get(Guid id)
         {
             try
             {
-                var conversation = await service.GetById(id, userId);
+                var conversation = await service.GetById(id);
                 if (conversation is null)
                 {
                     return NotFound();
@@ -40,6 +40,10 @@ namespace CampusMarketplace.Api.Controllers
             catch (ForbiddenException exception)
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+            }
+            catch (UnauthorizedAccessException exception)
+            {
+                return Unauthorized(new { error = exception.Message });
             }
         }
 
@@ -68,14 +72,18 @@ namespace CampusMarketplace.Api.Controllers
             {
                 return Conflict(new { error = exception.Message });
             }
+            catch (UnauthorizedAccessException exception)
+            {
+                return Unauthorized(new { error = exception.Message });
+            }
         }
 
         [HttpGet("{id:guid}/messages")]
-        public async Task<ActionResult<List<MessageItemDto>>> Messages(Guid id, [FromQuery] Guid? userId, [FromQuery] int page = 1, [FromQuery] int pageSize = 50)
+        public async Task<ActionResult<List<MessageItemDto>>> Messages(Guid id, [FromQuery] int page = 1, [FromQuery] int pageSize = 50)
         {
             try
             {
-                var messages = await service.Messages(id, userId, page, pageSize);
+                var messages = await service.Messages(id, page, pageSize);
                 if (messages is null)
                 {
                     return NotFound();
@@ -90,6 +98,10 @@ namespace CampusMarketplace.Api.Controllers
             catch (ForbiddenException exception)
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+            }
+            catch (UnauthorizedAccessException exception)
+            {
+                return Unauthorized(new { error = exception.Message });
             }
         }
 
@@ -114,14 +126,18 @@ namespace CampusMarketplace.Api.Controllers
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
             }
+            catch (UnauthorizedAccessException exception)
+            {
+                return Unauthorized(new { error = exception.Message });
+            }
         }
 
         [HttpPost("{id:guid}/read")]
-        public async Task<IActionResult> MarkRead(Guid id, MarkReadRequest request)
+        public async Task<IActionResult> MarkRead(Guid id)
         {
             try
             {
-                var found = await service.MarkRead(id, request);
+                var found = await service.MarkRead(id);
                 if (!found)
                 {
                     return NotFound();
@@ -132,6 +148,10 @@ namespace CampusMarketplace.Api.Controllers
             catch (ForbiddenException exception)
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+            }
+            catch (UnauthorizedAccessException exception)
+            {
+                return Unauthorized(new { error = exception.Message });
             }
         }
     }

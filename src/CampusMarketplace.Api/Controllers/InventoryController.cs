@@ -38,6 +38,10 @@ namespace CampusMarketplace.Api.Controllers
             {
                 return Conflict(new { error = exception.Message });
             }
+            catch (UnauthorizedAccessException exception)
+            {
+                return Unauthorized(new { error = exception.Message });
+            }
         }
 
         [HttpPost("batch")]
@@ -75,14 +79,18 @@ namespace CampusMarketplace.Api.Controllers
             {
                 return Conflict(new { error = exception.Message });
             }
+            catch (UnauthorizedAccessException exception)
+            {
+                return Unauthorized(new { error = exception.Message });
+            }
         }
 
         [HttpPost("{listingId:guid}/release")]
-        public async Task<ActionResult<AvailabilityItemDto>> Release(Guid listingId, StatusChangeRequest request)
+        public async Task<ActionResult<AvailabilityItemDto>> Release(Guid listingId)
         {
             try
             {
-                var item = await service.Release(listingId, request);
+                var item = await service.Release(listingId);
                 if (item is null)
                 {
                     return NotFound();
@@ -97,15 +105,19 @@ namespace CampusMarketplace.Api.Controllers
             catch (ConflictException exception)
             {
                 return Conflict(new { error = exception.Message });
+            }
+            catch (UnauthorizedAccessException exception)
+            {
+                return Unauthorized(new { error = exception.Message });
             }
         }
 
         [HttpPost("{listingId:guid}/sell")]
-        public async Task<ActionResult<AvailabilityItemDto>> Sell(Guid listingId, StatusChangeRequest request)
+        public async Task<ActionResult<AvailabilityItemDto>> Sell(Guid listingId)
         {
             try
             {
-                var item = await service.Sell(listingId, request);
+                var item = await service.Sell(listingId);
                 if (item is null)
                 {
                     return NotFound();
@@ -120,6 +132,10 @@ namespace CampusMarketplace.Api.Controllers
             catch (ConflictException exception)
             {
                 return Conflict(new { error = exception.Message });
+            }
+            catch (UnauthorizedAccessException exception)
+            {
+                return Unauthorized(new { error = exception.Message });
             }
         }
 

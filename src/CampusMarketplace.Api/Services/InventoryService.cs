@@ -1,3 +1,4 @@
+using CampusMarketplace.Api.Authorization;
 using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Data.Repositories;
 using CampusMarketplace.Domain.Entities;
@@ -8,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CampusMarketplace.Api.Services
 {
-    public sealed class InventoryService(IInventoryRepository repository) : IInventoryService
+    public sealed class InventoryService(IInventoryRepository repository, ICurrentUser currentUser) : IInventoryService
     {
         private const int MaxBatchSize = 100;
 
@@ -62,11 +63,6 @@ namespace CampusMarketplace.Api.Services
                 throw new InvalidOperationException("ListingId is required.");
             }
 
-            if (request.SellerId == Guid.Empty)
-            {
-                throw new InvalidOperationException("SellerId is required.");
-            }
-
             if (await repository.GetById(request.ListingId) is not null)
             {
                 throw new ConflictException($"Availability for listing {request.ListingId} already exists.");
@@ -77,7 +73,7 @@ namespace CampusMarketplace.Api.Services
             {
                 ListingId = request.ListingId,
                 Status = AvailabilityStatus.Available,
-                SellerId = request.SellerId,
+                SellerId = currentUser.UserId,
                 CreatedAt = now,
                 UpdatedAt = now
             };
@@ -88,7 +84,8 @@ namespace CampusMarketplace.Api.Services
 
         public async Task<ItemAvailability?> Reserve(Guid listingId, ReserveRequest request)
         {
-            AvailabilityRules.ValidateReservation(request.BuyerId, request.HoldHours);
+            var buyerId = currentUser.UserId;
+            AvailabilityRules.ValidateReservation(buyerId, request.HoldHours);
 
             var item = await repository.GetById(listingId);
             if (item is null)
@@ -96,11 +93,11 @@ namespace CampusMarketplace.Api.Services
                 return null;
             }
 
-            await Save(item, AvailabilityRules.Reserve(item, request.BuyerId, request.HoldHours, DateTime.UtcNow));
+            await Save(item, AvailabilityRules.Reserve(item, buyerId, request.HoldHours, DateTime.UtcNow));
             return item;
         }
 
-        public async Task<ItemAvailability?> Release(Guid listingId, StatusChangeRequest request)
+        public async Task<ItemAvailability?> Release(Guid listingId)
         {
             var item = await repository.GetById(listingId);
             if (item is null)
@@ -108,11 +105,11 @@ namespace CampusMarketplace.Api.Services
                 return null;
             }
 
-            await Save(item, AvailabilityRules.Release(item, request.ActingUserId, DateTime.UtcNow));
+            await Save(item, AvailabilityRules.Release(item, currentUser.UserId, DateTime.UtcNow));
             return item;
         }
 
-        public async Task<ItemAvailability?> Sell(Guid listingId, StatusChangeRequest request)
+        public async Task<ItemAvailability?> Sell(Guid listingId)
         {
             var item = await repository.GetById(listingId);
             if (item is null)
@@ -120,7 +117,7 @@ namespace CampusMarketplace.Api.Services
                 return null;
             }
 
-            await Save(item, AvailabilityRules.Sell(item, request.ActingUserId, DateTime.UtcNow));
+            await Save(item, AvailabilityRules.Sell(item, currentUser.UserId, DateTime.UtcNow));
             return item;
         }
 

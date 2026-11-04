@@ -1,3 +1,4 @@
+using CampusMarketplace.Api.Authorization;
 using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Data.Repositories;
 using CampusMarketplace.Domain.Entities;
@@ -7,7 +8,7 @@ using System.Net.Mail;
 
 namespace CampusMarketplace.Api.Services
 {
-    public sealed class UserService(IUserRepository repository) : IUserService
+    public sealed class UserService(IUserRepository repository, ICurrentUser currentUser) : IUserService
     {
         public async Task<List<UserProfile>> GetAll(string? email)
         {
@@ -31,9 +32,16 @@ namespace CampusMarketplace.Api.Services
         public async Task<UserProfile> Create(CreateUserRequest request)
         {
             UserRules.ValidateProfile(request.FirstName, request.LastName, request.Campus, request.PhoneNumber, request.Bio);
-            UserRules.ValidateEmail(request.Email);
+            var userId = currentUser.UserId;
+            var tokenEmail = currentUser.Email ?? throw new InvalidOperationException("The sign-in token has no email claim.");
+            UserRules.ValidateEmail(tokenEmail);
 
-            var email = UserRules.NormalizeEmail(request.Email);
+            if (await repository.GetById(userId) is not null)
+            {
+                throw new ConflictException("You already have a profile.");
+            }
+
+            var email = UserRules.NormalizeEmail(tokenEmail);
             if (await repository.GetByEmail(email) is not null)
             {
                 throw new ConflictException($"A user with email '{email}' already exists.");
@@ -42,7 +50,7 @@ namespace CampusMarketplace.Api.Services
             var now = DateTime.UtcNow;
             var user = new UserProfile
             {
-                Id = Guid.NewGuid(),
+                Id = userId,
                 Email = email,
                 FirstName = request.FirstName.Trim(),
                 LastName = request.LastName.Trim(),

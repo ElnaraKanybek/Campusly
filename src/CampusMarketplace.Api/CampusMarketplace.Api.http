@@ -2,6 +2,12 @@
 @listingId = 3fa85f64-5717-4562-b3fc-2c963f66afa6
 @sellerId = 0d9a3c1e-7b2f-4e53-9c1a-2a4f6b8d1e01
 @buyerId = 5e2b7c9d-1a3f-4d8e-b6c2-9f0e1d2c3b04
+# Paste tokens from ./scripts/get-dev-token.ps1 signed in as the seeded seller, buyer and admin
+# (admin: -Scopes "catalog.admin"). The caller is always the token `sub`; no request names a user id.
+# Protected requests return 401 until JWT bearer authentication (#6) is wired.
+@sellerToken = paste-seller-token
+@buyerToken = paste-buyer-token
+@adminToken = paste-admin-token
 
 # Replace the ids above with real ones from your database (or run demo.http, which chains them automatically).
 
@@ -28,6 +34,7 @@ Accept: application/json
 
 # @name createCategory
 POST {{CampusMarketplace.Api_HostAddress}}/api/categories
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -38,6 +45,7 @@ Content-Type: application/json
 ###
 
 PUT {{CampusMarketplace.Api_HostAddress}}/api/categories/{{createCategory.response.body.$.id}}
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -49,6 +57,7 @@ Content-Type: application/json
 ###
 
 DELETE {{CampusMarketplace.Api_HostAddress}}/api/categories/{{createCategory.response.body.$.id}}
+Authorization: Bearer {{adminToken}}
 
 ###
 
@@ -56,10 +65,10 @@ DELETE {{CampusMarketplace.Api_HostAddress}}/api/categories/{{createCategory.res
 
 # @name createUser
 POST {{CampusMarketplace.Api_HostAddress}}/api/users
+Authorization: Bearer {{sellerToken}}
 Content-Type: application/json
 
 {
-  "email": "jordan.lee.{{$randomInt 1000 999999}}@example.edu",
   "firstName": "Jordan",
   "lastName": "Lee",
   "campus": "Downtown",
@@ -70,6 +79,7 @@ Content-Type: application/json
 ###
 
 GET {{CampusMarketplace.Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
+Authorization: Bearer {{sellerToken}}
 Accept: application/json
 
 ###
@@ -80,16 +90,19 @@ Accept: application/json
 ###
 
 GET {{CampusMarketplace.Api_HostAddress}}/api/users?email={{createUser.response.body.$.email}}
+Authorization: Bearer {{sellerToken}}
 Accept: application/json
 
 ###
 
 GET {{CampusMarketplace.Api_HostAddress}}/api/users
+Authorization: Bearer {{sellerToken}}
 Accept: application/json
 
 ###
 
 PUT {{CampusMarketplace.Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
+Authorization: Bearer {{sellerToken}}
 Content-Type: application/json
 
 {
@@ -103,6 +116,7 @@ Content-Type: application/json
 ###
 
 DELETE {{CampusMarketplace.Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
+Authorization: Bearer {{sellerToken}}
 
 ###
 
@@ -196,6 +210,7 @@ Accept: application/json
 
 # @name createListing
 POST {{CampusMarketplace.Api_HostAddress}}/api/listings
+Authorization: Bearer {{sellerToken}}
 Content-Type: application/json
 
 {
@@ -204,7 +219,6 @@ Content-Type: application/json
   "price": 45.00,
   "condition": "Good",
   "categoryId": 1,
-  "sellerId": "{{sellerId}}",
   "campus": "Downtown"
 }
 
@@ -216,6 +230,7 @@ Accept: application/json
 ###
 
 PUT {{CampusMarketplace.Api_HostAddress}}/api/listings/{{createListing.response.body.$.id}}
+Authorization: Bearer {{sellerToken}}
 Content-Type: application/json
 
 {
@@ -230,17 +245,19 @@ Content-Type: application/json
 ###
 
 DELETE {{CampusMarketplace.Api_HostAddress}}/api/listings/{{createListing.response.body.$.id}}
+Authorization: Bearer {{sellerToken}}
 
 ###
 
 ### ===== Listings: sold listings are read-only =====
 
+# Expect 201 the first time, 409 once this caller has a profile
 # @name soldSeller
 POST {{CampusMarketplace.Api_HostAddress}}/api/users
+Authorization: Bearer {{sellerToken}}
 Content-Type: application/json
 
 {
-  "email": "riley.park.{{$randomInt 1000 999999}}@example.edu",
   "firstName": "Riley",
   "lastName": "Park",
   "campus": "Downtown"
@@ -248,12 +265,13 @@ Content-Type: application/json
 
 ###
 
+# Expect 201 the first time, 409 once this caller has a profile
 # @name soldBuyer
 POST {{CampusMarketplace.Api_HostAddress}}/api/users
+Authorization: Bearer {{buyerToken}}
 Content-Type: application/json
 
 {
-  "email": "sam.ortiz.{{$randomInt 1000 999999}}@example.edu",
   "firstName": "Sam",
   "lastName": "Ortiz",
   "campus": "Downtown"
@@ -263,6 +281,7 @@ Content-Type: application/json
 
 # @name soldListing
 POST {{CampusMarketplace.Api_HostAddress}}/api/listings
+Authorization: Bearer {{sellerToken}}
 Content-Type: application/json
 
 {
@@ -271,7 +290,6 @@ Content-Type: application/json
   "price": 60.00,
   "condition": "Good",
   "categoryId": 1,
-  "sellerId": "{{soldSeller.response.body.$.id}}",
   "campus": "Downtown"
 }
 
@@ -279,10 +297,10 @@ Content-Type: application/json
 
 # Expect 200
 POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{soldListing.response.body.$.id}}/reserve
+Authorization: Bearer {{buyerToken}}
 Content-Type: application/json
 
 {
-  "buyerId": "{{soldBuyer.response.body.$.id}}",
   "holdHours": 24
 }
 
@@ -290,6 +308,7 @@ Content-Type: application/json
 
 # Expect 200: reserved listings are still editable
 PUT {{CampusMarketplace.Api_HostAddress}}/api/listings/{{soldListing.response.body.$.id}}
+Authorization: Bearer {{sellerToken}}
 Content-Type: application/json
 
 {
@@ -305,16 +324,13 @@ Content-Type: application/json
 
 # Expect 200
 POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{soldListing.response.body.$.id}}/sell
-Content-Type: application/json
-
-{
-  "actingUserId": "{{soldSeller.response.body.$.id}}"
-}
+Authorization: Bearer {{sellerToken}}
 
 ###
 
 # Expect 409: sold listings can no longer be edited
 PUT {{CampusMarketplace.Api_HostAddress}}/api/listings/{{soldListing.response.body.$.id}}
+Authorization: Bearer {{sellerToken}}
 Content-Type: application/json
 
 {
@@ -330,17 +346,18 @@ Content-Type: application/json
 
 # Expect 204: delete is unaffected
 DELETE {{CampusMarketplace.Api_HostAddress}}/api/listings/{{soldListing.response.body.$.id}}
+Authorization: Bearer {{sellerToken}}
 
 ###
 
 ### ===== Inventory =====
 
 POST {{CampusMarketplace.Api_HostAddress}}/api/inventory
+Authorization: Bearer {{sellerToken}}
 Content-Type: application/json
 
 {
-  "listingId": "{{listingId}}",
-  "sellerId": "{{sellerId}}"
+  "listingId": "{{listingId}}"
 }
 
 ###
@@ -360,30 +377,22 @@ Content-Type: application/json
 ###
 
 POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{listingId}}/reserve
+Authorization: Bearer {{buyerToken}}
 Content-Type: application/json
 
 {
-  "buyerId": "{{buyerId}}",
   "holdHours": 24
 }
 
 ###
 
 POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{listingId}}/release
-Content-Type: application/json
-
-{
-  "actingUserId": "{{buyerId}}"
-}
+Authorization: Bearer {{buyerToken}}
 
 ###
 
 POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{listingId}}/sell
-Content-Type: application/json
-
-{
-  "actingUserId": "{{sellerId}}"
-}
+Authorization: Bearer {{sellerToken}}
 
 ###
 
@@ -393,6 +402,7 @@ Accept: application/json
 ###
 
 DELETE {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{listingId}}
+Authorization: Bearer {{adminToken}}
 
 ###
 
@@ -467,6 +477,7 @@ Accept: application/json
 
 # @name upload
 POST {{CampusMarketplace.Api_HostAddress}}/api/media/listings/{{listingId}}
+Authorization: Bearer {{sellerToken}}
 Content-Type: multipart/form-data; boundary=CampusMarketplaceBoundary
 
 --CampusMarketplaceBoundary
@@ -474,10 +485,6 @@ Content-Disposition: form-data; name="file"; filename="textbook.jpg"
 Content-Type: image/jpeg
 
 < ../../docs/sample-images/textbook.jpg
---CampusMarketplaceBoundary
-Content-Disposition: form-data; name="uploadedByUserId"
-
-{{sellerId}}
 --CampusMarketplaceBoundary--
 
 ###
@@ -497,6 +504,7 @@ GET {{CampusMarketplace.Api_HostAddress}}/api/media/{{upload.response.body.$.id}
 ###
 
 PUT {{CampusMarketplace.Api_HostAddress}}/api/media/listings/{{listingId}}/order
+Authorization: Bearer {{sellerToken}}
 Content-Type: application/json
 
 {
@@ -506,6 +514,7 @@ Content-Type: application/json
 ###
 
 DELETE {{CampusMarketplace.Api_HostAddress}}/api/media/{{upload.response.body.$.id}}
+Authorization: Bearer {{sellerToken}}
 
 ###
 
@@ -513,47 +522,46 @@ DELETE {{CampusMarketplace.Api_HostAddress}}/api/media/{{upload.response.body.$.
 
 # @name start
 POST {{CampusMarketplace.Api_HostAddress}}/api/conversations
+Authorization: Bearer {{buyerToken}}
 Content-Type: application/json
 
 {
   "listingId": "{{listingId}}",
-  "buyerId": "{{buyerId}}",
   "initialMessage": "Hi! Is the calculus textbook still available?"
 }
 
 ###
 
-GET {{CampusMarketplace.Api_HostAddress}}/api/conversations?userId={{buyerId}}
+GET {{CampusMarketplace.Api_HostAddress}}/api/conversations
+Authorization: Bearer {{buyerToken}}
 Accept: application/json
 
 ###
 
-GET {{CampusMarketplace.Api_HostAddress}}/api/conversations/{{start.response.body.$.id}}?userId={{buyerId}}
+GET {{CampusMarketplace.Api_HostAddress}}/api/conversations/{{start.response.body.$.id}}
+Authorization: Bearer {{buyerToken}}
 Accept: application/json
 
 ###
 
 POST {{CampusMarketplace.Api_HostAddress}}/api/conversations/{{start.response.body.$.id}}/messages
+Authorization: Bearer {{sellerToken}}
 Content-Type: application/json
 
 {
-  "senderId": "{{start.response.body.$.sellerId}}",
   "body": "Yes, it is. I can meet at the library tomorrow at 2pm."
 }
 
 ###
 
-GET {{CampusMarketplace.Api_HostAddress}}/api/conversations/{{start.response.body.$.id}}/messages?userId={{buyerId}}&page=1&pageSize=50
+GET {{CampusMarketplace.Api_HostAddress}}/api/conversations/{{start.response.body.$.id}}/messages?page=1&pageSize=50
+Authorization: Bearer {{buyerToken}}
 Accept: application/json
 
 ###
 
 POST {{CampusMarketplace.Api_HostAddress}}/api/conversations/{{start.response.body.$.id}}/read
-Content-Type: application/json
-
-{
-  "readerId": "{{buyerId}}"
-}
+Authorization: Bearer {{buyerToken}}
 
 ###
 
