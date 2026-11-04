@@ -45,7 +45,8 @@ namespace CampusMarketplace.IntegrationTests.Infrastructure
         public static string Expired(Guid subject, params string[] scopes)
         {
             var now = DateTime.UtcNow;
-            return Create(subject, scopes, notBefore: now.AddMinutes(-10), expires: now.AddMinutes(-5));
+            // Well past any default clock skew, so it stays expired even if ClockSkew = 0 stopped applying.
+            return Create(subject, scopes, notBefore: now.AddHours(-2), expires: now.AddHours(-1));
         }
 
         public static string WrongIssuer(Guid subject, params string[] scopes)

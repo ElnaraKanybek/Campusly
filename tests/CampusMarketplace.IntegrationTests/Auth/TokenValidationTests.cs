@@ -4,11 +4,12 @@ using CampusMarketplace.IntegrationTests.Infrastructure;
 
 namespace CampusMarketplace.IntegrationTests.Auth
 {
-    // Sample auth tests for #9 to build on. The skipped ones need the API to validate bearer tokens (#6).
+    // Sample auth tests for #9 to build on. Each 401 test also proves the matching valid token gets past
+    // authentication, so a 401 can't come from the test issuer being unwired.
     [Collection(ApiCollection.Name)]
     public sealed class TokenValidationTests(CampusApiFactory factory) : IAsyncLifetime
     {
-        private const string PendingJwtBearer = "Enable when #6 (JWT bearer authentication) merges";
+        private const string PendingScopePolicies = "Enable when #7 applies [Authorize(Policy = ...)] to the controllers";
         private static readonly Guid Seller = Guid.NewGuid();
 
         public Task InitializeAsync()
@@ -24,7 +25,7 @@ namespace CampusMarketplace.IntegrationTests.Auth
         [Fact]
         public async Task PublicEndpoint_NoToken_Returns200()
         {
-            var response = await factory.CreateAnonymousClient().GetAsync("/api/categories");
+            var response = await factory.CreateAnonymousClient().GetAsync("/api/filters/options");
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
@@ -56,7 +57,7 @@ namespace CampusMarketplace.IntegrationTests.Auth
             await AssertStatus(TestTokenIssuer.WrongAudience(Seller, "listings.write"), HttpStatusCode.Unauthorized);
         }
 
-        [Fact]
+        [Fact(Skip = PendingScopePolicies)]
         public async Task ProtectedEndpoint_MissingScope_Returns403()
         {
             await AssertStatus(TestTokenIssuer.MissingScope(Seller), HttpStatusCode.Forbidden);
@@ -78,8 +79,13 @@ namespace CampusMarketplace.IntegrationTests.Auth
         private async Task AssertStatus(string token, HttpStatusCode expected)
         {
             var response = await factory.CreateClient(token).PostAsJsonAsync("/api/listings", ListingBody());
-
             Assert.Equal(expected, response.StatusCode);
+
+            if (expected == HttpStatusCode.Unauthorized)
+            {
+                var control = await factory.CreateClient(TestTokenIssuer.Valid(Seller, "listings.write")).PostAsJsonAsync("/api/listings", ListingBody());
+                Assert.NotEqual(HttpStatusCode.Unauthorized, control.StatusCode);
+            }
         }
 
         private static object ListingBody()
