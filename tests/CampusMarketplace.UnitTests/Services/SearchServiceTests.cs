@@ -91,6 +91,17 @@ namespace CampusMarketplace.UnitTests.Services
             await repository.DidNotReceive().Search(Arg.Any<SearchQuery>());
         }
 
+        [Fact]
+        public async Task Search_TooManyKeywords_ThrowsBeforeQuerying()
+        {
+            var query = string.Join(' ', Enumerable.Range(1, 11).Select(i => $"t{i}"));
+
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => service.Search(Request(q: query)));
+
+            Assert.Equal("A search can have at most 10 keywords.", exception.Message);
+            await repository.DidNotReceive().Search(Arg.Any<SearchQuery>());
+        }
+
         [Theory]
         [InlineData(0, 20)]
         [InlineData(1, 0)]

@@ -50,10 +50,10 @@ namespace CampusMarketplace.Data.Repositories
             };
 
             var totalCount = await listings.CountAsync();
-            var items = await listings
-                .Skip((query.Page - 1) * query.PageSize)
-                .Take(query.PageSize)
-                .ToListAsync();
+            var offset = SearchRules.Offset(query.Page, query.PageSize);
+            var items = offset > int.MaxValue
+                ? []
+                : await listings.Skip((int)offset).Take(query.PageSize).ToListAsync();
 
             return new PagedResult<Listing>
             {

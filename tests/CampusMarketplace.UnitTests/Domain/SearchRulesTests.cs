@@ -69,6 +69,36 @@ namespace CampusMarketplace.UnitTests.Domain
             Assert.Equal(["calculus", "textbook", "9th"], SearchRules.SplitTerms("  calculus \t textbook\n 9th  "));
         }
 
+        [Fact]
+        public void SplitTerms_AtTheLimit_ReturnsAllTerms()
+        {
+            var query = string.Join(' ', Enumerable.Range(1, SearchRules.MaxTerms).Select(i => $"t{i}"));
+
+            Assert.Equal(SearchRules.MaxTerms, SearchRules.SplitTerms(query).Count);
+        }
+
+        [Theory]
+        [InlineData(11)]
+        [InlineData(600)]
+        public void SplitTerms_OverTheLimit_Throws(int count)
+        {
+            var query = string.Join(' ', Enumerable.Range(1, count).Select(i => $"t{i}"));
+
+            var exception = Assert.Throws<InvalidOperationException>(() => SearchRules.SplitTerms(query));
+
+            Assert.Equal("A search can have at most 10 keywords.", exception.Message);
+        }
+
+        [Theory]
+        [InlineData(1, 20, 0L)]
+        [InlineData(2, 20, 20L)]
+        [InlineData(3, 50, 100L)]
+        [InlineData(int.MaxValue, 50, 107374182300L)]
+        public void Offset_UsesLongArithmetic(int page, int pageSize, long expected)
+        {
+            Assert.Equal(expected, SearchRules.Offset(page, pageSize));
+        }
+
         [Theory]
         [InlineData(0, 20, 0)]
         [InlineData(1, 20, 1)]

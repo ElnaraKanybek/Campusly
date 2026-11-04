@@ -205,6 +205,40 @@ namespace CampusMarketplace.IntegrationTests.Search
         }
 
         [Fact]
+        public async Task Search_TenKeywords_Returns200()
+        {
+            var response = await factory.CreateAnonymousClient().GetAsync($"/api/search?q={Keywords(10)}");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        [Theory]
+        [InlineData(11)]
+        [InlineData(600)]
+        public async Task Search_TooManyKeywords_Returns400InsteadOfCrashing(int count)
+        {
+            var response = await factory.CreateAnonymousClient().GetAsync($"/api/search?q={Keywords(count)}");
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("A search can have at most 10 keywords.", body.GetProperty("error").GetString());
+        }
+
+        [Theory]
+        [InlineData(int.MaxValue, 50)]
+        [InlineData(99999999, 50)]
+        public async Task Search_PageBeyondTheEnd_ReturnsEmptyPageNotAnError(int page, int pageSize)
+        {
+            await Post("Calculus textbook");
+
+            var body = await Search($"q=calculus&page={page}&pageSize={pageSize}");
+
+            Assert.Empty(Items(body));
+            Assert.Equal(page, body.GetProperty("page").GetInt32());
+            Assert.Equal(1, body.GetProperty("totalCount").GetInt32());
+        }
+
+        [Fact]
         public async Task Search_InvalidFilters_Returns400ListingEveryError()
         {
             var response = await factory.CreateAnonymousClient().GetAsync("/api/search?minPrice=100&maxPrice=10&condition=mint&campus=moon&categoryId=999");
@@ -231,6 +265,11 @@ namespace CampusMarketplace.IntegrationTests.Search
             var response = await factory.CreateAnonymousClient().GetAsync($"/api/search?{query}");
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             return await response.Content.ReadFromJsonAsync<JsonElement>();
+        }
+
+        private static string Keywords(int count)
+        {
+            return string.Join('+', Enumerable.Range(1, count).Select(i => $"t{i}"));
         }
 
         private static IEnumerable<JsonElement> Items(JsonElement body)

@@ -69,7 +69,7 @@ Agreed in #70. **Policy** is the scope the token must carry (enforced by #6/#7);
 | GET | `/api/filters/price-ranges` | — | public | 200 `PriceRangeItemDto[]` | — |
 | POST | `/api/filters/validate` | `FilterCriteriaRequest` | public | 200 `FilterValidationDto` | — |
 | **Search** | | | | | |
-| GET | `/api/search?q&minPrice&maxPrice&condition&categoryId&campus&sort&page&pageSize` | sort: `newest` (default) \| `price_asc` \| `price_desc` | public | 200 `PagedResultDto<SearchResultItemDto>` | 400 (`errors`) |
+| GET | `/api/search?q&minPrice&maxPrice&condition&categoryId&campus&sort&page&pageSize` | sort: `newest` (default) \| `price_asc` \| `price_desc` | public | 200 `PagedResultDto<SearchResultItemDto>` | 400 `{ error }` (unknown sort, page < 1, pageSize outside 1–50, more than 10 keywords) or 400 with `errors` (invalid filters, every problem listed) |
 | **Media** | | | | | |
 | GET | `/api/media/listings/{listingId:guid}` | — | public | 200 `MediaAssetItemDto[]` | — |
 | GET | `/api/media/{id:guid}` | — | public | 200 `MediaAssetItemDto` | 404 |
