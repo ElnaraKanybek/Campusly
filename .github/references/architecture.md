@@ -47,7 +47,7 @@ Avoid cycles. If two areas need each other, one of them is probably taking on th
 ## Area rules worth knowing
 
 - **Users:** inactive users are treated as not found everywhere. That's the single "does this person exist" rule. Users never stores passwords.
-- **Identity:** Keycloak (realm `campusly`) issues tokens; the API only validates them (`Api/Authorization/AuthenticationSetup.cs`). The local `Credentials`, `RefreshSessions` and `PasswordResetTokens` tables are no longer used and are dropped in #5.
+- **Identity:** Keycloak (realm `campusly`) issues tokens; the API only validates them (`Api/Authorization/AuthenticationSetup.cs`). Profiles link to their Keycloak account through `UserProfile.IdentitySubject` (unique filtered index; `IUserRepository.GetBySubject`). The local `Credentials`, `RefreshSessions` and `PasswordResetTokens` tables were dropped by the `ReplaceLocalAuthWithIdentityProvider` migration.
 - **Categories:** delete is a soft delete (`IsActive = false`) so existing listings stay valid.
 - **Listings:** soft-deleted via `IsDeleted` + global query filter. Validates title 3–100, description ≤1000, price 0–100000, campus ≤50.
 - **Inventory:** states `Available → Reserved → Sold`, with `Reserved → Available` on release or expiry. Holds are 1–72 hours. Expired reservations are lazily reverted on read. Every transition writes an `AvailabilityHistory` row. Optimistic concurrency via `[Timestamp] RowVersion`, and `DbUpdateConcurrencyException` becomes `ConflictException` (409). Sellers can't reserve their own item; only the seller can sell; seller or reserving buyer can release.

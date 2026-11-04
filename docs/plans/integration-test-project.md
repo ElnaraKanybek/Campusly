@@ -11,7 +11,7 @@ Issue: #71
 - **#6 isn't merged yet** (the API has no `AddJwtBearer` or `UseAuthentication()`). The factory still installs the test issuer with `PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, ...)`. That does nothing until #6 registers the scheme, then applies automatically. The six token-behaviour sample tests are written now with `[Fact(Skip = "Enable when #6 merges")]`. Un-skipping them is part of #6/#9's PR.
 - **Test issuer** settings:
   - Signs with an RSA-2048 key generated once per test run.
-  - Issuer is `https://test-issuer.campusly.invalid` (the `.invalid` TLD can never resolve). Audience is `campusly-api`, the same as production.
+  - Issuer is `https://test-issuer.campusly.invalid/realms/campusly` (the `.invalid` TLD can never resolve). Audience is `campusly-api`, the same as production.
   - The factory sets `Authentication:Authority` to the test issuer and clears `MetadataAddress` / `Authority` on the bearer options, so no discovery call is ever made.
   - `TokenValidationParameters` are set explicitly: `ValidIssuer`, `ValidAudience`, `IssuerSigningKey`, `ClockSkew = 0`.
 - **Token helpers** (`TestTokenIssuer`):
@@ -44,7 +44,7 @@ None.
    - `ResetDatabaseAsync()` (Respawn + seed-row cleanup).
    - Drop the DB on start.
 4. [ ] Move `TestCallerStartupFilter.cs` to `Infrastructure/` and update its comment. Update `ApiTests` to use the new factory and reset.
-5. [ ] `Infrastructure/TestTokenIssuerTests.cs`: 7 self-tests (valid passes; expired, wrong issuer, wrong audience, badly signed and no `sub` fail; missing scope validates but has no `scope` claim).
+5. [ ] `Infrastructure/TestTokenIssuerTests.cs`: 7 self-tests (valid passes; expired, wrong issuer, wrong audience and badly signed fail; no `sub` and missing scope still validate, because the API rejects a missing `sub` in `OnTokenValidated` and a missing scope in the policy).
 6. [ ] `Auth/TokenValidationTests.cs`:
    - Runs now: public `GET /api/categories` with no token → 200.
    - Skipped until #6: no token → 401 + `WWW-Authenticate: Bearer`; expired → 401; wrong issuer → 401; wrong audience → 401; missing scope → 403; `listings.write` → 2xx on `POST /api/listings`.
@@ -53,7 +53,7 @@ None.
 ## Validation
 - `dotnet build`: 0 warnings.
 - `dotnet test tests/CampusMarketplace.UnitTests` + `TestTokenIssuerTests`: pass with no database.
-- With SQL Server in Docker and `CAMPUSLY_TEST_SQL` set: all integration tests pass (7 skipped).
+- With SQL Server in Docker and `CAMPUSLY_TEST_SQL` set: all integration tests pass (6 skipped until #6).
 - `grep -rn "localhost:8080\|keycloak" tests/` → nothing (no real provider).
 
 ## Risks / open questions

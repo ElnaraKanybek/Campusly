@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace CampusMarketplace.Data.Migrations
 {
     [DbContext(typeof(CampusMarketplaceDbContext))]
-    [Migration("20261104202512_AddUserIdentitySubject")]
-    partial class AddUserIdentitySubject
+    [Migration("20261104201427_ReplaceLocalAuthWithIdentityProvider")]
+    partial class ReplaceLocalAuthWithIdentityProvider
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -456,34 +456,6 @@ namespace CampusMarketplace.Data.Migrations
                     b.ToTable("Messages");
                 });
 
-            modelBuilder.Entity("CampusMarketplace.Domain.Entities.PasswordResetToken", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("ExpiresAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("TokenHash")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
-
-                    b.Property<DateTime?>("UsedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TokenHash")
-                        .IsUnique();
-
-                    b.ToTable("PasswordResetTokens");
-                });
-
             modelBuilder.Entity("CampusMarketplace.Domain.Entities.PriceRangePreset", b =>
                 {
                     b.Property<int>("Id")
@@ -543,80 +515,6 @@ namespace CampusMarketplace.Data.Migrations
                             MinPrice = 250m,
                             SortOrder = 4
                         });
-                });
-
-            modelBuilder.Entity("CampusMarketplace.Domain.Entities.RefreshSession", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("ExpiresAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("RevokedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("TokenHash")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TokenHash")
-                        .IsUnique();
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("RefreshSessions");
-                });
-
-            modelBuilder.Entity("CampusMarketplace.Domain.Entities.UserCredential", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
-
-                    b.Property<int>("FailedLoginCount")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("LastLoginAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("LockedUntil")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("PasswordHash")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Email")
-                        .IsUnique();
-
-                    b.HasIndex("UserId")
-                        .IsUnique();
-
-                    b.ToTable("Credentials");
                 });
 
             modelBuilder.Entity("CampusMarketplace.Domain.Entities.UserProfile", b =>
@@ -700,15 +598,6 @@ namespace CampusMarketplace.Data.Migrations
                         .WithMany("Messages")
                         .HasForeignKey("ConversationId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("CampusMarketplace.Domain.Entities.UserCredential", b =>
-                {
-                    b.HasOne("CampusMarketplace.Domain.Entities.UserProfile", null)
-                        .WithOne()
-                        .HasForeignKey("CampusMarketplace.Domain.Entities.UserCredential", "UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

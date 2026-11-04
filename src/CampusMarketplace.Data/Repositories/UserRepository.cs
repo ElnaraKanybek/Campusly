@@ -27,7 +27,12 @@ namespace CampusMarketplace.Data.Repositories
 
         public async Task<UserProfile?> GetBySubject(string subject)
         {
-            return await context.Users.FirstOrDefaultAsync(u => u.IdentitySubject == subject);
+            if (string.IsNullOrWhiteSpace(subject))
+            {
+                return null;
+            }
+
+            return await context.Users.FirstOrDefaultAsync(u => u.IdentitySubject == subject && u.IsActive);
         }
 
         public async Task Add(UserProfile user)

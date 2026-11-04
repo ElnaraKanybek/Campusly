@@ -3,6 +3,7 @@ using CampusMarketplace.Api.Services;
 using CampusMarketplace.Data.Context;
 using CampusMarketplace.Data.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
 using System.Text.Json.Serialization;
 
 namespace CampusMarketplace.Api
@@ -16,7 +17,33 @@ namespace CampusMarketplace.Api
             builder.Services.AddControllers()
                 .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
             builder.Services.AddEndpointsApiExplorer();
-            builder.Services.AddSwaggerGen();
+            builder.Services.AddSwaggerGen(options =>
+            {
+                var swagger = builder.Configuration.GetSection("Swagger");
+                var authorizationUrl = swagger["AuthorizationUrl"];
+                var tokenUrl = swagger["TokenUrl"];
+
+                if (string.IsNullOrWhiteSpace(authorizationUrl) || string.IsNullOrWhiteSpace(tokenUrl))
+                {
+                    return;
+                }
+
+                options.AddSecurityDefinition(SecurityRequirementOperationFilter.SchemeName, new OpenApiSecurityScheme
+                {
+                    Type = SecuritySchemeType.OAuth2,
+                    Flows = new OpenApiOAuthFlows
+                    {
+                        AuthorizationCode = new OpenApiOAuthFlow
+                        {
+                            AuthorizationUrl = new Uri(authorizationUrl),
+                            TokenUrl = new Uri(tokenUrl),
+                            Scopes = Scopes.All.ToDictionary(scope => scope, scope => scope)
+                        }
+                    }
+                });
+
+                options.OperationFilter<SecurityRequirementOperationFilter>();
+            });
 
             builder.Services.AddDbContext<CampusMarketplaceDbContext>(options =>
                 options.UseSqlServer(builder.Configuration.GetConnectionString("CampusMarketplaceDatabase")));
@@ -64,7 +91,15 @@ namespace CampusMarketplace.Api
                 }
 
                 app.UseSwagger();
-                app.UseSwaggerUI();
+                app.UseSwaggerUI(options =>
+                {
+                    var clientId = builder.Configuration["Swagger:OAuthClientId"];
+                    if (!string.IsNullOrWhiteSpace(clientId))
+                    {
+                        options.OAuthClientId(clientId);
+                        options.OAuthUsePkce();
+                    }
+                });
             }
 
             app.UseHttpsRedirection();

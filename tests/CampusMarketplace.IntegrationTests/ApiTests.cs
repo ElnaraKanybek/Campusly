@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using CampusMarketplace.Api.Authorization;
 using CampusMarketplace.IntegrationTests.Infrastructure;
 
 namespace CampusMarketplace.IntegrationTests
@@ -8,6 +9,9 @@ namespace CampusMarketplace.IntegrationTests
     [Collection(ApiCollection.Name)]
     public sealed class ApiTests(CampusApiFactory factory) : IAsyncLifetime
     {
+        private static readonly string[] SellerScopes = [Scopes.UsersWrite, Scopes.ListingsWrite, Scopes.InventoryWrite];
+        private static readonly string[] BuyerScopes = [Scopes.UsersWrite, Scopes.InventoryWrite];
+
         private readonly HttpClient client = factory.CreateAnonymousClient();
 
         public Task InitializeAsync()
@@ -41,59 +45,44 @@ namespace CampusMarketplace.IntegrationTests
         [Fact]
         public async Task UpdateListing_AfterSale_Returns409()
         {
-            var sellerId = await CreateUser("seller");
-            var buyerId = await CreateUser("buyer");
-            var listingId = await CreateListing(sellerId);
+            var seller = As(Guid.NewGuid(), SellerScopes);
+            var buyer = As(Guid.NewGuid(), BuyerScopes);
+            await CreateProfile(seller, "Riley");
+            await CreateProfile(buyer, "Sam");
+            var listingId = await CreateListing(seller);
 
-            var reserve = await Send(HttpMethod.Post, $"/api/inventory/{listingId}/reserve", buyerId, new { holdHours = 24 });
+            var reserve = await buyer.PostAsJsonAsync($"/api/inventory/{listingId}/reserve", new { holdHours = 24 });
             Assert.Equal(HttpStatusCode.OK, reserve.StatusCode);
 
-            var editWhileReserved = await client.PutAsJsonAsync($"/api/listings/{listingId}", ListingBody("TI-84 Plus calculator (reserved)", 55m));
+            var editWhileReserved = await seller.PutAsJsonAsync($"/api/listings/{listingId}", ListingBody("TI-84 Plus calculator (reserved)", 55m));
             Assert.Equal(HttpStatusCode.OK, editWhileReserved.StatusCode);
 
-            var sell = await Send(HttpMethod.Post, $"/api/inventory/{listingId}/sell", sellerId);
+            var sell = await seller.PostAsync($"/api/inventory/{listingId}/sell", null);
             Assert.Equal(HttpStatusCode.OK, sell.StatusCode);
 
-            var editAfterSale = await client.PutAsJsonAsync($"/api/listings/{listingId}", ListingBody("TI-84 Plus calculator (sold)", 10m));
+            var editAfterSale = await seller.PutAsJsonAsync($"/api/listings/{listingId}", ListingBody("TI-84 Plus calculator (sold)", 10m));
             Assert.Equal(HttpStatusCode.Conflict, editAfterSale.StatusCode);
             var error = await editAfterSale.Content.ReadFromJsonAsync<JsonElement>();
             Assert.Equal("This listing has been sold and can no longer be edited.", error.GetProperty("error").GetString());
         }
 
-        private async Task<Guid> CreateUser(string firstName)
+        private HttpClient As(Guid userId, params string[] scopes)
         {
-            var response = await Send(HttpMethod.Post, "/api/users", Guid.NewGuid(), new
-            {
-                firstName,
-                lastName = "Tester",
-                campus = "Downtown"
-            });
+            return factory.CreateClient(TestTokenIssuer.Valid(userId, scopes));
+        }
+
+        private static async Task CreateProfile(HttpClient caller, string firstName)
+        {
+            var response = await caller.PostAsJsonAsync("/api/users", new { firstName, lastName = "Tester", campus = "Downtown" });
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        }
+
+        private static async Task<Guid> CreateListing(HttpClient seller)
+        {
+            var response = await seller.PostAsJsonAsync("/api/listings", ListingBody("TI-84 Plus calculator", 60m));
 
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
             return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
-        }
-
-        private async Task<Guid> CreateListing(Guid sellerId)
-        {
-            var response = await Send(HttpMethod.Post, "/api/listings", sellerId, new
-            {
-                title = "TI-84 Plus calculator",
-                description = "Works perfectly, new batteries.",
-                price = 60m,
-                condition = "Good",
-                categoryId = 1,
-                campus = "Downtown"
-            });
-
-            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-            return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
-        }
-
-        private Task<HttpResponseMessage> Send(HttpMethod method, string url, Guid caller, object? body = null)
-        {
-            var request = new HttpRequestMessage(method, url) { Content = body is null ? null : JsonContent.Create(body) };
-            request.Headers.Add(TestCallerStartupFilter.Header, caller.ToString());
-            return client.SendAsync(request);
         }
 
         private static object ListingBody(string title, decimal price)

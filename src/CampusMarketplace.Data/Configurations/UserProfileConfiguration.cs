@@ -8,18 +8,12 @@ namespace CampusMarketplace.Data.Configurations
     {
         public void Configure(EntityTypeBuilder<UserProfile> builder)
         {
-            builder.Property(u => u.IdentitySubject).IsRequired().HasMaxLength(256);
-            builder.Property(u => u.Email).IsRequired().HasMaxLength(256);
-            builder.Property(u => u.FirstName).IsRequired().HasMaxLength(50);
-            builder.Property(u => u.LastName).IsRequired().HasMaxLength(50);
-            builder.Property(u => u.Campus).IsRequired().HasMaxLength(50);
-            builder.Property(u => u.PhoneNumber).HasMaxLength(20);
-            builder.Property(u => u.Bio).HasMaxLength(500);
-
             builder.HasIndex(u => u.Email).IsUnique();
 
-            // Rows created before subjects existed hold '' and must not collide.
-            builder.HasIndex(u => u.IdentitySubject).IsUnique().HasFilter("[IdentitySubject] <> ''");
+            // An empty subject means "not linked to the identity provider yet", so only linked profiles are unique.
+            builder.HasIndex(u => u.IdentitySubject)
+                .IsUnique()
+                .HasFilter("[IdentitySubject] <> ''");
         }
     }
 }
