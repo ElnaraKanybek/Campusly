@@ -112,7 +112,7 @@
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'catalog.admin' scope."
+            "description": "Token lacks the 'catalog.admin' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -222,7 +222,7 @@
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'catalog.admin' scope."
+            "description": "Token lacks the 'catalog.admin' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -256,7 +256,7 @@
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'catalog.admin' scope."
+            "description": "Token lacks the 'catalog.admin' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -307,7 +307,7 @@
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'messages.read' scope."
+            "description": "Token lacks the 'messages.read' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -366,7 +366,7 @@
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'messages.write' scope."
+            "description": "Token lacks the 'messages.write' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -419,7 +419,7 @@
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'messages.read' scope."
+            "description": "Token lacks the 'messages.read' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -499,7 +499,7 @@
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'messages.read' scope."
+            "description": "Token lacks the 'messages.read' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -569,7 +569,7 @@
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'messages.write' scope."
+            "description": "Token lacks the 'messages.write' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -605,7 +605,7 @@
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'messages.write' scope."
+            "description": "Token lacks the 'messages.write' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -844,6 +844,26 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       },
@@ -863,14 +883,34 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK"
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           },
           "401": {
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'catalog.admin' scope."
+            "description": "Token lacks the 'catalog.admin' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -907,8 +947,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "OK",
+          "201": {
+            "description": "Created",
             "content": {
               "text/plain": {
                 "schema": {
@@ -927,17 +967,57 @@
               }
             }
           },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'inventory.write' scope."
+            "description": "Token lacks the 'catalog.admin' scope, or the caller may not act on this resource."
           }
         },
         "security": [
           {
             "oauth2": [
-              "inventory.write"
+              "catalog.admin"
             ]
           }
         ]
@@ -993,6 +1073,26 @@
                   "items": {
                     "$ref": "#/components/schemas/AvailabilityItemDto"
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -1056,11 +1156,71 @@
               }
             }
           },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'inventory.write' scope."
+            "description": "Token lacks the 'inventory.write' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -1109,11 +1269,51 @@
               }
             }
           },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'inventory.write' scope."
+            "description": "Token lacks the 'inventory.write' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -1162,11 +1362,51 @@
               }
             }
           },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'inventory.write' scope."
+            "description": "Token lacks the 'inventory.write' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -1220,6 +1460,26 @@
                   "items": {
                     "$ref": "#/components/schemas/AvailabilityHistoryDto"
                   }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -1337,7 +1597,7 @@
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'listings.write' scope."
+            "description": "Token lacks the 'listings.write' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -1467,7 +1727,7 @@
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'listings.write' scope."
+            "description": "Token lacks the 'listings.write' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -1501,7 +1761,7 @@
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'listings.write' scope."
+            "description": "Token lacks the 'listings.write' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -1621,7 +1881,7 @@
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'listings.write' scope."
+            "description": "Token lacks the 'listings.write' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -1695,7 +1955,7 @@
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'listings.write' scope."
+            "description": "Token lacks the 'listings.write' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -1799,7 +2059,7 @@
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'listings.write' scope."
+            "description": "Token lacks the 'listings.write' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -1961,7 +2221,7 @@
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'users.read' scope."
+            "description": "Token lacks the 'users.read' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -2020,7 +2280,7 @@
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'users.write' scope."
+            "description": "Token lacks the 'users.write' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -2073,7 +2333,7 @@
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'users.read' scope."
+            "description": "Token lacks the 'users.read' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -2143,7 +2403,7 @@
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'users.write' scope."
+            "description": "Token lacks the 'users.write' scope, or the caller may not act on this resource."
           }
         },
         "security": [
@@ -2177,7 +2437,7 @@
             "description": "Missing or invalid bearer token."
           },
           "403": {
-            "description": "Token lacks the 'users.write' scope."
+            "description": "Token lacks the 'users.write' scope, or the caller may not act on this resource."
           }
         },
         "security": [

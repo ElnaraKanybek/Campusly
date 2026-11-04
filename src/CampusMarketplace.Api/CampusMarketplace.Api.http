@@ -272,7 +272,18 @@ Content-Type: application/json
 
 ###
 
-# Test hook: expect 409, because POST /api/listings already created this listing's availability row.
+# Test hook, catalog.admin only: expect 409, because POST /api/listings already created this listing's availability row.
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "listingId": "{{demoListing.response.body.$.id}}"
+}
+
+###
+
+# Expect 403: inventory.write is not enough for the catalog.admin endpoints.
 POST {{CampusMarketplace.Api_HostAddress}}/api/inventory
 Authorization: Bearer {{sellerToken}}
 Content-Type: application/json
@@ -283,6 +294,7 @@ Content-Type: application/json
 
 ###
 
+# Public reads: no token needed.
 GET {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}
 Accept: application/json
 
@@ -297,6 +309,36 @@ Content-Type: application/json
 
 ###
 
+# Expect 400: an empty batch (and more than 100 ids) is rejected.
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/batch
+Content-Type: application/json
+
+{
+  "listingIds": [ ]
+}
+
+###
+
+# Expect 404: no availability row for this listing.
+GET {{CampusMarketplace.Api_HostAddress}}/api/inventory/00000000-0000-0000-0000-000000000001
+Accept: application/json
+
+###
+
+# ----- reserve, release, reserve, sell -----
+
+# Expect 400: the seller cannot reserve their own item.
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/reserve
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "holdHours": 24
+}
+
+###
+
+# 1. Expect 200: the buyer reserves it. The buyer is the token's sub, never a field in the body.
 POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/reserve
 Authorization: Bearer {{buyerToken}}
 Content-Type: application/json
@@ -307,13 +349,81 @@ Content-Type: application/json
 
 ###
 
+# Expect 409: already reserved (double reserve).
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/reserve
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{
+  "holdHours": 24
+}
+
+###
+
+# 2. Expect 200: the buyer releases the hold. A third user would get 403.
 POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/release
 Authorization: Bearer {{buyerToken}}
 
 ###
 
+# Expect 409: it is no longer reserved.
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/release
+Authorization: Bearer {{buyerToken}}
+
+###
+
+# 3. Expect 200: reserved again after the release.
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/reserve
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{
+  "holdHours": 24
+}
+
+###
+
+# Expect 403: only the seller can mark the item sold.
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/sell
+Authorization: Bearer {{buyerToken}}
+
+###
+
+# 4. Expect 200: the seller marks it sold.
 POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/sell
 Authorization: Bearer {{sellerToken}}
+
+###
+
+# Expect 409: nothing can follow a sale.
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/reserve
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{
+  "holdHours": 24
+}
+
+###
+
+# Expect 404: unknown listing.
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/00000000-0000-0000-0000-000000000001/reserve
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{
+  "holdHours": 24
+}
+
+###
+
+# Expect 401: no token.
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/reserve
+Content-Type: application/json
+
+{
+  "holdHours": 24
+}
 
 ###
 

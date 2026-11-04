@@ -37,7 +37,7 @@ namespace CampusMarketplace.Api.Authorization
 
             operation.Responses ??= [];
             operation.Responses.TryAdd("401", new OpenApiResponse { Description = "Missing or invalid bearer token." });
-            operation.Responses.TryAdd("403", new OpenApiResponse { Description = $"Token lacks the '{authorize.Policy}' scope." });
+            operation.Responses.TryAdd("403", new OpenApiResponse { Description = $"Token lacks the '{authorize.Policy}' scope, or the caller may not act on this resource." });
         }
     }
 }
