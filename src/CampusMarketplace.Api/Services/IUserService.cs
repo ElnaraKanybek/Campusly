@@ -1,5 +1,5 @@
-using CampusMarketplace.Api.DTOs;
-using CampusMarketplace.Api.Models;
+using CampusMarketplace.Api.Contracts;
+using CampusMarketplace.Domain.Entities;
 
 namespace CampusMarketplace.Api.Services
 {

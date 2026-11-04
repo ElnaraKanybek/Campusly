@@ -21,7 +21,7 @@ Work through the tasks **in order**. For each task:
 3. Tick the box in the plan (`[x]`).
 4. Stop, summarise in two or three lines, and wait for the user before the next meaningful task.
 
-For schema tasks, run `dotnet ef migrations add <Name> --project src/CampusMarketplace.Api` and read the generated `Up`/`Down` before continuing.
+For schema tasks, run `dotnet ef migrations add <Name> --project src/CampusMarketplace.Data --startup-project src/CampusMarketplace.Api` and read the generated `Up`/`Down` before continuing.
 
 If the plan turns out to be wrong, **stop and tell the user** before you deviate, and record what you agreed under "Decisions".
 

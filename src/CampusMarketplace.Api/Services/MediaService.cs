@@ -1,7 +1,7 @@
-using CampusMarketplace.Api.DTOs;
-using CampusMarketplace.Api.Exceptions;
-using CampusMarketplace.Api.Models;
-using CampusMarketplace.Api.Repositories;
+using CampusMarketplace.Api.Contracts;
+using CampusMarketplace.Data.Repositories;
+using CampusMarketplace.Domain.Entities;
+using CampusMarketplace.Domain.Exceptions;
 
 namespace CampusMarketplace.Api.Services
 {

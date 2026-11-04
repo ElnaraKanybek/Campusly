@@ -1,7 +1,7 @@
-using CampusMarketplace.Api.DTOs;
-using CampusMarketplace.Api.Exceptions;
-using CampusMarketplace.Api.Models;
-using CampusMarketplace.Api.Repositories;
+using CampusMarketplace.Api.Contracts;
+using CampusMarketplace.Data.Repositories;
+using CampusMarketplace.Domain.Entities;
+using CampusMarketplace.Domain.Services;
 
 namespace CampusMarketplace.Api.Services
 {
@@ -24,7 +24,7 @@ namespace CampusMarketplace.Api.Services
 
         public async Task<Listing> Create(CreateListingRequest request)
         {
-            Validate(request.Title, request.Description, request.Price, request.Condition, request.Campus);
+            ListingRules.Validate(request.Title, request.Description, request.Price, request.Condition, request.Campus);
 
             await EnsureCategoryIsActive(request.CategoryId);
 
@@ -59,7 +59,7 @@ namespace CampusMarketplace.Api.Services
 
         public async Task<Listing?> Update(Guid id, UpdateListingRequest request)
         {
-            Validate(request.Title, request.Description, request.Price, request.Condition, request.Campus);
+            ListingRules.Validate(request.Title, request.Description, request.Price, request.Condition, request.Campus);
 
             var listing = await repository.GetById(id);
             if (listing is null)
@@ -67,12 +67,7 @@ namespace CampusMarketplace.Api.Services
                 return null;
             }
 
-            // Editing after a sale would rewrite the record of what was sold.
-            var availability = await inventoryService.GetById(id);
-            if (availability is { Status: AvailabilityStatus.Sold })
-            {
-                throw new ConflictException("This listing has been sold and can no longer be edited.");
-            }
+            ListingRules.EnsureEditable(await inventoryService.GetById(id));
 
             if (request.CategoryId != listing.CategoryId)
             {
@@ -115,34 +110,6 @@ namespace CampusMarketplace.Api.Services
             if (category is not { IsActive: true })
             {
                 throw new InvalidOperationException($"Category {categoryId} does not exist or is inactive.");
-            }
-        }
-
-        private static void Validate(string title, string? description, decimal price, ItemCondition condition, string campus)
-        {
-            if (string.IsNullOrWhiteSpace(title) || title.Trim().Length < 3 || title.Trim().Length > 100)
-            {
-                throw new InvalidOperationException("Title must be between 3 and 100 characters.");
-            }
-
-            if (description is not null && description.Trim().Length > 1000)
-            {
-                throw new InvalidOperationException("Description cannot exceed 1000 characters.");
-            }
-
-            if (price < 0 || price > 100000)
-            {
-                throw new InvalidOperationException("Price must be between 0 and 100000.");
-            }
-
-            if (!Enum.IsDefined(condition))
-            {
-                throw new InvalidOperationException("Condition is not valid.");
-            }
-
-            if (string.IsNullOrWhiteSpace(campus) || campus.Trim().Length > 50)
-            {
-                throw new InvalidOperationException("Campus is required and cannot exceed 50 characters.");
             }
         }
     }

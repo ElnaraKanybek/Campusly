@@ -1,9 +1,10 @@
-using System.Net.Mail;
-using CampusMarketplace.Api.DTOs;
-using CampusMarketplace.Api.Exceptions;
-using CampusMarketplace.Api.Models;
-using CampusMarketplace.Api.Repositories;
+using CampusMarketplace.Api.Contracts;
+using CampusMarketplace.Data.Repositories;
+using CampusMarketplace.Domain.Entities;
+using CampusMarketplace.Domain.Exceptions;
+using CampusMarketplace.Domain.Services;
 using Microsoft.AspNetCore.Identity;
+using System.Net.Mail;
 
 namespace CampusMarketplace.Api.Services
 {
@@ -24,9 +25,9 @@ namespace CampusMarketplace.Api.Services
 
         public async Task<UserCredential> Register(RegisterRequest request)
         {
-            Validate(request);
+            UserRules.ValidateRegistration(request.Email, request.Password, request.FirstName, request.LastName, request.Campus);
 
-            var email = NormalizeEmail(request.Email);
+            var email = UserRules.NormalizeEmail(request.Email);
             if (await credentials.GetByEmail(email) is not null)
             {
                 throw new ConflictException("An account with this email already exists.");
@@ -59,7 +60,7 @@ namespace CampusMarketplace.Api.Services
                 throw new UnauthorizedAccessException(InvalidCredentialsMessage);
             }
 
-            var credential = await credentials.GetByEmail(NormalizeEmail(request.Email));
+            var credential = await credentials.GetByEmail(UserRules.NormalizeEmail(request.Email));
             if (credential is null)
             {
                 throw new UnauthorizedAccessException(InvalidCredentialsMessage);
@@ -152,7 +153,7 @@ namespace CampusMarketplace.Api.Services
                 return null;
             }
 
-            var credential = await credentials.GetByEmail(NormalizeEmail(request.Email));
+            var credential = await credentials.GetByEmail(UserRules.NormalizeEmail(request.Email));
             if (credential is null)
             {
                 return null;
@@ -173,7 +174,7 @@ namespace CampusMarketplace.Api.Services
 
         public async Task ConfirmPasswordReset(PasswordResetConfirmRequest request)
         {
-            ValidatePassword(request.NewPassword);
+            UserRules.ValidatePassword(request.NewPassword);
             if (string.IsNullOrWhiteSpace(request.Token))
             {
                 throw new InvalidOperationException("Invalid or expired reset token.");
@@ -229,45 +230,6 @@ namespace CampusMarketplace.Api.Services
                 RefreshTokenExpiresAt = session.ExpiresAt,
                 UserId = credential.UserId
             };
-        }
-
-        private static void Validate(RegisterRequest request)
-        {
-            if (string.IsNullOrWhiteSpace(request.Email) || request.Email.Trim().Length > 256
-                || !MailAddress.TryCreate(request.Email.Trim(), out var address) || address.Address != request.Email.Trim())
-            {
-                throw new InvalidOperationException("A valid email address is required.");
-            }
-
-            ValidatePassword(request.Password);
-
-            if (string.IsNullOrWhiteSpace(request.FirstName) || request.FirstName.Trim().Length > 50)
-            {
-                throw new InvalidOperationException("First name is required and cannot exceed 50 characters.");
-            }
-
-            if (string.IsNullOrWhiteSpace(request.LastName) || request.LastName.Trim().Length > 50)
-            {
-                throw new InvalidOperationException("Last name is required and cannot exceed 50 characters.");
-            }
-
-            if (string.IsNullOrWhiteSpace(request.Campus) || request.Campus.Trim().Length > 50)
-            {
-                throw new InvalidOperationException("Campus is required and cannot exceed 50 characters.");
-            }
-        }
-
-        private static void ValidatePassword(string password)
-        {
-            if (string.IsNullOrEmpty(password) || password.Length < 8 || password.Length > 100)
-            {
-                throw new InvalidOperationException("Password must be between 8 and 100 characters.");
-            }
-        }
-
-        private static string NormalizeEmail(string email)
-        {
-            return email.Trim().ToLowerInvariant();
         }
     }
 }

@@ -1,7 +1,7 @@
-using CampusMarketplace.Api.Data;
-using CampusMarketplace.Api.Models;
-using CampusMarketplace.Api.Repositories;
 using CampusMarketplace.Api.Services;
+using CampusMarketplace.Data.Context;
+using CampusMarketplace.Data.Repositories;
+using CampusMarketplace.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
@@ -13,12 +13,6 @@ namespace CampusMarketplace.Api
         public static void Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
-
-            // The signing key lives only in appsettings.Development.json; other environments must supply it.
-            if (string.IsNullOrWhiteSpace(builder.Configuration["Jwt:SigningKey"]))
-            {
-                throw new InvalidOperationException("Jwt:SigningKey is not configured. Use user-secrets or an environment variable outside Development.");
-            }
 
             builder.Services.AddControllers()
                 .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -56,7 +50,8 @@ namespace CampusMarketplace.Api
             builder.Services.AddScoped<ISearchService, SearchService>();
 
             builder.Services.AddScoped<IMediaRepository, MediaRepository>();
-            builder.Services.AddScoped<IFileStorage, LocalFileStorage>();
+            var mediaRoot = Path.Combine(builder.Environment.ContentRootPath, builder.Configuration["Media:StorageRoot"] ?? "App_Data/uploads");
+            builder.Services.AddScoped<IFileStorage>(_ => new LocalFileStorage(mediaRoot));
             builder.Services.AddScoped<IMediaService, MediaService>();
 
             builder.Services.AddScoped<IConversationRepository, ConversationRepository>();
