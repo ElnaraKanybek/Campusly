@@ -57,6 +57,10 @@ namespace CampusMarketplace.Api.Controllers
             {
                 return Conflict(new { error = exception.Message });
             }
+            catch (UnauthorizedAccessException exception)
+            {
+                return Unauthorized(new { error = exception.Message });
+            }
         }
 
         [HttpPut("{id:guid}")]

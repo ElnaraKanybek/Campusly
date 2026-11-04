@@ -3,6 +3,7 @@ using CampusMarketplace.Data.Context;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace CampusMarketplace.IntegrationTests
@@ -20,6 +21,7 @@ namespace CampusMarketplace.IntegrationTests
             builder.UseEnvironment("Development");
             builder.UseSetting("ConnectionStrings:CampusMarketplaceDatabase", ConnectionString);
             builder.UseSetting("Media:StorageRoot", mediaRoot);
+            builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, TestCallerStartupFilter>());
         }
 
         protected override IHost CreateHost(IHostBuilder builder)

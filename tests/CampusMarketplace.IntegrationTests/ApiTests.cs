@@ -33,13 +33,13 @@ namespace CampusMarketplace.IntegrationTests
             var buyerId = await CreateUser("buyer");
             var listingId = await CreateListing(sellerId);
 
-            var reserve = await client.PostAsJsonAsync($"/api/inventory/{listingId}/reserve", new { buyerId, holdHours = 24 });
+            var reserve = await Send(HttpMethod.Post, $"/api/inventory/{listingId}/reserve", buyerId, new { holdHours = 24 });
             Assert.Equal(HttpStatusCode.OK, reserve.StatusCode);
 
             var editWhileReserved = await client.PutAsJsonAsync($"/api/listings/{listingId}", ListingBody("TI-84 Plus calculator (reserved)", 55m));
             Assert.Equal(HttpStatusCode.OK, editWhileReserved.StatusCode);
 
-            var sell = await client.PostAsJsonAsync($"/api/inventory/{listingId}/sell", new { actingUserId = sellerId });
+            var sell = await Send(HttpMethod.Post, $"/api/inventory/{listingId}/sell", sellerId);
             Assert.Equal(HttpStatusCode.OK, sell.StatusCode);
 
             var editAfterSale = await client.PutAsJsonAsync($"/api/listings/{listingId}", ListingBody("TI-84 Plus calculator (sold)", 10m));
@@ -50,9 +50,8 @@ namespace CampusMarketplace.IntegrationTests
 
         private async Task<Guid> CreateUser(string firstName)
         {
-            var response = await client.PostAsJsonAsync("/api/users", new
+            var response = await Send(HttpMethod.Post, "/api/users", Guid.NewGuid(), new
             {
-                email = $"{firstName}.{Guid.NewGuid():N}@example.edu",
                 firstName,
                 lastName = "Tester",
                 campus = "Downtown"
@@ -64,19 +63,25 @@ namespace CampusMarketplace.IntegrationTests
 
         private async Task<Guid> CreateListing(Guid sellerId)
         {
-            var response = await client.PostAsJsonAsync("/api/listings", new
+            var response = await Send(HttpMethod.Post, "/api/listings", sellerId, new
             {
                 title = "TI-84 Plus calculator",
                 description = "Works perfectly, new batteries.",
                 price = 60m,
                 condition = "Good",
                 categoryId = 1,
-                sellerId,
                 campus = "Downtown"
             });
 
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
             return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        }
+
+        private Task<HttpResponseMessage> Send(HttpMethod method, string url, Guid caller, object? body = null)
+        {
+            var request = new HttpRequestMessage(method, url) { Content = body is null ? null : JsonContent.Create(body) };
+            request.Headers.Add(TestCallerStartupFilter.Header, caller.ToString());
+            return client.SendAsync(request);
         }
 
         private static object ListingBody(string title, decimal price)

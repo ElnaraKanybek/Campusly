@@ -37,7 +37,7 @@ namespace CampusMarketplace.Api.Services
             return await unitOfWork.InTransaction(async () =>
             {
                 var profile = await userService.Create(new CreateUserRequest(
-                    email, request.FirstName.Trim(), request.LastName.Trim(), request.Campus.Trim(), request.PhoneNumber?.Trim(), null));
+                    request.FirstName.Trim(), request.LastName.Trim(), request.Campus.Trim(), request.PhoneNumber?.Trim(), null));
 
                 var credential = new UserCredential
                 {

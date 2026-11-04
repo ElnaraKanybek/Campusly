@@ -1,3 +1,4 @@
+using CampusMarketplace.Api.Authorization;
 using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Data.Repositories;
 using CampusMarketplace.Domain.Entities;
@@ -11,59 +12,56 @@ namespace CampusMarketplace.Api.Services
         IConversationRepository conversations,
         IMessageRepository messages,
         IListingService listingService,
-        IUserService userService) : IConversationService
+        IUserService userService,
+        ICurrentUser currentUser) : IConversationService
     {
-        public async Task<List<ConversationWithUnread>> GetForUser(Guid? userId)
+        public async Task<List<ConversationWithUnread>> GetForUser()
         {
-            var user = RequireUserId(userId);
-            return await conversations.GetForUser(user);
+            return await conversations.GetForUser(currentUser.UserId);
         }
 
-        public async Task<ConversationWithUnread?> GetById(Guid id, Guid? userId)
+        public async Task<ConversationWithUnread?> GetById(Guid id)
         {
+            var userId = currentUser.UserId;
             var conversation = await conversations.GetById(id);
             if (conversation is null)
             {
                 return null;
             }
 
-            if (userId is null || userId == Guid.Empty)
-            {
-                return new ConversationWithUnread { Conversation = conversation, UnreadCount = 0 };
-            }
-
-            ConversationRules.EnsureParticipant(conversation, userId.Value);
+            ConversationRules.EnsureParticipant(conversation, userId);
             return new ConversationWithUnread
             {
                 Conversation = conversation,
-                UnreadCount = await messages.CountUnread(id, userId.Value)
+                UnreadCount = await messages.CountUnread(id, userId)
             };
         }
 
         public async Task<(Conversation Conversation, bool Created)> Start(StartConversationRequest request)
         {
-            ConversationRules.ValidateStart(request.ListingId, request.BuyerId, request.InitialMessage);
+            var buyerId = currentUser.UserId;
+            ConversationRules.ValidateStart(request.ListingId, buyerId, request.InitialMessage);
 
             var listing = await listingService.GetById(request.ListingId)
                 ?? throw new NotFoundException($"Listing {request.ListingId} does not exist.");
 
-            if (await userService.GetById(request.BuyerId) is null)
+            if (await userService.GetById(buyerId) is null)
             {
-                throw new NotFoundException($"Buyer {request.BuyerId} does not exist.");
+                throw new NotFoundException($"Buyer {buyerId} does not exist.");
             }
 
-            if (request.BuyerId == listing.SellerId)
+            if (buyerId == listing.SellerId)
             {
                 throw new InvalidOperationException("Sellers cannot start a conversation about their own listing.");
             }
 
             var now = DateTime.UtcNow;
-            var existing = await conversations.GetByListingAndBuyer(request.ListingId, request.BuyerId);
+            var existing = await conversations.GetByListingAndBuyer(request.ListingId, buyerId);
             if (existing is not null)
             {
                 if (!string.IsNullOrWhiteSpace(request.InitialMessage))
                 {
-                    await messages.Add(NewMessage(existing.Id, request.BuyerId, request.InitialMessage, now));
+                    await messages.Add(NewMessage(existing.Id, buyerId, request.InitialMessage, now));
                     existing.LastMessageAt = now;
                     await conversations.Update(existing);
                 }
@@ -75,7 +73,7 @@ namespace CampusMarketplace.Api.Services
             {
                 Id = Guid.NewGuid(),
                 ListingId = request.ListingId,
-                BuyerId = request.BuyerId,
+                BuyerId = buyerId,
                 SellerId = listing.SellerId,
                 CreatedAt = now,
                 LastMessageAt = now
@@ -83,7 +81,7 @@ namespace CampusMarketplace.Api.Services
 
             if (!string.IsNullOrWhiteSpace(request.InitialMessage))
             {
-                conversation.Messages.Add(NewMessage(conversation.Id, request.BuyerId, request.InitialMessage, now));
+                conversation.Messages.Add(NewMessage(conversation.Id, buyerId, request.InitialMessage, now));
             }
 
             try
@@ -99,9 +97,8 @@ namespace CampusMarketplace.Api.Services
             return (conversation, true);
         }
 
-        public async Task<List<Message>?> Messages(Guid id, Guid? userId, int page, int pageSize)
+        public async Task<List<Message>?> Messages(Guid id, int page, int pageSize)
         {
-            var user = RequireUserId(userId);
             if (page < 1)
             {
                 throw new InvalidOperationException("Page must be 1 or greater.");
@@ -118,7 +115,7 @@ namespace CampusMarketplace.Api.Services
                 return null;
             }
 
-            ConversationRules.EnsureParticipant(conversation, user);
+            ConversationRules.EnsureParticipant(conversation, currentUser.UserId);
             return await messages.GetPage(id, page, pageSize);
         }
 
@@ -132,10 +129,11 @@ namespace CampusMarketplace.Api.Services
                 return null;
             }
 
-            ConversationRules.EnsureParticipant(conversation, request.SenderId);
+            var senderId = currentUser.UserId;
+            ConversationRules.EnsureParticipant(conversation, senderId);
 
             var now = DateTime.UtcNow;
-            var message = NewMessage(id, request.SenderId, request.Body, now);
+            var message = NewMessage(id, senderId, request.Body, now);
             await messages.Add(message);
 
             conversation.LastMessageAt = now;
@@ -143,7 +141,7 @@ namespace CampusMarketplace.Api.Services
             return message;
         }
 
-        public async Task<bool> MarkRead(Guid id, MarkReadRequest request)
+        public async Task<bool> MarkRead(Guid id)
         {
             var conversation = await conversations.GetById(id);
             if (conversation is null)
@@ -151,8 +149,9 @@ namespace CampusMarketplace.Api.Services
                 return false;
             }
 
-            ConversationRules.EnsureParticipant(conversation, request.ReaderId);
-            await messages.MarkRead(id, request.ReaderId, DateTime.UtcNow);
+            var readerId = currentUser.UserId;
+            ConversationRules.EnsureParticipant(conversation, readerId);
+            await messages.MarkRead(id, readerId, DateTime.UtcNow);
             return true;
         }
 
@@ -166,16 +165,6 @@ namespace CampusMarketplace.Api.Services
                 Body = body.Trim(),
                 SentAt = sentAt
             };
-        }
-
-        private static Guid RequireUserId(Guid? userId)
-        {
-            if (userId is null || userId == Guid.Empty)
-            {
-                throw new InvalidOperationException("userId is required.");
-            }
-
-            return userId.Value;
         }
     }
 }

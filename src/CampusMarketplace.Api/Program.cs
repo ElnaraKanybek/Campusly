@@ -1,3 +1,4 @@
+using CampusMarketplace.Api.Authorization;
 using CampusMarketplace.Api.Services;
 using CampusMarketplace.Data.Context;
 using CampusMarketplace.Data.Repositories;
@@ -23,6 +24,9 @@ namespace CampusMarketplace.Api
                 options.UseSqlServer(builder.Configuration.GetConnectionString("CampusMarketplaceDatabase")));
 
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+            builder.Services.AddHttpContextAccessor();
+            builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
             builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
             builder.Services.AddScoped<ICategoryService, CategoryService>();

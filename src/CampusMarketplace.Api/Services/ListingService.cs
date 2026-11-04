@@ -1,3 +1,4 @@
+using CampusMarketplace.Api.Authorization;
 using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Data.Repositories;
 using CampusMarketplace.Domain.Entities;
@@ -10,7 +11,8 @@ namespace CampusMarketplace.Api.Services
         ICategoryService categoryService,
         IUserService userService,
         IInventoryService inventoryService,
-        IUnitOfWork unitOfWork) : IListingService
+        IUnitOfWork unitOfWork,
+        ICurrentUser currentUser) : IListingService
     {
         public Task<List<Listing>> GetAll(Guid? sellerId, int? categoryId, string? campus)
         {
@@ -28,9 +30,10 @@ namespace CampusMarketplace.Api.Services
 
             await EnsureCategoryIsActive(request.CategoryId);
 
-            if (request.SellerId == Guid.Empty || await userService.GetById(request.SellerId) is null)
+            var sellerId = currentUser.UserId;
+            if (await userService.GetById(sellerId) is null)
             {
-                throw new InvalidOperationException($"Seller {request.SellerId} does not exist.");
+                throw new InvalidOperationException("Create your profile before posting a listing.");
             }
 
             var now = DateTime.UtcNow;
@@ -42,7 +45,7 @@ namespace CampusMarketplace.Api.Services
                 Price = request.Price,
                 Condition = request.Condition,
                 CategoryId = request.CategoryId,
-                SellerId = request.SellerId,
+                SellerId = sellerId,
                 Campus = request.Campus.Trim(),
                 CreatedAt = now,
                 UpdatedAt = now
@@ -52,7 +55,7 @@ namespace CampusMarketplace.Api.Services
             return await unitOfWork.InTransaction(async () =>
             {
                 await repository.Add(listing);
-                await inventoryService.Create(new CreateAvailabilityRequest(listing.Id, listing.SellerId));
+                await inventoryService.Create(new CreateAvailabilityRequest(listing.Id));
                 return listing;
             });
         }

@@ -1,3 +1,4 @@
+using CampusMarketplace.Api.Authorization;
 using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Api.Services;
 using CampusMarketplace.Data.Repositories;
@@ -18,6 +19,7 @@ namespace CampusMarketplace.UnitTests.Services
         private readonly IUserService userService = Substitute.For<IUserService>();
         private readonly IInventoryService inventoryService = Substitute.For<IInventoryService>();
         private readonly IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
+        private readonly ICurrentUser currentUser = Substitute.For<ICurrentUser>();
         private readonly ListingService service;
 
         public ListingServiceTests()
@@ -26,7 +28,7 @@ namespace CampusMarketplace.UnitTests.Services
             categoryService.GetById(InactiveCategoryId).Returns(new Category { Id = InactiveCategoryId, IsActive = false });
             unitOfWork.InTransaction(Arg.Any<Func<Task<Listing>>>()).Returns(call => call.Arg<Func<Task<Listing>>>()());
             unitOfWork.InTransaction(Arg.Any<Func<Task<bool>>>()).Returns(call => call.Arg<Func<Task<bool>>>()());
-            service = new ListingService(repository, categoryService, userService, inventoryService, unitOfWork);
+            service = new ListingService(repository, categoryService, userService, inventoryService, unitOfWork, currentUser);
         }
 
         [Fact]
@@ -34,13 +36,15 @@ namespace CampusMarketplace.UnitTests.Services
         {
             var sellerId = Guid.NewGuid();
             userService.GetById(sellerId).Returns(new UserProfile { Id = sellerId, IsActive = true });
+            currentUser.UserId.Returns(sellerId);
 
-            var listing = await service.Create(new CreateListingRequest("  TI-84 Calculator  ", "Works", 40m, ItemCondition.Good, ActiveCategoryId, sellerId, " North "));
+            var listing = await service.Create(new CreateListingRequest("  TI-84 Calculator  ", "Works", 40m, ItemCondition.Good, ActiveCategoryId, " North "));
 
             Assert.Equal("TI-84 Calculator", listing.Title);
             Assert.Equal("North", listing.Campus);
+            Assert.Equal(sellerId, listing.SellerId);
             await repository.Received(1).Add(listing);
-            await inventoryService.Received(1).Create(Arg.Is<CreateAvailabilityRequest>(r => r.ListingId == listing.Id && r.SellerId == sellerId));
+            await inventoryService.Received(1).Create(Arg.Is<CreateAvailabilityRequest>(r => r.ListingId == listing.Id));
         }
 
         [Theory]
@@ -51,7 +55,7 @@ namespace CampusMarketplace.UnitTests.Services
         [InlineData("Valid title", 10, "")]
         public async Task Create_InvalidInput_Throws(string title, decimal price, string campus)
         {
-            var request = new CreateListingRequest(title, "", price, ItemCondition.Good, ActiveCategoryId, Guid.NewGuid(), campus);
+            var request = new CreateListingRequest(title, "", price, ItemCondition.Good, ActiveCategoryId, campus);
 
             await Assert.ThrowsAsync<InvalidOperationException>(() => service.Create(request));
             await repository.DidNotReceive().Add(Arg.Any<Listing>());
@@ -60,19 +64,20 @@ namespace CampusMarketplace.UnitTests.Services
         [Fact]
         public async Task Create_InactiveCategory_Throws()
         {
-            var request = new CreateListingRequest("Desk lamp", "", 10m, ItemCondition.Fair, InactiveCategoryId, Guid.NewGuid(), "North");
+            var request = new CreateListingRequest("Desk lamp", "", 10m, ItemCondition.Fair, InactiveCategoryId, "North");
 
             var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => service.Create(request));
             Assert.Contains("inactive", exception.Message);
         }
 
         [Fact]
-        public async Task Create_UnknownSeller_Throws()
+        public async Task Create_CallerHasNoProfile_Throws()
         {
-            var request = new CreateListingRequest("Desk lamp", "", 10m, ItemCondition.Fair, ActiveCategoryId, Guid.NewGuid(), "North");
+            currentUser.UserId.Returns(Guid.NewGuid());
+            var request = new CreateListingRequest("Desk lamp", "", 10m, ItemCondition.Fair, ActiveCategoryId, "North");
 
             var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => service.Create(request));
-            Assert.Contains("Seller", exception.Message);
+            Assert.Contains("profile", exception.Message);
         }
 
         [Theory]

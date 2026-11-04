@@ -1,3 +1,4 @@
+using CampusMarketplace.Api.Authorization;
 using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Data.Repositories;
 using CampusMarketplace.Domain.Entities;
@@ -9,7 +10,8 @@ namespace CampusMarketplace.Api.Services
         IMediaRepository repository,
         IFileStorage fileStorage,
         IListingService listingService,
-        IConfiguration configuration) : IMediaService
+        IConfiguration configuration,
+        ICurrentUser currentUser) : IMediaService
     {
         private static readonly Dictionary<string, string> Extensions = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -44,10 +46,11 @@ namespace CampusMarketplace.Api.Services
             return content is null ? null : new MediaContent { Asset = asset, Content = content };
         }
 
-        public async Task<MediaAsset> Upload(Guid listingId, Guid uploadedByUserId, IFormFile file)
+        public async Task<MediaAsset> Upload(Guid listingId, IFormFile file)
         {
+            var uploadedByUserId = currentUser.UserId;
             var contentType = file.ContentType?.Split(';')[0].Trim().ToLowerInvariant() ?? string.Empty;
-            Validate(uploadedByUserId, file, contentType);
+            Validate(file, contentType);
 
             await using (var header = file.OpenReadStream())
             {
@@ -134,13 +137,8 @@ namespace CampusMarketplace.Api.Services
             return true;
         }
 
-        private void Validate(Guid uploadedByUserId, IFormFile file, string contentType)
+        private void Validate(IFormFile file, string contentType)
         {
-            if (uploadedByUserId == Guid.Empty)
-            {
-                throw new InvalidOperationException("uploadedByUserId is required.");
-            }
-
             if (file.Length == 0)
             {
                 throw new InvalidOperationException("The file is empty.");

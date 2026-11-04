@@ -536,16 +536,6 @@
         "tags": [
           "Conversations"
         ],
-        "parameters": [
-          {
-            "name": "userId",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -639,14 +629,6 @@
               "type": "string",
               "format": "uuid"
             }
-          },
-          {
-            "name": "userId",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
           }
         ],
         "responses": {
@@ -683,14 +665,6 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "userId",
-            "in": "query",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -821,25 +795,6 @@
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarkReadRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarkReadRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarkReadRequest"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "OK"
@@ -1279,25 +1234,6 @@
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StatusChangeRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StatusChangeRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/StatusChangeRequest"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "OK",
@@ -1338,25 +1274,6 @@
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StatusChangeRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StatusChangeRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/StatusChangeRequest"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "OK",
@@ -1749,18 +1666,11 @@
                   "file": {
                     "type": "string",
                     "format": "binary"
-                  },
-                  "uploadedByUserId": {
-                    "type": "string",
-                    "format": "uuid"
                   }
                 }
               },
               "encoding": {
                 "file": {
-                  "style": "form"
-                },
-                "uploadedByUserId": {
                   "style": "form"
                 }
               }
@@ -2452,10 +2362,6 @@
           "listingId": {
             "type": "string",
             "format": "uuid"
-          },
-          "sellerId": {
-            "type": "string",
-            "format": "uuid"
           }
         },
         "additionalProperties": false
@@ -2496,10 +2402,6 @@
             "type": "integer",
             "format": "int32"
           },
-          "sellerId": {
-            "type": "string",
-            "format": "uuid"
-          },
           "campus": {
             "type": "string",
             "nullable": true
@@ -2510,10 +2412,6 @@
       "CreateUserRequest": {
         "type": "object",
         "properties": {
-          "email": {
-            "type": "string",
-            "nullable": true
-          },
           "firstName": {
             "type": "string",
             "nullable": true
@@ -2708,16 +2606,6 @@
           "refreshToken": {
             "type": "string",
             "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "MarkReadRequest": {
-        "type": "object",
-        "properties": {
-          "readerId": {
-            "type": "string",
-            "format": "uuid"
           }
         },
         "additionalProperties": false
@@ -2947,10 +2835,6 @@
       "ReserveRequest": {
         "type": "object",
         "properties": {
-          "buyerId": {
-            "type": "string",
-            "format": "uuid"
-          },
           "holdHours": {
             "type": "integer",
             "format": "int32"
@@ -3028,10 +2912,6 @@
       "SendMessageRequest": {
         "type": "object",
         "properties": {
-          "senderId": {
-            "type": "string",
-            "format": "uuid"
-          },
           "body": {
             "type": "string",
             "nullable": true
@@ -3046,23 +2926,9 @@
             "type": "string",
             "format": "uuid"
           },
-          "buyerId": {
-            "type": "string",
-            "format": "uuid"
-          },
           "initialMessage": {
             "type": "string",
             "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "StatusChangeRequest": {
-        "type": "object",
-        "properties": {
-          "actingUserId": {
-            "type": "string",
-            "format": "uuid"
           }
         },
         "additionalProperties": false

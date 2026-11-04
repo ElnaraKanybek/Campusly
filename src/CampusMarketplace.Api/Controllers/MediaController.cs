@@ -45,11 +45,11 @@ namespace CampusMarketplace.Api.Controllers
         [Consumes("multipart/form-data")]
         [IgnoreAntiforgeryToken]
         // IFormFile is bound from the form by [ApiController]; Swashbuckle rejects an explicit [FromForm] on it.
-        public async Task<ActionResult<MediaAssetItemDto>> Upload(Guid listingId, IFormFile file, [FromForm] Guid uploadedByUserId)
+        public async Task<ActionResult<MediaAssetItemDto>> Upload(Guid listingId, IFormFile file)
         {
             try
             {
-                var asset = await service.Upload(listingId, uploadedByUserId, file);
+                var asset = await service.Upload(listingId, file);
                 return CreatedAtAction(nameof(Get), new { id = asset.Id }, asset.ToDto());
             }
             catch (InvalidOperationException exception)
@@ -59,6 +59,10 @@ namespace CampusMarketplace.Api.Controllers
             catch (NotFoundException exception)
             {
                 return NotFound(new { error = exception.Message });
+            }
+            catch (UnauthorizedAccessException exception)
+            {
+                return Unauthorized(new { error = exception.Message });
             }
         }
 
