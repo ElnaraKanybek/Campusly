@@ -1,7 +1,4 @@
 @CampusMarketplace.Api_HostAddress = http://localhost:5000
-@listingId = 3fa85f64-5717-4562-b3fc-2c963f66afa6
-@sellerId = 0d9a3c1e-7b2f-4e53-9c1a-2a4f6b8d1e01
-@buyerId = 5e2b7c9d-1a3f-4d8e-b6c2-9f0e1d2c3b04
 # Paste tokens from ./scripts/get-dev-token.ps1 signed in as the seeded seller, buyer and admin
 # (admin: -Scopes "catalog.admin"). The caller is always the token `sub`; no request names a user id.
 # Requests without a valid token return 401; a token missing the required scope returns 403.
@@ -9,7 +6,7 @@
 @buyerToken = paste-buyer-token
 @adminToken = paste-admin-token
 
-# Replace the ids above with real ones from your database (or run demo.http, which chains them automatically).
+# Requests chain the ids they need from earlier responses, so run the file top to bottom.
 
 GET {{CampusMarketplace.Api_HostAddress}}/health
 
@@ -123,7 +120,7 @@ Accept: application/json
 
 ###
 
-GET {{CampusMarketplace.Api_HostAddress}}/api/listings?sellerId={{sellerId}}&categoryId=1&campus=Downtown
+GET {{CampusMarketplace.Api_HostAddress}}/api/listings?sellerId={{createUser.response.body.$.id}}&categoryId=1&campus=Downtown
 Accept: application/json
 
 ###
@@ -258,17 +255,35 @@ Authorization: Bearer {{sellerToken}}
 
 ### ===== Inventory =====
 
+# A listing of its own for the inventory, media and messaging requests below.
+# @name demoListing
+POST {{CampusMarketplace.Api_HostAddress}}/api/listings
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "title": "Calculus textbook, 9th edition",
+  "description": "Lightly highlighted.",
+  "price": 45.00,
+  "condition": "Good",
+  "categoryId": 1,
+  "campus": "Downtown"
+}
+
+###
+
+# Test hook: expect 409, because POST /api/listings already created this listing's availability row.
 POST {{CampusMarketplace.Api_HostAddress}}/api/inventory
 Authorization: Bearer {{sellerToken}}
 Content-Type: application/json
 
 {
-  "listingId": "{{listingId}}"
+  "listingId": "{{demoListing.response.body.$.id}}"
 }
 
 ###
 
-GET {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{listingId}}
+GET {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}
 Accept: application/json
 
 ###
@@ -277,12 +292,12 @@ POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/batch
 Content-Type: application/json
 
 {
-  "listingIds": [ "{{listingId}}" ]
+  "listingIds": [ "{{demoListing.response.body.$.id}}" ]
 }
 
 ###
 
-POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{listingId}}/reserve
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/reserve
 Authorization: Bearer {{buyerToken}}
 Content-Type: application/json
 
@@ -292,22 +307,22 @@ Content-Type: application/json
 
 ###
 
-POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{listingId}}/release
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/release
 Authorization: Bearer {{buyerToken}}
 
 ###
 
-POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{listingId}}/sell
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/sell
 Authorization: Bearer {{sellerToken}}
 
 ###
 
-GET {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{listingId}}/history
+GET {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/history
 Accept: application/json
 
 ###
 
-DELETE {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{listingId}}
+DELETE {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}
 Authorization: Bearer {{adminToken}}
 
 ###
@@ -382,7 +397,7 @@ Accept: application/json
 ### ===== Media =====
 
 # @name upload
-POST {{CampusMarketplace.Api_HostAddress}}/api/media/listings/{{listingId}}
+POST {{CampusMarketplace.Api_HostAddress}}/api/media/listings/{{demoListing.response.body.$.id}}
 Authorization: Bearer {{sellerToken}}
 Content-Type: multipart/form-data; boundary=CampusMarketplaceBoundary
 
@@ -395,7 +410,7 @@ Content-Type: image/jpeg
 
 ###
 
-GET {{CampusMarketplace.Api_HostAddress}}/api/media/listings/{{listingId}}
+GET {{CampusMarketplace.Api_HostAddress}}/api/media/listings/{{demoListing.response.body.$.id}}
 Accept: application/json
 
 ###
@@ -409,7 +424,7 @@ GET {{CampusMarketplace.Api_HostAddress}}/api/media/{{upload.response.body.$.id}
 
 ###
 
-PUT {{CampusMarketplace.Api_HostAddress}}/api/media/listings/{{listingId}}/order
+PUT {{CampusMarketplace.Api_HostAddress}}/api/media/listings/{{demoListing.response.body.$.id}}/order
 Authorization: Bearer {{sellerToken}}
 Content-Type: application/json
 
@@ -432,7 +447,7 @@ Authorization: Bearer {{buyerToken}}
 Content-Type: application/json
 
 {
-  "listingId": "{{listingId}}",
+  "listingId": "{{demoListing.response.body.$.id}}",
   "initialMessage": "Hi! Is the calculus textbook still available?"
 }
 

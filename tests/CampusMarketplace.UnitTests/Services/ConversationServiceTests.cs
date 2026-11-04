@@ -105,7 +105,9 @@ namespace CampusMarketplace.UnitTests.Services
             listingService.GetById(listing.Id).Returns(listing);
             userService.GetById(listing.SellerId).Returns(new UserProfile { Id = listing.SellerId, IsActive = true });
 
-            await Assert.ThrowsAsync<InvalidOperationException>(() => service.Start(new StartConversationRequest(listing.Id, null)));
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => service.Start(new StartConversationRequest(listing.Id, null)));
+
+            Assert.Equal("Sellers cannot start a conversation about their own listing.", exception.Message);
         }
     }
 }

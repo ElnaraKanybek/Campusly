@@ -1,6 +1,6 @@
 # Review fixes for #79 and #81, plus the red integration branch
 
-Status: planned
+Status: implemented
 Created: 2026-11-04
 Issues: #70, #71 (follow-ups from the after-the-fact Code Review agent runs; see `docs/review-record.md`)
 
@@ -16,6 +16,7 @@ Make the integration branch green again after #80 (#6) and resolve the review fi
 - **401 tests** prove their cause: each negative token test also sends the matching valid token and asserts it is *not* 401. That way the 401 can't come from the test issuer being unwired.
 - **Missing email claim → 401:** `UserService.Create` throws `UnauthorizedAccessException` (a token problem, not a body problem), and the contract table is updated.
 - **Seller on the internal path:** `InventoryService` gets an internal `CreateForListing(listingId, sellerId)`, used by `ListingService`, so the seller comes from the listing and not from the HTTP caller. The public `POST /api/inventory` keeps using the caller.
+- **Caller read before the id check:** `InventoryService.Create` reads the caller before it checks for an empty `ListingId`, so an anonymous request with an empty id now gets 401 instead of 400. Accepted: 401 before 400 is the better order, and the controller still catches it.
 - **Deleted profiles stay deleted:** re-creating an inactive profile keeps returning 409, and the contract documents it. Whether a deleted profile can be reactivated is Elnara's call (Users).
 
 ## Tasks

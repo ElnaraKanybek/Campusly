@@ -2,6 +2,22 @@
 
 Code Review agent findings per pull request (`.github/agents/reviewer.agent.md` → `.github/skills/validate/SKILL.md`). The review runs in a fresh, read-only agent session on the PR branch diff; fixes are applied afterwards by the author with the user's approval.
 
+## Branch `fix/review-79-81`: fixes for the #79 and #81 findings
+
+Reviewed 2026-11-04 on commits `1717575` and `3212080`, before the PR was opened.
+
+- **Build:** 0 warnings. **Unit tests:** 138 passed. **Integration tests:** 53 passed, 1 skipped (`ProtectedEndpoint_MissingScope_Returns403`, waiting on #7).
+- **Review-record rows above:** all 13 verified true against the diff.
+- **Verdict:** approve with fixes (no medium or high findings).
+
+| # | File | Issue | Severity | Status |
+|---|---|---|---|---|
+| 1 | `CampusMarketplace.Api.http` | The inventory, media and messaging requests still used a placeholder `@listingId`, and `POST /api/inventory` would 409 for a real listing | low | Fixed: a `demoListing` request feeds those sections, the placeholder ids are gone, and the test-hook request is marked "expect 409". The file hasn't been run end to end: it needs Keycloak tokens. |
+| 2 | `InventoryService.cs` | `Create` reads the caller before the empty `ListingId` check, so an anonymous request with an empty id gets 401, not 400 | low | Accepted: 401 before 400 is the better order and the controller still catches it. Noted in the plan. |
+| 3 | `ConversationServiceTests.cs` | `Start_CallerIsSeller_Throws` asserted only the exception type; `CreateForListing` had no direct test | low | Fixed: asserts the message; added `CreateForListing_ExplicitSeller_IgnoresCaller` |
+
+**After the fixes:** build 0 warnings, 139 unit tests passed, 53 integration tests passed, 1 skipped.
+
 ## PR #79: API contracts (#70), reviewed after merge
 
 Reviewed 2026-11-04 on commit `813310f`. The PR was merged with no review, so the agent ran afterwards.

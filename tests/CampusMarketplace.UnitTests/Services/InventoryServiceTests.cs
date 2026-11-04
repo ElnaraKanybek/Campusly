@@ -212,6 +212,18 @@ namespace CampusMarketplace.UnitTests.Services
             Assert.Equal(AvailabilityStatus.Available, item.Status);
         }
 
+        [Fact]
+        public async Task CreateForListing_ExplicitSeller_IgnoresCaller()
+        {
+            var listingId = Guid.NewGuid();
+            ActAs(Guid.NewGuid());
+
+            var item = await service.CreateForListing(listingId, sellerId);
+
+            Assert.Equal(sellerId, item.SellerId);
+            Assert.Equal(listingId, item.ListingId);
+        }
+
         private void ActAs(Guid userId)
         {
             currentUser.UserId.Returns(userId);
