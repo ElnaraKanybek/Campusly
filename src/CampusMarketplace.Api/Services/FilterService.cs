@@ -2,6 +2,7 @@ using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Data.Repositories;
 using CampusMarketplace.Domain.Entities;
 using CampusMarketplace.Domain.Enums;
+using CampusMarketplace.Domain.Services;
 
 namespace CampusMarketplace.Api.Services
 {
@@ -36,48 +37,16 @@ namespace CampusMarketplace.Api.Services
         public async Task<FilterValidationResult> ValidateCriteria(FilterCriteriaRequest request)
         {
             var result = new FilterValidationResult();
+            (result.MinPrice, result.MaxPrice) = FilterRules.ValidatePrices(request.MinPrice, request.MaxPrice, result.Errors);
 
-            if (request.MinPrice is < 0)
+            if (FilterRules.IsSet(request.Condition))
             {
-                result.Errors.Add("MinPrice cannot be negative.");
-            }
-            else
-            {
-                result.MinPrice = request.MinPrice;
+                result.Condition = await NormalizeOption(FilterOptionType.Condition, "Condition", request.Condition, result.Errors);
             }
 
-            if (request.MaxPrice is < 0)
+            if (FilterRules.IsSet(request.Campus))
             {
-                result.Errors.Add("MaxPrice cannot be negative.");
-            }
-            else
-            {
-                result.MaxPrice = request.MaxPrice;
-            }
-
-            if (result.MinPrice is not null && result.MaxPrice is not null && result.MinPrice > result.MaxPrice)
-            {
-                result.Errors.Add("MinPrice cannot be greater than MaxPrice.");
-            }
-
-            if (!string.IsNullOrWhiteSpace(request.Condition))
-            {
-                var conditions = await repository.GetActiveOptions(FilterOptionType.Condition);
-                result.Condition = MatchOption(conditions, request.Condition);
-                if (result.Condition is null)
-                {
-                    result.Errors.Add($"Condition '{request.Condition.Trim()}' is not valid. Allowed: {string.Join(", ", conditions.Select(o => o.Value))}.");
-                }
-            }
-
-            if (!string.IsNullOrWhiteSpace(request.Campus))
-            {
-                var campuses = await repository.GetActiveOptions(FilterOptionType.Campus);
-                result.Campus = MatchOption(campuses, request.Campus);
-                if (result.Campus is null)
-                {
-                    result.Errors.Add($"Campus '{request.Campus.Trim()}' is not valid. Allowed: {string.Join(", ", campuses.Select(o => o.Value))}.");
-                }
+                result.Campus = await NormalizeOption(FilterOptionType.Campus, "Campus", request.Campus, result.Errors);
             }
 
             if (request.CategoryId is not null)
@@ -96,10 +65,16 @@ namespace CampusMarketplace.Api.Services
             return result;
         }
 
-        private static string? MatchOption(List<FilterOption> options, string value)
+        private async Task<string?> NormalizeOption(FilterOptionType type, string field, string value, List<string> errors)
         {
-            var trimmed = value.Trim();
-            return options.FirstOrDefault(o => string.Equals(o.Value, trimmed, StringComparison.OrdinalIgnoreCase))?.Value;
+            var allowed = (await repository.GetActiveOptions(type)).Select(o => o.Value).ToList();
+            var normalized = FilterRules.Normalize(allowed, value);
+            if (normalized is null)
+            {
+                errors.Add($"{field} '{value.Trim()}' is not valid. Allowed: {string.Join(", ", allowed)}.");
+            }
+
+            return normalized;
         }
     }
 }
