@@ -44,7 +44,7 @@ namespace CampusMarketplace.UnitTests.Services
             Assert.Equal("North", listing.Campus);
             Assert.Equal(sellerId, listing.SellerId);
             await repository.Received(1).Add(listing);
-            await inventoryService.Received(1).Create(Arg.Is<CreateAvailabilityRequest>(r => r.ListingId == listing.Id));
+            await inventoryService.Received(1).CreateForListing(listing.Id, sellerId);
         }
 
         [Theory]

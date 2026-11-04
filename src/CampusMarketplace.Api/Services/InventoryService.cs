@@ -56,24 +56,30 @@ namespace CampusMarketplace.Api.Services
             return await repository.GetHistory(listingId);
         }
 
-        public async Task<ItemAvailability> Create(CreateAvailabilityRequest request)
+        public Task<ItemAvailability> Create(CreateAvailabilityRequest request)
         {
-            if (request.ListingId == Guid.Empty)
+            return CreateForListing(request.ListingId, currentUser.UserId);
+        }
+
+        // Listings passes the listing's own seller, so the availability row never depends on who the HTTP caller is.
+        public async Task<ItemAvailability> CreateForListing(Guid listingId, Guid sellerId)
+        {
+            if (listingId == Guid.Empty)
             {
                 throw new InvalidOperationException("ListingId is required.");
             }
 
-            if (await repository.GetById(request.ListingId) is not null)
+            if (await repository.GetById(listingId) is not null)
             {
-                throw new ConflictException($"Availability for listing {request.ListingId} already exists.");
+                throw new ConflictException($"Availability for listing {listingId} already exists.");
             }
 
             var now = DateTime.UtcNow;
             var item = new ItemAvailability
             {
-                ListingId = request.ListingId,
+                ListingId = listingId,
                 Status = AvailabilityStatus.Available,
-                SellerId = currentUser.UserId,
+                SellerId = sellerId,
                 CreatedAt = now,
                 UpdatedAt = now
             };

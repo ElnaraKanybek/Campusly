@@ -113,7 +113,7 @@ namespace CampusMarketplace.UnitTests.Domain
         [Fact]
         public void ValidateEmail_Over256Characters_Throws()
         {
-            var email = new string('a', 250) + "@x.com";
+            var email = new string('a', 251) + "@x.com";
 
             var exception = Assert.Throws<InvalidOperationException>(() => UserRules.ValidateEmail(email));
 
