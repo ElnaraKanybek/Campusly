@@ -2,10 +2,10 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 
-namespace CampusMarketplace.IntegrationTests
+namespace CampusMarketplace.IntegrationTests.Infrastructure
 {
-    // Stand-in caller until the JWT bearer handler (#6) and the test token issuer (#71) land:
-    // the X-Test-User header becomes the `sub` claim that ICurrentUser reads.
+    // Stand-in caller until the API validates bearer tokens (#6): the X-Test-User header becomes the `sub`
+    // claim that ICurrentUser reads. #6's PR deletes this filter and moves ApiTests to CreateClient(token).
     public sealed class TestCallerStartupFilter : IStartupFilter
     {
         public const string Header = "X-Test-User";

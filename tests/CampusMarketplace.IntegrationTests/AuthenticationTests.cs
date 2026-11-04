@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Claims;
 using CampusMarketplace.Api.Authorization;
+using CampusMarketplace.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Microsoft.Extensions.Configuration;
@@ -9,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CampusMarketplace.IntegrationTests
 {
     [Collection(ApiCollection.Name)]
-    public sealed class AuthenticationTests(CampusMarketplaceApiFactory factory)
+    public sealed class AuthenticationTests(CampusApiFactory factory)
     {
         private readonly HttpClient client = factory.CreateClient();
 
