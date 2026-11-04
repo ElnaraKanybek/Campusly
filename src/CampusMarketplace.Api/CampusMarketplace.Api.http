@@ -5,6 +5,7 @@
 @sellerToken = paste-seller-token
 @buyerToken = paste-buyer-token
 @adminToken = paste-admin-token
+@readOnlyToken = paste-token-with-only-users.read
 
 # Requests chain the ids they need from earlier responses, so run the file top to bottom.
 
@@ -110,6 +111,53 @@ Content-Type: application/json
   "phoneNumber": "555-0142",
   "bio": "Moved to North campus"
 }
+
+###
+
+# Your own profile (200), or 404 with guidance if you haven't created one yet.
+GET {{CampusMarketplace.Api_HostAddress}}/api/users/me
+Authorization: Bearer {{sellerToken}}
+Accept: application/json
+
+###
+
+# 401: no token.
+GET {{CampusMarketplace.Api_HostAddress}}/api/users/me
+Accept: application/json
+
+###
+
+# 409: second profile for the same caller.
+POST {{CampusMarketplace.Api_HostAddress}}/api/users
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{ "firstName": "Jordan", "lastName": "Lee", "campus": "Downtown" }
+
+###
+
+# 403: someone else's profile (buyer editing the seller's).
+PUT {{CampusMarketplace.Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{ "firstName": "Not", "lastName": "Yours", "campus": "North" }
+
+###
+
+# 404: unknown id.
+GET {{CampusMarketplace.Api_HostAddress}}/api/users/00000000-0000-0000-0000-000000000001
+Authorization: Bearer {{sellerToken}}
+Accept: application/json
+
+###
+
+# 403 when the token only has users.read (swap in a read-only token).
+POST {{CampusMarketplace.Api_HostAddress}}/api/users
+Authorization: Bearer {{readOnlyToken}}
+Content-Type: application/json
+
+{ "firstName": "Jordan", "lastName": "Lee", "campus": "Downtown" }
 
 ###
 
