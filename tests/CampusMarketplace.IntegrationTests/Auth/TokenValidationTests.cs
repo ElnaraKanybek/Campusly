@@ -9,7 +9,6 @@ namespace CampusMarketplace.IntegrationTests.Auth
     [Collection(ApiCollection.Name)]
     public sealed class TokenValidationTests(CampusApiFactory factory) : IAsyncLifetime
     {
-        private const string PendingScopePolicies = "Enable when #7 applies [Authorize(Policy = ...)] to the controllers";
         private static readonly Guid Seller = Guid.NewGuid();
 
         public Task InitializeAsync()
@@ -57,7 +56,7 @@ namespace CampusMarketplace.IntegrationTests.Auth
             await AssertStatus(TestTokenIssuer.WrongAudience(Seller, "listings.write"), HttpStatusCode.Unauthorized);
         }
 
-        [Fact(Skip = PendingScopePolicies)]
+        [Fact]
         public async Task ProtectedEndpoint_MissingScope_Returns403()
         {
             await AssertStatus(TestTokenIssuer.MissingScope(Seller), HttpStatusCode.Forbidden);
