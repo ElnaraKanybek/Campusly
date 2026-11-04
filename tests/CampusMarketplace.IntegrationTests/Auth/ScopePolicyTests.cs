@@ -7,41 +7,11 @@ using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace CampusMarketplace.IntegrationTests
+namespace CampusMarketplace.IntegrationTests.Auth
 {
     [Collection(ApiCollection.Name)]
-    public sealed class AuthenticationTests(CampusApiFactory factory)
+    public sealed class ScopePolicyTests(CampusApiFactory factory)
     {
-        private readonly HttpClient client = factory.CreateClient();
-
-        [Fact]
-        public async Task ProtectedEndpoint_NoToken_Returns401WithBearerChallenge()
-        {
-            var response = await client.GetAsync("/api/conversations");
-
-            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-            Assert.Contains(response.Headers.WwwAuthenticate, header => header.Scheme == "Bearer");
-        }
-
-        [Fact]
-        public async Task ProtectedEndpoint_InvalidToken_Returns401()
-        {
-            var request = new HttpRequestMessage(HttpMethod.Get, "/api/conversations");
-            request.Headers.Authorization = new("Bearer", "not-a-jwt");
-
-            var response = await client.SendAsync(request);
-
-            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        }
-
-        [Fact]
-        public async Task Health_NoToken_IsAnonymous()
-        {
-            var response = await client.GetAsync("/health");
-
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        }
-
         [Theory]
         [MemberData(nameof(AllScopes))]
         public async Task ScopePolicy_TokenWithScope_Succeeds(string scope)

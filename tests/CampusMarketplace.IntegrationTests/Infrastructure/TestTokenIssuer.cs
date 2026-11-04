@@ -64,6 +64,30 @@ namespace CampusMarketplace.IntegrationTests.Infrastructure
             return Create(subject, scopes, key: ForeignKey);
         }
 
+        public static string NotYetValid(Guid subject, params string[] scopes)
+        {
+            var now = DateTime.UtcNow;
+            return Create(subject, scopes, notBefore: now.AddHours(1), expires: now.AddHours(2));
+        }
+
+        // A JWT whose header says `alg: none` and carries no signature: the classic "skip the signature check" attack.
+        public static string Unsigned(Guid subject, params string[] scopes)
+        {
+            var now = DateTimeOffset.UtcNow;
+            var header = new Dictionary<string, object> { ["alg"] = "none", ["typ"] = "JWT" };
+            var payload = new Dictionary<string, object>
+            {
+                ["iss"] = Issuer,
+                ["aud"] = Audience,
+                ["sub"] = subject.ToString(),
+                ["scope"] = string.Join(' ', scopes),
+                ["nbf"] = now.ToUnixTimeSeconds(),
+                ["exp"] = now.AddMinutes(5).ToUnixTimeSeconds()
+            };
+
+            return $"{Encode(header)}.{Encode(payload)}.";
+        }
+
         public static string NoSubject(params string[] scopes)
         {
             return Create(null, scopes);
@@ -102,6 +126,11 @@ namespace CampusMarketplace.IntegrationTests.Infrastructure
                 Expires = expires ?? now.AddMinutes(5),
                 SigningCredentials = new SigningCredentials(key ?? SigningKey, SecurityAlgorithms.RsaSha256)
             });
+        }
+
+        private static string Encode(Dictionary<string, object> json)
+        {
+            return Base64UrlEncoder.Encode(System.Text.Json.JsonSerializer.Serialize(json));
         }
 
         private static RsaSecurityKey NewKey(string keyId)
