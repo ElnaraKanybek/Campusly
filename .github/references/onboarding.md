@@ -20,6 +20,24 @@ Then open `http://localhost:5000/swagger`. The `https` profile also listens on `
 
 Check `GET /health`. It should return `{ "status": "Healthy", "database": "Up" }`.
 
+## Running tests
+
+```powershell
+dotnet test CampusMarketplace.sln
+```
+
+- `CampusMarketplace.UnitTests` need nothing external.
+- `CampusMarketplace.IntegrationTests` boot the API with `WebApplicationFactory` (`Infrastructure/CampusApiFactory.cs`) against a throwaway `CampusMarketplace_IntegrationTests` database, dropped on start and reset with Respawn before each test (seed rows are kept).
+- Tokens come from `Infrastructure/TestTokenIssuer.cs`, which signs RS256 tokens with a key generated per run. Tests never call Keycloak. Use `factory.CreateClient(TestTokenIssuer.Valid(userId, "listings.write"))` or `factory.CreateAnonymousClient()`.
+
+**macOS / Linux (no LocalDB):** run SQL Server in Docker and point the tests at it with `CAMPUSLY_TEST_SQL` (a connection string without a database name). Pick your own local password; it's never committed.
+
+```bash
+docker run -d --name campusly-sql -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='<local-password>' -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+export CAMPUSLY_TEST_SQL="Server=localhost,1433;User Id=sa;Password=<local-password>;TrustServerCertificate=True"
+dotnet test CampusMarketplace.sln
+```
+
 ## Configuration
 
 | Key | File | Notes |
@@ -30,15 +48,17 @@ Check `GET /health`. It should return `{ "status": "Healthy", "database": "Up" }
 
 ## A typical demo flow (via `CampusMarketplace.Api.http`)
 
-1. `POST /api/users` or `POST /api/auth/register` to create a seller and a buyer.
-2. `POST /api/listings` with `sellerId`, `categoryId` (1–6), `condition` (`New`/`LikeNew`/`Good`/`Fair`/`Poor`), `campus`. Availability is created automatically.
+Paste seller, buyer and admin tokens from `./scripts/get-dev-token.ps1` into the variables at the top of the file. The caller is always the token's `sub`.
+
+1. `POST /api/users` once with each token to create the seller's and buyer's profiles.
+2. `POST /api/listings` (seller token) with `categoryId` (1–6), `condition` (`New`/`LikeNew`/`Good`/`Fair`/`Poor`), `campus`. Availability is created automatically.
 3. `POST /api/media/listings/{listingId}` (multipart) to attach a photo.
 4. `GET /api/search?q=calculator&campus=North` to find it.
 5. `POST /api/conversations` → `POST /api/conversations/{id}/messages` to talk.
-6. `POST /api/inventory/{listingId}/reserve` (`buyerId`, `holdHours`), then `/sell` (`actingUserId` = seller).
+6. `POST /api/inventory/{listingId}/reserve` (buyer token, `holdHours`), then `/sell` (seller token).
 7. `GET /api/inventory/{listingId}/history` to see the audit trail.
 
-The ids at the top of the `.http` file are placeholders. Replace them, or chain with `# @name` responses.
+The ids and tokens at the top of the `.http` file are placeholders. Replace them, or chain with `# @name` responses.
 
 ## Troubleshooting
 
