@@ -15,7 +15,7 @@ Buyers get one consistent filter vocabulary (condition, campus, price presets, a
 ## Decisions
 - **#39, rules to Domain:** move the pure rules out of `FilterService` into a new `Domain/Services/FilterRules.cs`, following CLAUDE.md ("rule logic lives in Domain"):
   - `ValidatePrices(decimal? min, decimal? max, List<string> errors)`: returns the accepted min and max.
-  - `Normalize(IEnumerable<string> allowed, string? value)`: returns the canonical value, or `null` when unknown.
+  - `Normalize(IEnumerable<string> allowed, string value)`: returns the canonical value, or `null` when unknown. Callers check `IsSet` first, so `value` is never null.
   - `IsSet(string? value)`: treats whitespace as not set.
   - The service keeps the I/O: loading options and asking `ICategoryService`.
   - The error messages stay exactly as they are; the client may already display them.

@@ -76,6 +76,21 @@ namespace CampusMarketplace.UnitTests.Services
         }
 
         [Fact]
+        public async Task ValidateCriteria_NegativeMinAndUnknownValues_ReportsEveryErrorInOrder()
+        {
+            var result = await service.ValidateCriteria(new FilterCriteriaRequest(-1, 10, "mint", 2, "moon"));
+
+            Assert.Equal(
+            [
+                "MinPrice cannot be negative.",
+                "Condition 'mint' is not valid. Allowed: New, Good.",
+                "Campus 'moon' is not valid. Allowed: North.",
+                "Category 2 does not exist or is inactive."
+            ], result.Errors);
+            Assert.Equal(10, result.MaxPrice);
+        }
+
+        [Fact]
         public async Task ValidateCriteria_InactiveCategory_ReportsError()
         {
             var result = await service.ValidateCriteria(new FilterCriteriaRequest(null, null, null, 2, null));

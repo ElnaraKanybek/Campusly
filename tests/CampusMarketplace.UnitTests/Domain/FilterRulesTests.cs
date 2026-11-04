@@ -66,6 +66,12 @@ namespace CampusMarketplace.UnitTests.Domain
         }
 
         [Fact]
+        public void Normalize_CampusUppercase_ReturnsCanonical()
+        {
+            Assert.Equal("North", FilterRules.Normalize(["Downtown", "North", "South"], "NORTH"));
+        }
+
+        [Fact]
         public void Normalize_UnknownValue_ReturnsNull()
         {
             Assert.Null(FilterRules.Normalize(Conditions, "mint"));

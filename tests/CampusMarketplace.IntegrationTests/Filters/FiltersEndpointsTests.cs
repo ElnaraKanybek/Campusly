@@ -2,6 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using CampusMarketplace.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusMarketplace.IntegrationTests.Filters
 {
@@ -33,6 +36,20 @@ namespace CampusMarketplace.IntegrationTests.Filters
             var response = await factory.CreateAnonymousClient().GetAsync(url);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        // Guards [AllowAnonymous] today; the expired-token tests below only start guarding it once #6 adds
+        // JWT bearer and the fallback policy (until then no token is ever validated).
+        [Fact]
+        public void FilterEndpoints_AllRoutes_AreAllowAnonymous()
+        {
+            var endpoints = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
+                .OfType<RouteEndpoint>()
+                .Where(e => e.RoutePattern.RawText!.StartsWith("api/Filters", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            Assert.Equal(5, endpoints.Count);
+            Assert.All(endpoints, e => Assert.NotNull(e.Metadata.GetMetadata<IAllowAnonymous>()));
         }
 
         [Theory]
@@ -107,6 +124,7 @@ namespace CampusMarketplace.IntegrationTests.Filters
                 campus = "downtown"
             });
 
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             var body = await response.Content.ReadFromJsonAsync<JsonElement>();
             Assert.True(body.GetProperty("isValid").GetBoolean());
             var normalized = body.GetProperty("normalized");
