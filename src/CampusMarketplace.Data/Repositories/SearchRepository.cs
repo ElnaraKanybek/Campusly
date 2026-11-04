@@ -1,5 +1,6 @@
 using CampusMarketplace.Data.Context;
 using CampusMarketplace.Domain.Entities;
+using CampusMarketplace.Domain.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusMarketplace.Data.Repositories
@@ -60,7 +61,7 @@ namespace CampusMarketplace.Data.Repositories
                 Page = query.Page,
                 PageSize = query.PageSize,
                 TotalCount = totalCount,
-                TotalPages = (int)Math.Ceiling(totalCount / (double)query.PageSize)
+                TotalPages = SearchRules.TotalPages(totalCount, query.PageSize)
             };
         }
     }
