@@ -21,6 +21,21 @@ namespace CampusMarketplace.Api.Controllers
         }
 
         [Authorize(Policy = Scopes.UsersRead)]
+        [HttpGet("me")]
+        public async Task<ActionResult<UserItemDto>> Me()
+        {
+            try
+            {
+                var user = await service.RequireCurrent();
+                return Ok(user.ToDto());
+            }
+            catch (NotFoundException exception)
+            {
+                return NotFound(new { error = exception.Message });
+            }
+        }
+
+        [Authorize(Policy = Scopes.UsersRead)]
         [HttpGet("{id:guid}")]
         public async Task<ActionResult<UserItemDto>> Get(Guid id)
         {
