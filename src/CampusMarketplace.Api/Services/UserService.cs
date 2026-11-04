@@ -4,7 +4,6 @@ using CampusMarketplace.Data.Repositories;
 using CampusMarketplace.Domain.Entities;
 using CampusMarketplace.Domain.Exceptions;
 using CampusMarketplace.Domain.Services;
-using System.Net.Mail;
 
 namespace CampusMarketplace.Api.Services
 {
@@ -29,6 +28,18 @@ namespace CampusMarketplace.Api.Services
             return user is { IsActive: true } ? user : null;
         }
 
+        public async Task<UserProfile?> GetCurrent()
+        {
+            var user = await repository.GetBySubject(currentUser.Subject);
+            return user is { IsActive: true } ? user : null;
+        }
+
+        public async Task<UserProfile> RequireCurrent()
+        {
+            return await GetCurrent()
+                ?? throw new NotFoundException("You don't have a profile yet. Create one with POST /api/users first.");
+        }
+
         public async Task<UserProfile> Create(CreateUserRequest request)
         {
             UserRules.ValidateProfile(request.FirstName, request.LastName, request.Campus, request.PhoneNumber, request.Bio);
@@ -36,7 +47,8 @@ namespace CampusMarketplace.Api.Services
             var tokenEmail = currentUser.Email ?? throw new UnauthorizedAccessException("The sign-in token has no email claim.");
             UserRules.ValidateEmail(tokenEmail);
 
-            if (await repository.GetById(userId) is not null)
+            var subject = currentUser.Subject;
+            if (await repository.GetBySubject(subject) is not null || await repository.GetById(userId) is not null)
             {
                 throw new ConflictException("You already have a profile.");
             }
@@ -51,6 +63,7 @@ namespace CampusMarketplace.Api.Services
             var user = new UserProfile
             {
                 Id = userId,
+                IdentitySubject = subject,
                 Email = email,
                 FirstName = request.FirstName.Trim(),
                 LastName = request.LastName.Trim(),
@@ -76,6 +89,8 @@ namespace CampusMarketplace.Api.Services
                 return null;
             }
 
+            UserRules.EnsureSelf(user, currentUser.UserId);
+
             user.FirstName = request.FirstName.Trim();
             user.LastName = request.LastName.Trim();
             user.Campus = request.Campus.Trim();
@@ -94,6 +109,8 @@ namespace CampusMarketplace.Api.Services
             {
                 return false;
             }
+
+            UserRules.EnsureSelf(user, currentUser.UserId);
 
             user.IsActive = false;
             user.UpdatedAt = DateTime.UtcNow;
