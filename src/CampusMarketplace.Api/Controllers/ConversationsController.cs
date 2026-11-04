@@ -1,3 +1,5 @@
+using CampusMarketplace.Api.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Api.Services;
 using CampusMarketplace.Domain.Entities;
@@ -10,6 +12,7 @@ namespace CampusMarketplace.Api.Controllers
     [Route("api/[controller]")]
     public class ConversationsController(IConversationService service) : ControllerBase
     {
+        [Authorize(Policy = Scopes.MessagesRead)]
         [HttpGet]
         public async Task<ActionResult<List<ConversationItemDto>>> Get()
         {
@@ -24,6 +27,7 @@ namespace CampusMarketplace.Api.Controllers
             }
         }
 
+        [Authorize(Policy = Scopes.MessagesRead)]
         [HttpGet("{id:guid}")]
         public async Task<ActionResult<ConversationItemDto>> Get(Guid id)
         {
@@ -47,6 +51,7 @@ namespace CampusMarketplace.Api.Controllers
             }
         }
 
+        [Authorize(Policy = Scopes.MessagesWrite)]
         [HttpPost]
         public async Task<ActionResult<ConversationItemDto>> Post(StartConversationRequest request)
         {
@@ -78,6 +83,7 @@ namespace CampusMarketplace.Api.Controllers
             }
         }
 
+        [Authorize(Policy = Scopes.MessagesRead)]
         [HttpGet("{id:guid}/messages")]
         public async Task<ActionResult<List<MessageItemDto>>> Messages(Guid id, [FromQuery] int page = 1, [FromQuery] int pageSize = 50)
         {
@@ -105,6 +111,7 @@ namespace CampusMarketplace.Api.Controllers
             }
         }
 
+        [Authorize(Policy = Scopes.MessagesWrite)]
         [HttpPost("{id:guid}/messages")]
         public async Task<ActionResult<MessageItemDto>> Send(Guid id, SendMessageRequest request)
         {
@@ -132,6 +139,7 @@ namespace CampusMarketplace.Api.Controllers
             }
         }
 
+        [Authorize(Policy = Scopes.MessagesWrite)]
         [HttpPost("{id:guid}/read")]
         public async Task<IActionResult> MarkRead(Guid id)
         {

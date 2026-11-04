@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using CampusMarketplace.Api.Authorization;
 using CampusMarketplace.IntegrationTests.Infrastructure;
 
 namespace CampusMarketplace.IntegrationTests
@@ -8,6 +9,8 @@ namespace CampusMarketplace.IntegrationTests
     [Collection(ApiCollection.Name)]
     public sealed class ApiTests(CampusApiFactory factory) : IAsyncLifetime
     {
+        private static readonly string[] CallerScopes = [Scopes.UsersWrite, Scopes.ListingsWrite, Scopes.InventoryWrite];
+
         private readonly HttpClient client = factory.CreateAnonymousClient();
 
         public Task InitializeAsync()
@@ -48,13 +51,13 @@ namespace CampusMarketplace.IntegrationTests
             var reserve = await Send(HttpMethod.Post, $"/api/inventory/{listingId}/reserve", buyerId, new { holdHours = 24 });
             Assert.Equal(HttpStatusCode.OK, reserve.StatusCode);
 
-            var editWhileReserved = await client.PutAsJsonAsync($"/api/listings/{listingId}", ListingBody("TI-84 Plus calculator (reserved)", 55m));
+            var editWhileReserved = await Send(HttpMethod.Put, $"/api/listings/{listingId}", sellerId, ListingBody("TI-84 Plus calculator (reserved)", 55m));
             Assert.Equal(HttpStatusCode.OK, editWhileReserved.StatusCode);
 
             var sell = await Send(HttpMethod.Post, $"/api/inventory/{listingId}/sell", sellerId);
             Assert.Equal(HttpStatusCode.OK, sell.StatusCode);
 
-            var editAfterSale = await client.PutAsJsonAsync($"/api/listings/{listingId}", ListingBody("TI-84 Plus calculator (sold)", 10m));
+            var editAfterSale = await Send(HttpMethod.Put, $"/api/listings/{listingId}", sellerId, ListingBody("TI-84 Plus calculator (sold)", 10m));
             Assert.Equal(HttpStatusCode.Conflict, editAfterSale.StatusCode);
             var error = await editAfterSale.Content.ReadFromJsonAsync<JsonElement>();
             Assert.Equal("This listing has been sold and can no longer be edited.", error.GetProperty("error").GetString());
@@ -92,7 +95,7 @@ namespace CampusMarketplace.IntegrationTests
         private Task<HttpResponseMessage> Send(HttpMethod method, string url, Guid caller, object? body = null)
         {
             var request = new HttpRequestMessage(method, url) { Content = body is null ? null : JsonContent.Create(body) };
-            request.Headers.Add(TestCallerStartupFilter.Header, caller.ToString());
+            request.Headers.Authorization = new("Bearer", TestTokenIssuer.Valid(caller, CallerScopes));
             return client.SendAsync(request);
         }
 

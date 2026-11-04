@@ -1,3 +1,5 @@
+using CampusMarketplace.Api.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Api.Services;
 using CampusMarketplace.Domain.Entities;
@@ -10,6 +12,7 @@ namespace CampusMarketplace.Api.Controllers
     [Route("api/[controller]")]
     public class MediaController(IMediaService service) : ControllerBase
     {
+        [AllowAnonymous]
         [HttpGet("listings/{listingId:guid}")]
         public async Task<ActionResult<List<MediaAssetItemDto>>> GetByListing(Guid listingId)
         {
@@ -17,6 +20,7 @@ namespace CampusMarketplace.Api.Controllers
             return Ok(assets.Select(a => a.ToDto()).ToList());
         }
 
+        [AllowAnonymous]
         [HttpGet("{id:guid}")]
         public async Task<ActionResult<MediaAssetItemDto>> Get(Guid id)
         {
@@ -29,6 +33,7 @@ namespace CampusMarketplace.Api.Controllers
             return Ok(asset.ToDto());
         }
 
+        [AllowAnonymous]
         [HttpGet("{id:guid}/content")]
         public async Task<IActionResult> GetContent(Guid id)
         {
@@ -41,6 +46,7 @@ namespace CampusMarketplace.Api.Controllers
             return File(media.Content, media.Asset.ContentType);
         }
 
+        [Authorize(Policy = Scopes.ListingsWrite)]
         [HttpPost("listings/{listingId:guid}")]
         [Consumes("multipart/form-data")]
         [IgnoreAntiforgeryToken]
@@ -66,6 +72,7 @@ namespace CampusMarketplace.Api.Controllers
             }
         }
 
+        [Authorize(Policy = Scopes.ListingsWrite)]
         [HttpPut("listings/{listingId:guid}/order")]
         public async Task<ActionResult<List<MediaAssetItemDto>>> Reorder(Guid listingId, ReorderRequest request)
         {
@@ -80,6 +87,7 @@ namespace CampusMarketplace.Api.Controllers
             }
         }
 
+        [Authorize(Policy = Scopes.ListingsWrite)]
         [HttpDelete("{id:guid}")]
         public async Task<IActionResult> Delete(Guid id)
         {
