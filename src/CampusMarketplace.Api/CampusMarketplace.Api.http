@@ -63,6 +63,7 @@ Authorization: Bearer {{adminToken}}
 
 ### ===== Users =====
 
+# One profile per caller (id = token sub): 201 the first time, 409 afterwards. Re-run after ./scripts/reset-databases.ps1.
 # @name createUser
 POST {{CampusMarketplace.Api_HostAddress}}/api/users
 Authorization: Bearer {{sellerToken}}
@@ -112,11 +113,6 @@ Content-Type: application/json
   "phoneNumber": "555-0142",
   "bio": "Moved to North campus"
 }
-
-###
-
-DELETE {{CampusMarketplace.Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
-Authorization: Bearer {{sellerToken}}
 
 ###
 
@@ -173,24 +169,10 @@ Authorization: Bearer {{sellerToken}}
 
 ###
 
-### ===== Listings: sold listings are read-only =====
-
-# Expect 201 the first time, 409 once this caller has a profile
-# @name soldSeller
-POST {{CampusMarketplace.Api_HostAddress}}/api/users
-Authorization: Bearer {{sellerToken}}
-Content-Type: application/json
-
-{
-  "firstName": "Riley",
-  "lastName": "Park",
-  "campus": "Downtown"
-}
-
 ###
 
-# Expect 201 the first time, 409 once this caller has a profile
-# @name soldBuyer
+# One profile per caller: 201 the first time, 409 afterwards. Creates the buyer's profile.
+# @name buyerProfile
 POST {{CampusMarketplace.Api_HostAddress}}/api/users
 Authorization: Bearer {{buyerToken}}
 Content-Type: application/json
@@ -489,3 +471,6 @@ Authorization: Bearer {{buyerToken}}
 
 ###
 
+# Run last. Soft-deletes the seller's profile; the same token cannot create a new one (409).
+DELETE {{CampusMarketplace.Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
+Authorization: Bearer {{sellerToken}}

@@ -33,7 +33,7 @@ namespace CampusMarketplace.Api.Services
         {
             UserRules.ValidateProfile(request.FirstName, request.LastName, request.Campus, request.PhoneNumber, request.Bio);
             var userId = currentUser.UserId;
-            var tokenEmail = currentUser.Email ?? throw new InvalidOperationException("The sign-in token has no email claim.");
+            var tokenEmail = currentUser.Email ?? throw new UnauthorizedAccessException("The sign-in token has no email claim.");
             UserRules.ValidateEmail(tokenEmail);
 
             if (await repository.GetById(userId) is not null)
