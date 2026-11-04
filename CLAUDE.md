@@ -7,7 +7,7 @@ Students buy and sell used items on campus (textbooks, calculators, dorm furnitu
 - .NET 10, ASP.NET Core Web API (controllers, not minimal APIs — except `/health`)
 - EF Core 10 + SQL Server LocalDB (`(localdb)\MSSQLLocalDB`, database `CampusMarketplace`)
 - `dotnet-ef` 10.0.12 as a local tool (`.config/dotnet-tools.json`)
-- Swashbuckle for Swagger (`/swagger`), JWT issued by the Auth area (not yet enforced on endpoints)
+- Swashbuckle for Swagger (`/swagger`); the API is an OAuth2 resource server validating Keycloak-issued JWTs (`Api/Authorization/`)
 - Solution `CampusMarketplace.sln`, layered projects under `src/`: `CampusMarketplace.Domain` → `CampusMarketplace.Data` → `CampusMarketplace.Api` (see Architecture)
 
 ## Commands
@@ -21,7 +21,7 @@ dotnet ef migrations add <Name> --project src/CampusMarketplace.Data --startup-p
 ./scripts/reset-databases.ps1                         # drop DB + uploads; recreated on next start
 ```
 
-Migrations apply automatically on startup in Development. `Jwt:SigningKey` must be set (it is in `appsettings.Development.json`) or the app refuses to start.
+Migrations apply automatically on startup in Development. `Authentication:Authority` and `Authentication:Audience` must be set (Development points at the local Keycloak in `deploy/keycloak/`) or the app refuses to start. Get a token with `./scripts/get-dev-token.ps1`.
 
 ## Architecture (one-paragraph version)
 
@@ -31,7 +31,7 @@ Three projects, dependencies strictly one-way **Api → Data → Domain**:
 - `CampusMarketplace.Data` — `Context/` (DbContext), `Configurations/` (`IEntityTypeConfiguration<T>` per entity), `Repositories/` (interfaces + EF implementations, `IUnitOfWork`, `IFileStorage`), `Migrations/`. References Domain only; never ASP.NET Core.
 - `CampusMarketplace.Api` — `Controllers/`, `Contracts/` (DTOs), `Services/` (application services), `Program.cs`, appsettings.
 
-Within that, code is organised by **feature area**: Controller → Service interface → Repository → `CampusMarketplaceDbContext`. Areas: Users, Auth, Categories, Listings, Inventory, Filters, Search, Media, Messaging (Conversations). Each area owns its controller, service, repositories, and tables. **Another area may only call it through its service interface — never its repository or DbSet.** The single sanctioned exception: `SearchRepository` reads `Listings` directly (read-only).
+Within that, code is organised by **feature area**: Controller → Service interface → Repository → `CampusMarketplaceDbContext`. Areas: Users, Categories, Listings, Inventory, Filters, Search, Media, Messaging (Conversations). Each area owns its controller, service, repositories, and tables. **Another area may only call it through its service interface — never its repository or DbSet.** The single sanctioned exception: `SearchRepository` reads `Listings` directly (read-only).
 
 ## Conventions — follow these exactly
 
@@ -42,6 +42,10 @@ Within that, code is organised by **feature area**: Controller → Service inter
   `InvalidOperationException`→400, `NotFoundException`→404, `ConflictException`→409, `ForbiddenException`→403, `UnauthorizedAccessException`→401, `LockedException`→423, `FilterValidationFailedException`→400 with `errors`.
 - Error body is always `new { error = exception.Message }`.
 - Create → `CreatedAtAction` (201); update → 200; delete → 204; service returning `null`/`false` → 404.
+
+**Authorization** (`Api/Authorization/`)
+- A fallback policy requires an authenticated caller; mark public actions `[AllowAnonymous]` and protected ones `[Authorize(Policy = Scopes.X)]` (policy name = scope name).
+- The caller is only the token `sub`, read through `ICurrentUser` in services. Never take a user id from the body, query or a header.
 
 **Application services** (`Api/Services/`)
 - `public sealed class XService(...) : IXService`, primary constructors.
@@ -84,7 +88,7 @@ Before calling work done:
 - Don't inject another area's repository or query another area's DbSet (except Search → Listings).
 - Don't add hard FKs to `Listings` from Inventory/Media/Messaging — listings are soft-deleted (query filter).
 - Don't edit an applied migration; add a new one.
-- Don't commit secrets; the dev signing key is dev-only.
+- Don't commit secrets; the API holds none (Keycloak signs tokens) and the dev realm export is dev-only.
 - Don't re-split into microservices — see the rationale in `docs/architecture-notes.md` §2.
 
 ## On-demand references

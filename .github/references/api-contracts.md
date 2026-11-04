@@ -85,7 +85,7 @@ Agreed in #70. **Policy** is the scope the token must carry (enforced by #6/#7);
 | POST | `/api/conversations/{id:guid}/messages` | `SendMessageRequest` (sender = caller) | `messages.write` | 201 `MessageItemDto` | 400, 403, 404 |
 | POST | `/api/conversations/{id:guid}/read` | — | `messages.write` | 204 | 403, 404 |
 
-`/api/auth/*` (self-issued HS256 tokens from Milestone 1) is not part of this contract; #6 removes it in favour of the Keycloak authority.
+`/api/auth/*` (self-issued HS256 tokens from Milestone 1) was removed in #6; Keycloak is the only token issuer.
 
 For the exact request/response fields, read the matching `Contracts/<Area>Request.cs` file or `docs/swagger.json`.
 

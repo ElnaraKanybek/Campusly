@@ -4,7 +4,7 @@
 @buyerId = 5e2b7c9d-1a3f-4d8e-b6c2-9f0e1d2c3b04
 # Paste tokens from ./scripts/get-dev-token.ps1 signed in as the seeded seller, buyer and admin
 # (admin: -Scopes "catalog.admin"). The caller is always the token `sub`; no request names a user id.
-# Protected requests return 401 until JWT bearer authentication (#6) is wired.
+# Requests without a valid token return 401; a token missing the required scope returns 403.
 @sellerToken = paste-seller-token
 @buyerToken = paste-buyer-token
 @adminToken = paste-admin-token
@@ -117,82 +117,6 @@ Content-Type: application/json
 
 DELETE {{CampusMarketplace.Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
 Authorization: Bearer {{sellerToken}}
-
-###
-
-### ===== Auth =====
-
-# @name register
-POST {{CampusMarketplace.Api_HostAddress}}/api/auth/register
-Content-Type: application/json
-
-{
-  "email": "casey.morgan.{{$randomInt 1000 999999}}@example.edu",
-  "password": "CampusPass!2026",
-  "firstName": "Casey",
-  "lastName": "Morgan",
-  "campus": "South",
-  "phoneNumber": "555-0199"
-}
-
-###
-
-# @name login
-POST {{CampusMarketplace.Api_HostAddress}}/api/auth/login
-Content-Type: application/json
-
-{
-  "email": "{{register.response.body.$.email}}",
-  "password": "CampusPass!2026"
-}
-
-###
-
-POST {{CampusMarketplace.Api_HostAddress}}/api/auth/validate
-Content-Type: application/json
-
-{
-  "accessToken": "{{login.response.body.$.accessToken}}"
-}
-
-###
-
-# @name refresh
-POST {{CampusMarketplace.Api_HostAddress}}/api/auth/refresh
-Content-Type: application/json
-
-{
-  "refreshToken": "{{login.response.body.$.refreshToken}}"
-}
-
-###
-
-POST {{CampusMarketplace.Api_HostAddress}}/api/auth/logout
-Content-Type: application/json
-
-{
-  "refreshToken": "{{refresh.response.body.$.refreshToken}}"
-}
-
-###
-
-# @name resetRequest
-POST {{CampusMarketplace.Api_HostAddress}}/api/auth/password-reset/request
-Content-Type: application/json
-
-{
-  "email": "{{register.response.body.$.email}}"
-}
-
-###
-
-POST {{CampusMarketplace.Api_HostAddress}}/api/auth/password-reset/confirm
-Content-Type: application/json
-
-{
-  "token": "{{resetRequest.response.body.$.devResetToken}}",
-  "newPassword": "NewCampusPass!2026"
-}
 
 ###
 

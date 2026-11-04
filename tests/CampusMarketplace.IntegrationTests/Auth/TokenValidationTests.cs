@@ -29,7 +29,7 @@ namespace CampusMarketplace.IntegrationTests.Auth
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
 
-        [Fact(Skip = PendingJwtBearer)]
+        [Fact]
         public async Task ProtectedEndpoint_NoToken_Returns401WithBearerChallenge()
         {
             var response = await factory.CreateAnonymousClient().PostAsJsonAsync("/api/listings", ListingBody());
@@ -38,31 +38,31 @@ namespace CampusMarketplace.IntegrationTests.Auth
             Assert.Contains(response.Headers.WwwAuthenticate, h => h.Scheme == "Bearer");
         }
 
-        [Fact(Skip = PendingJwtBearer)]
+        [Fact]
         public async Task ProtectedEndpoint_ExpiredToken_Returns401()
         {
             await AssertStatus(TestTokenIssuer.Expired(Seller, "listings.write"), HttpStatusCode.Unauthorized);
         }
 
-        [Fact(Skip = PendingJwtBearer)]
+        [Fact]
         public async Task ProtectedEndpoint_WrongIssuer_Returns401()
         {
             await AssertStatus(TestTokenIssuer.WrongIssuer(Seller, "listings.write"), HttpStatusCode.Unauthorized);
         }
 
-        [Fact(Skip = PendingJwtBearer)]
+        [Fact]
         public async Task ProtectedEndpoint_WrongAudience_Returns401()
         {
             await AssertStatus(TestTokenIssuer.WrongAudience(Seller, "listings.write"), HttpStatusCode.Unauthorized);
         }
 
-        [Fact(Skip = PendingJwtBearer)]
+        [Fact]
         public async Task ProtectedEndpoint_MissingScope_Returns403()
         {
             await AssertStatus(TestTokenIssuer.MissingScope(Seller), HttpStatusCode.Forbidden);
         }
 
-        [Fact(Skip = PendingJwtBearer)]
+        [Fact]
         public async Task ProtectedEndpoint_RequiredScope_Returns2xx()
         {
             var create = await factory.CreateClient(TestTokenIssuer.Valid(Seller, "users.write"))
