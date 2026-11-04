@@ -1,7 +1,9 @@
-using CampusMarketplace.Api.DTOs;
-using CampusMarketplace.Api.Exceptions;
-using CampusMarketplace.Api.Models;
-using CampusMarketplace.Api.Repositories;
+using CampusMarketplace.Api.Contracts;
+using CampusMarketplace.Data.Repositories;
+using CampusMarketplace.Domain.Entities;
+using CampusMarketplace.Domain.Enums;
+using CampusMarketplace.Domain.Exceptions;
+using CampusMarketplace.Domain.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusMarketplace.Api.Services
@@ -86,7 +88,7 @@ namespace CampusMarketplace.Api.Services
 
         public async Task<ItemAvailability?> Reserve(Guid listingId, ReserveRequest request)
         {
-            Validate(request);
+            AvailabilityRules.ValidateReservation(request.BuyerId, request.HoldHours);
 
             var item = await repository.GetById(listingId);
             if (item is null)
@@ -94,25 +96,7 @@ namespace CampusMarketplace.Api.Services
                 return null;
             }
 
-            var history = new List<AvailabilityHistory>();
-            AddIfNotNull(history, ExpireReservation(item));
-
-            EnsureNotSold(item);
-            if (item.Status == AvailabilityStatus.Reserved)
-            {
-                throw new ConflictException("Item is already reserved.");
-            }
-
-            if (request.BuyerId == item.SellerId)
-            {
-                throw new InvalidOperationException("Sellers cannot reserve their own item.");
-            }
-
-            history.Add(ChangeStatus(item, AvailabilityStatus.Reserved, request.BuyerId));
-            item.ReservedByUserId = request.BuyerId;
-            item.ReservedUntil = DateTime.UtcNow.AddHours(request.HoldHours);
-
-            await Save(item, history);
+            await Save(item, AvailabilityRules.Reserve(item, request.BuyerId, request.HoldHours, DateTime.UtcNow));
             return item;
         }
 
@@ -124,25 +108,7 @@ namespace CampusMarketplace.Api.Services
                 return null;
             }
 
-            var history = new List<AvailabilityHistory>();
-            AddIfNotNull(history, ExpireReservation(item));
-
-            EnsureNotSold(item);
-            if (item.Status != AvailabilityStatus.Reserved)
-            {
-                throw new ConflictException("Item is not reserved.");
-            }
-
-            if (request.ActingUserId != item.SellerId && request.ActingUserId != item.ReservedByUserId)
-            {
-                throw new ForbiddenException("Only the seller or the buyer who reserved the item can release it.");
-            }
-
-            history.Add(ChangeStatus(item, AvailabilityStatus.Available, request.ActingUserId));
-            item.ReservedByUserId = null;
-            item.ReservedUntil = null;
-
-            await Save(item, history);
+            await Save(item, AvailabilityRules.Release(item, request.ActingUserId, DateTime.UtcNow));
             return item;
         }
 
@@ -154,20 +120,7 @@ namespace CampusMarketplace.Api.Services
                 return null;
             }
 
-            var history = new List<AvailabilityHistory>();
-            AddIfNotNull(history, ExpireReservation(item));
-
-            EnsureNotSold(item);
-            if (request.ActingUserId != item.SellerId)
-            {
-                throw new ForbiddenException("Only the seller can mark the item as sold.");
-            }
-
-            // A sale from Reserved keeps ReservedByUserId as the record of who bought it.
-            history.Add(ChangeStatus(item, AvailabilityStatus.Sold, request.ActingUserId));
-            item.ReservedUntil = null;
-
-            await Save(item, history);
+            await Save(item, AvailabilityRules.Sell(item, request.ActingUserId, DateTime.UtcNow));
             return item;
         }
 
@@ -185,7 +138,7 @@ namespace CampusMarketplace.Api.Services
 
         private async Task ApplyExpiry(ItemAvailability item)
         {
-            var expired = ExpireReservation(item);
+            var expired = AvailabilityRules.ExpireReservation(item, DateTime.UtcNow);
             if (expired is null)
             {
                 return;
@@ -211,66 +164,6 @@ namespace CampusMarketplace.Api.Services
             catch (DbUpdateConcurrencyException)
             {
                 throw new ConflictException("The item was changed by another request. Please retry.");
-            }
-        }
-
-        private static AvailabilityHistory? ExpireReservation(ItemAvailability item)
-        {
-            if (item.Status != AvailabilityStatus.Reserved || item.ReservedUntil is null || item.ReservedUntil >= DateTime.UtcNow)
-            {
-                return null;
-            }
-
-            var history = ChangeStatus(item, AvailabilityStatus.Available, null);
-            item.ReservedByUserId = null;
-            item.ReservedUntil = null;
-            return history;
-        }
-
-        private static AvailabilityHistory ChangeStatus(ItemAvailability item, AvailabilityStatus toStatus, Guid? changedByUserId)
-        {
-            var now = DateTime.UtcNow;
-            var history = new AvailabilityHistory
-            {
-                Id = Guid.NewGuid(),
-                ListingId = item.ListingId,
-                FromStatus = item.Status,
-                ToStatus = toStatus,
-                ChangedByUserId = changedByUserId,
-                ChangedAt = now
-            };
-
-            item.Status = toStatus;
-            item.UpdatedAt = now;
-            return history;
-        }
-
-        private static void EnsureNotSold(ItemAvailability item)
-        {
-            if (item.Status == AvailabilityStatus.Sold)
-            {
-                throw new ConflictException("Item already sold.");
-            }
-        }
-
-        private static void AddIfNotNull(List<AvailabilityHistory> history, AvailabilityHistory? entry)
-        {
-            if (entry is not null)
-            {
-                history.Add(entry);
-            }
-        }
-
-        private static void Validate(ReserveRequest request)
-        {
-            if (request.BuyerId == Guid.Empty)
-            {
-                throw new InvalidOperationException("BuyerId is required.");
-            }
-
-            if (request.HoldHours < 1 || request.HoldHours > 72)
-            {
-                throw new InvalidOperationException("HoldHours must be between 1 and 72.");
             }
         }
     }

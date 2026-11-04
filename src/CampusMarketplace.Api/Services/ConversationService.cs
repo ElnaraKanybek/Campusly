@@ -1,7 +1,8 @@
-using CampusMarketplace.Api.DTOs;
-using CampusMarketplace.Api.Exceptions;
-using CampusMarketplace.Api.Models;
-using CampusMarketplace.Api.Repositories;
+using CampusMarketplace.Api.Contracts;
+using CampusMarketplace.Data.Repositories;
+using CampusMarketplace.Domain.Entities;
+using CampusMarketplace.Domain.Exceptions;
+using CampusMarketplace.Domain.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusMarketplace.Api.Services
@@ -12,8 +13,6 @@ namespace CampusMarketplace.Api.Services
         IListingService listingService,
         IUserService userService) : IConversationService
     {
-        private const int MaxBodyLength = 2000;
-
         public async Task<List<ConversationWithUnread>> GetForUser(Guid? userId)
         {
             var user = RequireUserId(userId);
@@ -33,7 +32,7 @@ namespace CampusMarketplace.Api.Services
                 return new ConversationWithUnread { Conversation = conversation, UnreadCount = 0 };
             }
 
-            EnsureParticipant(conversation, userId.Value);
+            ConversationRules.EnsureParticipant(conversation, userId.Value);
             return new ConversationWithUnread
             {
                 Conversation = conversation,
@@ -43,7 +42,7 @@ namespace CampusMarketplace.Api.Services
 
         public async Task<(Conversation Conversation, bool Created)> Start(StartConversationRequest request)
         {
-            Validate(request);
+            ConversationRules.ValidateStart(request.ListingId, request.BuyerId, request.InitialMessage);
 
             var listing = await listingService.GetById(request.ListingId)
                 ?? throw new NotFoundException($"Listing {request.ListingId} does not exist.");
@@ -119,13 +118,13 @@ namespace CampusMarketplace.Api.Services
                 return null;
             }
 
-            EnsureParticipant(conversation, user);
+            ConversationRules.EnsureParticipant(conversation, user);
             return await messages.GetPage(id, page, pageSize);
         }
 
         public async Task<Message?> Send(Guid id, SendMessageRequest request)
         {
-            ValidateBody(request.Body);
+            ConversationRules.ValidateBody(request.Body);
 
             var conversation = await conversations.GetById(id);
             if (conversation is null)
@@ -133,7 +132,7 @@ namespace CampusMarketplace.Api.Services
                 return null;
             }
 
-            EnsureParticipant(conversation, request.SenderId);
+            ConversationRules.EnsureParticipant(conversation, request.SenderId);
 
             var now = DateTime.UtcNow;
             var message = NewMessage(id, request.SenderId, request.Body, now);
@@ -152,7 +151,7 @@ namespace CampusMarketplace.Api.Services
                 return false;
             }
 
-            EnsureParticipant(conversation, request.ReaderId);
+            ConversationRules.EnsureParticipant(conversation, request.ReaderId);
             await messages.MarkRead(id, request.ReaderId, DateTime.UtcNow);
             return true;
         }
@@ -169,14 +168,6 @@ namespace CampusMarketplace.Api.Services
             };
         }
 
-        private static void EnsureParticipant(Conversation conversation, Guid userId)
-        {
-            if (userId != conversation.BuyerId && userId != conversation.SellerId)
-            {
-                throw new ForbiddenException("User is not a participant in this conversation.");
-            }
-        }
-
         private static Guid RequireUserId(Guid? userId)
         {
             if (userId is null || userId == Guid.Empty)
@@ -185,32 +176,6 @@ namespace CampusMarketplace.Api.Services
             }
 
             return userId.Value;
-        }
-
-        private static void Validate(StartConversationRequest request)
-        {
-            if (request.ListingId == Guid.Empty)
-            {
-                throw new InvalidOperationException("ListingId is required.");
-            }
-
-            if (request.BuyerId == Guid.Empty)
-            {
-                throw new InvalidOperationException("BuyerId is required.");
-            }
-
-            if (request.InitialMessage is not null && request.InitialMessage.Trim().Length > MaxBodyLength)
-            {
-                throw new InvalidOperationException($"InitialMessage cannot exceed {MaxBodyLength} characters.");
-            }
-        }
-
-        private static void ValidateBody(string body)
-        {
-            if (string.IsNullOrWhiteSpace(body) || body.Trim().Length > MaxBodyLength)
-            {
-                throw new InvalidOperationException($"Body must be between 1 and {MaxBodyLength} characters.");
-            }
         }
     }
 }

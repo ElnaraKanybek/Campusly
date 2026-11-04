@@ -1,4 +1,4 @@
-using CampusMarketplace.Api.DTOs;
+using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 
