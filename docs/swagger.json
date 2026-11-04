@@ -5,308 +5,6 @@
     "version": "1.0"
   },
   "paths": {
-    "/api/Auth/register": {
-      "post": {
-        "tags": [
-          "Auth"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegisterRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegisterRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegisterRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/RegisterResultDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RegisterResultDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RegisterResultDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/Auth/login": {
-      "post": {
-        "tags": [
-          "Auth"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LoginRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LoginRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/LoginRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/TokenDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TokenDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TokenDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/Auth/refresh": {
-      "post": {
-        "tags": [
-          "Auth"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RefreshRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RefreshRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/RefreshRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/TokenDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TokenDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TokenDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/Auth/logout": {
-      "post": {
-        "tags": [
-          "Auth"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LogoutRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LogoutRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/LogoutRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/api/Auth/password-reset/request": {
-      "post": {
-        "tags": [
-          "Auth"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PasswordResetRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PasswordResetRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/PasswordResetRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/PasswordResetRequestedDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PasswordResetRequestedDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PasswordResetRequestedDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/Auth/password-reset/confirm": {
-      "post": {
-        "tags": [
-          "Auth"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PasswordResetConfirmRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PasswordResetConfirmRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/PasswordResetConfirmRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/api/Auth/validate": {
-      "post": {
-        "tags": [
-          "Auth"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ValidateTokenRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ValidateTokenRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/ValidateTokenRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidateTokenResultDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidateTokenResultDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidateTokenResultDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/health": {
       "get": {
         "tags": [
@@ -409,8 +107,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (catalog.admin), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "catalog.admin"
+            ]
+          }
+        ]
       }
     },
     "/api/Categories/{id}": {
@@ -506,8 +217,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (catalog.admin), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "catalog.admin"
+            ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -527,24 +251,27 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (catalog.admin), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "catalog.admin"
+            ]
+          }
+        ]
       }
     },
     "/api/Conversations": {
       "get": {
         "tags": [
           "Conversations"
-        ],
-        "parameters": [
-          {
-            "name": "userId",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
         ],
         "responses": {
           "200": {
@@ -575,8 +302,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (messages.read), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "messages.read"
+            ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -621,8 +361,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (messages.write), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "messages.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Conversations/{id}": {
@@ -635,14 +388,6 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "userId",
-            "in": "query",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -669,8 +414,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (messages.read), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "messages.read"
+            ]
+          }
+        ]
       }
     },
     "/api/Conversations/{id}/messages": {
@@ -683,14 +441,6 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "userId",
-            "in": "query",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -744,8 +494,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (messages.read), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "messages.read"
+            ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -801,8 +564,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (messages.write), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "messages.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Conversations/{id}/read": {
@@ -821,30 +597,24 @@
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarkReadRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarkReadRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarkReadRequest"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (messages.write), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "messages.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Filters/options": {
@@ -1095,8 +865,21 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (catalog.admin), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "catalog.admin"
+            ]
+          }
+        ]
       }
     },
     "/api/Inventory": {
@@ -1143,8 +926,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (catalog.admin), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "catalog.admin"
+            ]
+          }
+        ]
       }
     },
     "/api/Inventory/batch": {
@@ -1259,8 +1055,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (inventory.write), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "inventory.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Inventory/{listingId}/release": {
@@ -1279,25 +1088,6 @@
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StatusChangeRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StatusChangeRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/StatusChangeRequest"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "OK",
@@ -1318,8 +1108,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (inventory.write), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "inventory.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Inventory/{listingId}/sell": {
@@ -1338,25 +1141,6 @@
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StatusChangeRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StatusChangeRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/StatusChangeRequest"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "OK",
@@ -1377,8 +1161,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (inventory.write), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "inventory.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Inventory/{listingId}/history": {
@@ -1535,8 +1332,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (listings.write), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "listings.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Listings/{id}": {
@@ -1652,8 +1462,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (listings.write), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "listings.write"
+            ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -1673,8 +1496,21 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (listings.write), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "listings.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Media/listings/{listingId}": {
@@ -1749,18 +1585,11 @@
                   "file": {
                     "type": "string",
                     "format": "binary"
-                  },
-                  "uploadedByUserId": {
-                    "type": "string",
-                    "format": "uuid"
                   }
                 }
               },
               "encoding": {
                 "file": {
-                  "style": "form"
-                },
-                "uploadedByUserId": {
                   "style": "form"
                 }
               }
@@ -1787,8 +1616,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (listings.write), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "listings.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Media/{id}": {
@@ -1848,8 +1690,21 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (listings.write), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "listings.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Media/{id}/content": {
@@ -1939,8 +1794,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (listings.write), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "listings.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Search": {
@@ -2088,8 +1956,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (users.read), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "users.read"
+            ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -2134,8 +2015,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (users.write), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "users.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Users/{id}": {
@@ -2174,8 +2068,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (users.read), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "users.read"
+            ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -2231,8 +2138,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (users.write), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "users.write"
+            ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -2252,8 +2172,63 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (users.write), or the caller does not own the resource."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "users.write"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/Users/me": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserItemDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserItemDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserItemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired, or otherwise invalid access token."
+          },
+          "403": {
+            "description": "Token lacks the required scope (users.read), or the caller does not own the resource."
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "users.read"
+            ]
+          }
+        ]
       }
     },
     "/api/Users/{id}/summary": {
@@ -2496,10 +2471,6 @@
             "type": "integer",
             "format": "int32"
           },
-          "sellerId": {
-            "type": "string",
-            "format": "uuid"
-          },
           "campus": {
             "type": "string",
             "nullable": true
@@ -2510,10 +2481,6 @@
       "CreateUserRequest": {
         "type": "object",
         "properties": {
-          "email": {
-            "type": "string",
-            "nullable": true
-          },
           "firstName": {
             "type": "string",
             "nullable": true
@@ -2688,40 +2655,6 @@
         },
         "additionalProperties": false
       },
-      "LoginRequest": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string",
-            "nullable": true
-          },
-          "password": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "LogoutRequest": {
-        "type": "object",
-        "properties": {
-          "refreshToken": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "MarkReadRequest": {
-        "type": "object",
-        "properties": {
-          "readerId": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "additionalProperties": false
-      },
       "MediaAssetItemDto": {
         "type": "object",
         "properties": {
@@ -2791,44 +2724,6 @@
         },
         "additionalProperties": false
       },
-      "PasswordResetConfirmRequest": {
-        "type": "object",
-        "properties": {
-          "token": {
-            "type": "string",
-            "nullable": true
-          },
-          "newPassword": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "PasswordResetRequest": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "PasswordResetRequestedDto": {
-        "type": "object",
-        "properties": {
-          "message": {
-            "type": "string",
-            "nullable": true
-          },
-          "devResetToken": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "PriceRangeItemDto": {
         "type": "object",
         "properties": {
@@ -2876,60 +2771,6 @@
         },
         "additionalProperties": { }
       },
-      "RefreshRequest": {
-        "type": "object",
-        "properties": {
-          "refreshToken": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "RegisterRequest": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string",
-            "nullable": true
-          },
-          "password": {
-            "type": "string",
-            "nullable": true
-          },
-          "firstName": {
-            "type": "string",
-            "nullable": true
-          },
-          "lastName": {
-            "type": "string",
-            "nullable": true
-          },
-          "campus": {
-            "type": "string",
-            "nullable": true
-          },
-          "phoneNumber": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "RegisterResultDto": {
-        "type": "object",
-        "properties": {
-          "userId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "email": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "ReorderRequest": {
         "type": "object",
         "properties": {
@@ -2947,10 +2788,6 @@
       "ReserveRequest": {
         "type": "object",
         "properties": {
-          "buyerId": {
-            "type": "string",
-            "format": "uuid"
-          },
           "holdHours": {
             "type": "integer",
             "format": "int32"
@@ -3028,10 +2865,6 @@
       "SendMessageRequest": {
         "type": "object",
         "properties": {
-          "senderId": {
-            "type": "string",
-            "format": "uuid"
-          },
           "body": {
             "type": "string",
             "nullable": true
@@ -3046,49 +2879,9 @@
             "type": "string",
             "format": "uuid"
           },
-          "buyerId": {
-            "type": "string",
-            "format": "uuid"
-          },
           "initialMessage": {
             "type": "string",
             "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "StatusChangeRequest": {
-        "type": "object",
-        "properties": {
-          "actingUserId": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "additionalProperties": false
-      },
-      "TokenDto": {
-        "type": "object",
-        "properties": {
-          "accessToken": {
-            "type": "string",
-            "nullable": true
-          },
-          "accessTokenExpiresAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "refreshToken": {
-            "type": "string",
-            "nullable": true
-          },
-          "refreshTokenExpiresAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "userId": {
-            "type": "string",
-            "format": "uuid"
           }
         },
         "additionalProperties": false
@@ -3227,46 +3020,31 @@
           }
         },
         "additionalProperties": false
-      },
-      "ValidateTokenRequest": {
-        "type": "object",
-        "properties": {
-          "accessToken": {
-            "type": "string",
-            "nullable": true
+      }
+    },
+    "securitySchemes": {
+      "oauth2": {
+        "type": "oauth2",
+        "description": "Sign in through the identity provider (authorization code + PKCE).",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "http://localhost:8080/realms/campusly/protocol/openid-connect/auth",
+            "tokenUrl": "http://localhost:8080/realms/campusly/protocol/openid-connect/token",
+            "scopes": {
+              "users.read": "users.read",
+              "users.write": "users.write",
+              "listings.write": "listings.write",
+              "inventory.write": "inventory.write",
+              "messages.read": "messages.read",
+              "messages.write": "messages.write",
+              "catalog.admin": "catalog.admin"
+            }
           }
-        },
-        "additionalProperties": false
-      },
-      "ValidateTokenResultDto": {
-        "type": "object",
-        "properties": {
-          "isValid": {
-            "type": "boolean"
-          },
-          "userId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "email": {
-            "type": "string",
-            "nullable": true
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
+        }
       }
     }
   },
   "tags": [
-    {
-      "name": "Auth"
-    },
     {
       "name": "CampusMarketplace.Api"
     },

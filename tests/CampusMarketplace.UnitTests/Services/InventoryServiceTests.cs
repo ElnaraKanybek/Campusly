@@ -1,0 +1,208 @@
+using CampusMarketplace.Api.Contracts;
+using CampusMarketplace.Api.Services;
+using CampusMarketplace.Data.Repositories;
+using CampusMarketplace.Domain.Entities;
+using CampusMarketplace.Domain.Enums;
+using CampusMarketplace.Domain.Exceptions;
+using Microsoft.EntityFrameworkCore;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
+
+namespace CampusMarketplace.UnitTests.Services
+{
+    public class InventoryServiceTests
+    {
+        private readonly IInventoryRepository repository = Substitute.For<IInventoryRepository>();
+        private readonly IUserService userService = Substitute.For<IUserService>();
+        private readonly InventoryService service;
+        private readonly Guid sellerId = Guid.NewGuid();
+        private readonly Guid buyerId = Guid.NewGuid();
+
+        public InventoryServiceTests()
+        {
+            service = new InventoryService(repository, userService);
+        }
+
+        [Fact]
+        public async Task Reserve_Available_ReservesForBuyerAndRecordsHistory()
+        {
+            var item = Existing(AvailabilityStatus.Available);
+
+            var result = await ActingAs(buyerId).Reserve(item.ListingId, new ReserveRequest(24));
+
+            Assert.NotNull(result);
+            Assert.Equal(AvailabilityStatus.Reserved, result.Status);
+            Assert.Equal(buyerId, result.ReservedByUserId);
+            Assert.InRange(result.ReservedUntil!.Value, DateTime.UtcNow.AddHours(23), DateTime.UtcNow.AddHours(25));
+            await repository.Received(1).Update(item, Arg.Is<List<AvailabilityHistory>>(h =>
+                h.Count == 1 && h[0].FromStatus == AvailabilityStatus.Available && h[0].ToStatus == AvailabilityStatus.Reserved && h[0].ChangedByUserId == buyerId));
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(73)]
+        public async Task Reserve_HoldHoursOutOfRange_Throws(int holdHours)
+        {
+            var item = Existing(AvailabilityStatus.Available);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => ActingAs(buyerId).Reserve(item.ListingId, new ReserveRequest(holdHours)));
+        }
+
+        [Fact]
+        public async Task Reserve_AlreadyReserved_ThrowsConflict()
+        {
+            var item = Existing(AvailabilityStatus.Reserved, reservedBy: Guid.NewGuid(), reservedUntil: DateTime.UtcNow.AddHours(1));
+
+            await Assert.ThrowsAsync<ConflictException>(() => ActingAs(buyerId).Reserve(item.ListingId, new ReserveRequest()));
+        }
+
+        [Fact]
+        public async Task Reserve_Sold_ThrowsConflict()
+        {
+            var item = Existing(AvailabilityStatus.Sold);
+
+            await Assert.ThrowsAsync<ConflictException>(() => ActingAs(buyerId).Reserve(item.ListingId, new ReserveRequest()));
+        }
+
+        [Fact]
+        public async Task Reserve_BySeller_Throws()
+        {
+            var item = Existing(AvailabilityStatus.Available);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => ActingAs(sellerId).Reserve(item.ListingId, new ReserveRequest()));
+        }
+
+        [Fact]
+        public async Task Reserve_ExpiredReservation_ExpiresThenReserves()
+        {
+            var item = Existing(AvailabilityStatus.Reserved, reservedBy: Guid.NewGuid(), reservedUntil: DateTime.UtcNow.AddMinutes(-1));
+
+            var result = await ActingAs(buyerId).Reserve(item.ListingId, new ReserveRequest());
+
+            Assert.Equal(buyerId, result!.ReservedByUserId);
+            await repository.Received(1).Update(item, Arg.Is<List<AvailabilityHistory>>(h =>
+                h.Count == 2
+                && h[0].ToStatus == AvailabilityStatus.Available && h[0].ChangedByUserId == null
+                && h[1].ToStatus == AvailabilityStatus.Reserved && h[1].ChangedByUserId == buyerId));
+        }
+
+        [Fact]
+        public async Task Reserve_MissingListing_ReturnsNull()
+        {
+            Assert.Null(await ActingAs(buyerId).Reserve(Guid.NewGuid(), new ReserveRequest()));
+        }
+
+        [Fact]
+        public async Task Reserve_ConcurrentChange_ThrowsConflict()
+        {
+            var item = Existing(AvailabilityStatus.Available);
+            repository.Update(item, Arg.Any<List<AvailabilityHistory>>()).ThrowsAsync(new DbUpdateConcurrencyException("changed"));
+
+            await Assert.ThrowsAsync<ConflictException>(() => ActingAs(buyerId).Reserve(item.ListingId, new ReserveRequest()));
+        }
+
+        [Fact]
+        public async Task Release_ByReservingBuyer_MakesAvailable()
+        {
+            var item = Existing(AvailabilityStatus.Reserved, reservedBy: buyerId, reservedUntil: DateTime.UtcNow.AddHours(1));
+
+            var result = await ActingAs(buyerId).Release(item.ListingId);
+
+            Assert.Equal(AvailabilityStatus.Available, result!.Status);
+            Assert.Null(result.ReservedByUserId);
+            Assert.Null(result.ReservedUntil);
+        }
+
+        [Fact]
+        public async Task Release_ByStranger_ThrowsForbidden()
+        {
+            var item = Existing(AvailabilityStatus.Reserved, reservedBy: buyerId, reservedUntil: DateTime.UtcNow.AddHours(1));
+
+            await Assert.ThrowsAsync<ForbiddenException>(() => ActingAs(Guid.NewGuid()).Release(item.ListingId));
+        }
+
+        [Fact]
+        public async Task Release_NotReserved_ThrowsConflict()
+        {
+            var item = Existing(AvailabilityStatus.Available);
+
+            await Assert.ThrowsAsync<ConflictException>(() => ActingAs(sellerId).Release(item.ListingId));
+        }
+
+        [Fact]
+        public async Task Sell_FromReserved_KeepsBuyerAsRecord()
+        {
+            var item = Existing(AvailabilityStatus.Reserved, reservedBy: buyerId, reservedUntil: DateTime.UtcNow.AddHours(1));
+
+            var result = await ActingAs(sellerId).Sell(item.ListingId);
+
+            Assert.Equal(AvailabilityStatus.Sold, result!.Status);
+            Assert.Equal(buyerId, result.ReservedByUserId);
+            Assert.Null(result.ReservedUntil);
+        }
+
+        [Fact]
+        public async Task Sell_ByNonSeller_ThrowsForbidden()
+        {
+            var item = Existing(AvailabilityStatus.Available);
+
+            await Assert.ThrowsAsync<ForbiddenException>(() => ActingAs(buyerId).Sell(item.ListingId));
+        }
+
+        [Fact]
+        public async Task Sell_AlreadySold_ThrowsConflict()
+        {
+            var item = Existing(AvailabilityStatus.Sold);
+
+            await Assert.ThrowsAsync<ConflictException>(() => ActingAs(sellerId).Sell(item.ListingId));
+        }
+
+        [Fact]
+        public async Task Create_ExistingRow_ThrowsConflict()
+        {
+            var item = Existing(AvailabilityStatus.Available);
+
+            await Assert.ThrowsAsync<ConflictException>(() => service.Create(new CreateAvailabilityRequest(item.ListingId, sellerId)));
+        }
+
+        [Fact]
+        public async Task GetBatch_OverLimit_Throws()
+        {
+            var ids = Enumerable.Range(0, 101).Select(_ => Guid.NewGuid()).ToList();
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.GetBatch(new BatchAvailabilityRequest(ids)));
+        }
+
+        [Fact]
+        public async Task GetBatch_DuplicateIds_QueriesDistinct()
+        {
+            var id = Guid.NewGuid();
+            repository.GetByIds(Arg.Any<List<Guid>>()).Returns([]);
+
+            await service.GetBatch(new BatchAvailabilityRequest([id, id]));
+
+            await repository.Received(1).GetByIds(Arg.Is<List<Guid>>(ids => ids.Count == 1 && ids[0] == id));
+        }
+
+        // The caller comes from the access token in production; here the user service stands in for it.
+        private InventoryService ActingAs(Guid userId)
+        {
+            userService.RequireCurrent().Returns(new UserProfile { Id = userId });
+            return service;
+        }
+
+        private ItemAvailability Existing(AvailabilityStatus status, Guid? reservedBy = null, DateTime? reservedUntil = null)
+        {
+            var item = new ItemAvailability
+            {
+                ListingId = Guid.NewGuid(),
+                Status = status,
+                SellerId = sellerId,
+                ReservedByUserId = reservedBy,
+                ReservedUntil = reservedUntil
+            };
+            repository.GetById(item.ListingId).Returns(item);
+            return item;
+        }
+    }
+}

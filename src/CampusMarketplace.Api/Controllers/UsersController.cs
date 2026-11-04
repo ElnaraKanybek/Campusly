@@ -1,6 +1,9 @@
-using CampusMarketplace.Api.DTOs;
-using CampusMarketplace.Api.Exceptions;
+using CampusMarketplace.Api.Authorization;
+using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Api.Services;
+using CampusMarketplace.Domain.Entities;
+using CampusMarketplace.Domain.Exceptions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CampusMarketplace.Api.Controllers
@@ -9,6 +12,7 @@ namespace CampusMarketplace.Api.Controllers
     [Route("api/[controller]")]
     public class UsersController(IUserService service) : ControllerBase
     {
+        [Authorize(Policy = Scopes.UsersRead)]
         [HttpGet]
         public async Task<ActionResult<List<UserItemDto>>> Get([FromQuery] string? email)
         {
@@ -16,6 +20,7 @@ namespace CampusMarketplace.Api.Controllers
             return Ok(users.Select(u => u.ToDto()).ToList());
         }
 
+        [Authorize(Policy = Scopes.UsersRead)]
         [HttpGet("{id:guid}")]
         public async Task<ActionResult<UserItemDto>> Get(Guid id)
         {
@@ -28,6 +33,20 @@ namespace CampusMarketplace.Api.Controllers
             return Ok(user.ToDto());
         }
 
+        [Authorize(Policy = Scopes.UsersRead)]
+        [HttpGet("me")]
+        public async Task<ActionResult<UserItemDto>> Me()
+        {
+            var user = await service.GetCurrent();
+            if (user is null)
+            {
+                return NotFound(new { error = "No marketplace profile exists for the signed-in user. Create one with POST /api/users." });
+            }
+
+            return Ok(user.ToDto());
+        }
+
+        [AllowAnonymous]
         [HttpGet("{id:guid}/summary")]
         public async Task<ActionResult<UserSummaryDto>> Summary(Guid id)
         {
@@ -40,6 +59,7 @@ namespace CampusMarketplace.Api.Controllers
             return Ok(user.ToSummaryDto());
         }
 
+        [Authorize(Policy = Scopes.UsersWrite)]
         [HttpPost]
         public async Task<ActionResult<UserItemDto>> Post(CreateUserRequest request)
         {
@@ -58,6 +78,7 @@ namespace CampusMarketplace.Api.Controllers
             }
         }
 
+        [Authorize(Policy = Scopes.UsersWrite)]
         [HttpPut("{id:guid}")]
         public async Task<ActionResult<UserItemDto>> Update(Guid id, UpdateUserRequest request)
         {
@@ -75,18 +96,30 @@ namespace CampusMarketplace.Api.Controllers
             {
                 return BadRequest(new { error = exception.Message });
             }
+            catch (ForbiddenException exception)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+            }
         }
 
+        [Authorize(Policy = Scopes.UsersWrite)]
         [HttpDelete("{id:guid}")]
         public async Task<IActionResult> Delete(Guid id)
         {
-            var deleted = await service.Delete(id);
-            if (!deleted)
+            try
             {
-                return NotFound();
-            }
+                var deleted = await service.Delete(id);
+                if (!deleted)
+                {
+                    return NotFound();
+                }
 
-            return NoContent();
+                return NoContent();
+            }
+            catch (ForbiddenException exception)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+            }
         }
     }
 }

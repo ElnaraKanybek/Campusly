@@ -1,6 +1,9 @@
-using CampusMarketplace.Api.DTOs;
-using CampusMarketplace.Api.Exceptions;
+using CampusMarketplace.Api.Authorization;
+using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Api.Services;
+using CampusMarketplace.Domain.Entities;
+using CampusMarketplace.Domain.Exceptions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CampusMarketplace.Api.Controllers
@@ -9,6 +12,7 @@ namespace CampusMarketplace.Api.Controllers
     [Route("api/[controller]")]
     public class InventoryController(IInventoryService service) : ControllerBase
     {
+        [AllowAnonymous]
         [HttpGet("{listingId:guid}")]
         public async Task<ActionResult<AvailabilityItemDto>> Get(Guid listingId)
         {
@@ -21,6 +25,7 @@ namespace CampusMarketplace.Api.Controllers
             return Ok(item.ToDto());
         }
 
+        [Authorize(Policy = Scopes.CatalogAdmin)]
         [HttpPost]
         public async Task<ActionResult<AvailabilityItemDto>> Post(CreateAvailabilityRequest request)
         {
@@ -39,6 +44,7 @@ namespace CampusMarketplace.Api.Controllers
             }
         }
 
+        [AllowAnonymous]
         [HttpPost("batch")]
         public async Task<ActionResult<List<AvailabilityItemDto>>> Batch(BatchAvailabilityRequest request)
         {
@@ -53,6 +59,7 @@ namespace CampusMarketplace.Api.Controllers
             }
         }
 
+        [Authorize(Policy = Scopes.InventoryWrite)]
         [HttpPost("{listingId:guid}/reserve")]
         public async Task<ActionResult<AvailabilityItemDto>> Reserve(Guid listingId, ReserveRequest request)
         {
@@ -74,14 +81,19 @@ namespace CampusMarketplace.Api.Controllers
             {
                 return Conflict(new { error = exception.Message });
             }
+            catch (ForbiddenException exception)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+            }
         }
 
+        [Authorize(Policy = Scopes.InventoryWrite)]
         [HttpPost("{listingId:guid}/release")]
-        public async Task<ActionResult<AvailabilityItemDto>> Release(Guid listingId, StatusChangeRequest request)
+        public async Task<ActionResult<AvailabilityItemDto>> Release(Guid listingId)
         {
             try
             {
-                var item = await service.Release(listingId, request);
+                var item = await service.Release(listingId);
                 if (item is null)
                 {
                     return NotFound();
@@ -99,12 +111,13 @@ namespace CampusMarketplace.Api.Controllers
             }
         }
 
+        [Authorize(Policy = Scopes.InventoryWrite)]
         [HttpPost("{listingId:guid}/sell")]
-        public async Task<ActionResult<AvailabilityItemDto>> Sell(Guid listingId, StatusChangeRequest request)
+        public async Task<ActionResult<AvailabilityItemDto>> Sell(Guid listingId)
         {
             try
             {
-                var item = await service.Sell(listingId, request);
+                var item = await service.Sell(listingId);
                 if (item is null)
                 {
                     return NotFound();
@@ -122,6 +135,7 @@ namespace CampusMarketplace.Api.Controllers
             }
         }
 
+        [AllowAnonymous]
         [HttpGet("{listingId:guid}/history")]
         public async Task<ActionResult<List<AvailabilityHistoryDto>>> History(Guid listingId)
         {
@@ -134,6 +148,7 @@ namespace CampusMarketplace.Api.Controllers
             return Ok(history.Select(h => h.ToDto()).ToList());
         }
 
+        [Authorize(Policy = Scopes.CatalogAdmin)]
         [HttpDelete("{listingId:guid}")]
         public async Task<IActionResult> Delete(Guid listingId)
         {

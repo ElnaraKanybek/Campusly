@@ -16,7 +16,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host 'Dropping CampusMarketplace...' -ForegroundColor Cyan
-dotnet ef database drop --force --no-build --project src/CampusMarketplace.Api
+dotnet ef database drop --force --no-build --project src/CampusMarketplace.Data --startup-project src/CampusMarketplace.Api
 if ($LASTEXITCODE -ne 0) {
     Write-Error 'Failed to drop the database.'
 }

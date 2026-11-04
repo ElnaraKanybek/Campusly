@@ -1,5 +1,5 @@
-using CampusMarketplace.Api.DTOs;
-using CampusMarketplace.Api.Models;
+using CampusMarketplace.Api.Contracts;
+using CampusMarketplace.Domain.Entities;
 
 namespace CampusMarketplace.Api.Services
 {
@@ -10,8 +10,8 @@ namespace CampusMarketplace.Api.Services
         Task<List<AvailabilityHistory>?> History(Guid listingId);
         Task<ItemAvailability> Create(CreateAvailabilityRequest request);
         Task<ItemAvailability?> Reserve(Guid listingId, ReserveRequest request);
-        Task<ItemAvailability?> Release(Guid listingId, StatusChangeRequest request);
-        Task<ItemAvailability?> Sell(Guid listingId, StatusChangeRequest request);
+        Task<ItemAvailability?> Release(Guid listingId);
+        Task<ItemAvailability?> Sell(Guid listingId);
         Task<bool> Delete(Guid listingId);
     }
 }

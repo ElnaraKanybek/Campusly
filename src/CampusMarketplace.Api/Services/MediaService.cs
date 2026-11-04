@@ -1,7 +1,8 @@
-using CampusMarketplace.Api.DTOs;
-using CampusMarketplace.Api.Exceptions;
-using CampusMarketplace.Api.Models;
-using CampusMarketplace.Api.Repositories;
+using CampusMarketplace.Api.Contracts;
+using CampusMarketplace.Data.Repositories;
+using CampusMarketplace.Domain.Entities;
+using CampusMarketplace.Domain.Exceptions;
+using CampusMarketplace.Domain.Services;
 
 namespace CampusMarketplace.Api.Services
 {
@@ -9,6 +10,7 @@ namespace CampusMarketplace.Api.Services
         IMediaRepository repository,
         IFileStorage fileStorage,
         IListingService listingService,
+        IUserService userService,
         IConfiguration configuration) : IMediaService
     {
         private static readonly Dictionary<string, string> Extensions = new(StringComparer.OrdinalIgnoreCase)
@@ -44,10 +46,10 @@ namespace CampusMarketplace.Api.Services
             return content is null ? null : new MediaContent { Asset = asset, Content = content };
         }
 
-        public async Task<MediaAsset> Upload(Guid listingId, Guid uploadedByUserId, IFormFile file)
+        public async Task<MediaAsset> Upload(Guid listingId, IFormFile file)
         {
             var contentType = file.ContentType?.Split(';')[0].Trim().ToLowerInvariant() ?? string.Empty;
-            Validate(uploadedByUserId, file, contentType);
+            Validate(file, contentType);
 
             await using (var header = file.OpenReadStream())
             {
@@ -59,10 +61,10 @@ namespace CampusMarketplace.Api.Services
                 }
             }
 
-            if (await listingService.GetById(listingId) is null)
-            {
-                throw new NotFoundException($"Listing {listingId} does not exist.");
-            }
+            var listing = await listingService.GetById(listingId)
+                ?? throw new NotFoundException($"Listing {listingId} does not exist.");
+            var uploader = await userService.RequireCurrent();
+            ListingRules.EnsureSeller(listing, uploader.Id);
 
             if (await repository.CountForListing(listingId) >= maxImagesPerListing)
             {
@@ -74,7 +76,7 @@ namespace CampusMarketplace.Api.Services
             {
                 Id = id,
                 ListingId = listingId,
-                UploadedByUserId = uploadedByUserId,
+                UploadedByUserId = uploader.Id,
                 OriginalFileName = OriginalName(file.FileName),
                 StoredFileName = $"{id}{Extensions[contentType]}",
                 ContentType = contentType,
@@ -103,6 +105,10 @@ namespace CampusMarketplace.Api.Services
 
         public async Task<List<MediaAsset>> Reorder(Guid listingId, ReorderRequest request)
         {
+            var listing = await listingService.GetById(listingId)
+                ?? throw new NotFoundException($"Listing {listingId} does not exist.");
+            ListingRules.EnsureSeller(listing, (await userService.RequireCurrent()).Id);
+
             var assets = await repository.GetByListing(listingId);
             var orderedIds = request.OrderedIds ?? [];
 
@@ -129,18 +135,30 @@ namespace CampusMarketplace.Api.Services
                 return false;
             }
 
+            await EnsureCanManage(asset);
+
             await repository.Delete(asset);
             await fileStorage.Delete(asset.ListingId, asset.StoredFileName);
             return true;
         }
 
-        private void Validate(Guid uploadedByUserId, IFormFile file, string contentType)
+        // Images of a soft-deleted listing can still be cleaned up by whoever uploaded them.
+        private async Task EnsureCanManage(MediaAsset asset)
         {
-            if (uploadedByUserId == Guid.Empty)
+            var actingUserId = (await userService.RequireCurrent()).Id;
+            var listing = await listingService.GetById(asset.ListingId);
+            if (listing is not null)
             {
-                throw new InvalidOperationException("uploadedByUserId is required.");
+                ListingRules.EnsureSeller(listing, actingUserId);
             }
+            else if (asset.UploadedByUserId != actingUserId)
+            {
+                throw new ForbiddenException("Only the seller can change this listing.");
+            }
+        }
 
+        private void Validate(IFormFile file, string contentType)
+        {
             if (file.Length == 0)
             {
                 throw new InvalidOperationException("The file is empty.");

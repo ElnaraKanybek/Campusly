@@ -1,6 +1,9 @@
-using CampusMarketplace.Api.DTOs;
-using CampusMarketplace.Api.Exceptions;
+using CampusMarketplace.Api.Authorization;
+using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Api.Services;
+using CampusMarketplace.Domain.Entities;
+using CampusMarketplace.Domain.Exceptions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CampusMarketplace.Api.Controllers
@@ -9,6 +12,7 @@ namespace CampusMarketplace.Api.Controllers
     [Route("api/[controller]")]
     public class ListingsController(IListingService service) : ControllerBase
     {
+        [AllowAnonymous]
         [HttpGet]
         public async Task<ActionResult<List<ListingItemDto>>> Get([FromQuery] Guid? sellerId, [FromQuery] int? categoryId, [FromQuery] string? campus)
         {
@@ -16,6 +20,7 @@ namespace CampusMarketplace.Api.Controllers
             return Ok(listings.Select(l => l.ToDto()).ToList());
         }
 
+        [AllowAnonymous]
         [HttpGet("{id:guid}")]
         public async Task<ActionResult<ListingItemDto>> Get(Guid id)
         {
@@ -28,6 +33,7 @@ namespace CampusMarketplace.Api.Controllers
             return Ok(listing.ToDto());
         }
 
+        [Authorize(Policy = Scopes.ListingsWrite)]
         [HttpPost]
         public async Task<ActionResult<ListingItemDto>> Post(CreateListingRequest request)
         {
@@ -40,8 +46,13 @@ namespace CampusMarketplace.Api.Controllers
             {
                 return BadRequest(new { error = exception.Message });
             }
+            catch (ForbiddenException exception)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+            }
         }
 
+        [Authorize(Policy = Scopes.ListingsWrite)]
         [HttpPut("{id:guid}")]
         [ProducesResponseType<ListingItemDto>(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -65,18 +76,30 @@ namespace CampusMarketplace.Api.Controllers
             {
                 return Conflict(new { error = exception.Message });
             }
+            catch (ForbiddenException exception)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+            }
         }
 
+        [Authorize(Policy = Scopes.ListingsWrite)]
         [HttpDelete("{id:guid}")]
         public async Task<IActionResult> Delete(Guid id)
         {
-            var deleted = await service.Delete(id);
-            if (!deleted)
+            try
             {
-                return NotFound();
-            }
+                var deleted = await service.Delete(id);
+                if (!deleted)
+                {
+                    return NotFound();
+                }
 
-            return NoContent();
+                return NoContent();
+            }
+            catch (ForbiddenException exception)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+            }
         }
     }
 }

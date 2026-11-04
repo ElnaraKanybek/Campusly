@@ -1,5 +1,5 @@
-using CampusMarketplace.Api.DTOs;
-using CampusMarketplace.Api.Models;
+using CampusMarketplace.Api.Contracts;
+using CampusMarketplace.Domain.Entities;
 
 namespace CampusMarketplace.Api.Controllers
 {
@@ -25,21 +25,6 @@ namespace CampusMarketplace.Api.Controllers
         public static UserSummaryDto ToSummaryDto(this UserProfile user)
         {
             return new UserSummaryDto(user.Id, user.FirstName, user.LastName, user.Campus);
-        }
-
-        public static RegisterResultDto ToDto(this UserCredential credential)
-        {
-            return new RegisterResultDto(credential.UserId, credential.Email);
-        }
-
-        public static TokenDto ToDto(this AuthTokens tokens)
-        {
-            return new TokenDto(tokens.AccessToken, tokens.AccessTokenExpiresAt, tokens.RefreshToken, tokens.RefreshTokenExpiresAt, tokens.UserId);
-        }
-
-        public static ValidateTokenResultDto ToDto(this TokenValidationResult result)
-        {
-            return new ValidateTokenResultDto(result.IsValid, result.UserId, result.Email, result.ExpiresAt);
         }
 
         public static ListingItemDto ToDto(this Listing listing)

@@ -1,8 +1,9 @@
+using CampusMarketplace.Api.Contracts;
+using CampusMarketplace.Data.Repositories;
+using CampusMarketplace.Domain.Entities;
+using CampusMarketplace.Domain.Exceptions;
+using CampusMarketplace.Domain.Services;
 using System.Text;
-using CampusMarketplace.Api.DTOs;
-using CampusMarketplace.Api.Exceptions;
-using CampusMarketplace.Api.Models;
-using CampusMarketplace.Api.Repositories;
 
 namespace CampusMarketplace.Api.Services
 {
@@ -20,10 +21,10 @@ namespace CampusMarketplace.Api.Services
 
         public async Task<Category> Create(CreateCategoryRequest request)
         {
-            Validate(request.Name, request.Description);
+            CategoryRules.Validate(request.Name, request.Description);
 
             var name = request.Name.Trim();
-            var slug = GenerateSlug(name);
+            var slug = CategoryRules.GenerateSlug(name);
 
             if (await repository.NameOrSlugExists(name, slug, null))
             {
@@ -44,7 +45,7 @@ namespace CampusMarketplace.Api.Services
 
         public async Task<Category?> Update(int id, UpdateCategoryRequest request)
         {
-            Validate(request.Name, request.Description);
+            CategoryRules.Validate(request.Name, request.Description);
 
             var category = await repository.GetById(id);
             if (category is null)
@@ -53,7 +54,7 @@ namespace CampusMarketplace.Api.Services
             }
 
             var name = request.Name.Trim();
-            var slug = GenerateSlug(name);
+            var slug = CategoryRules.GenerateSlug(name);
 
             if (await repository.NameOrSlugExists(name, slug, id))
             {
@@ -81,54 +82,6 @@ namespace CampusMarketplace.Api.Services
             category.IsActive = false;
             await repository.Update(category);
             return true;
-        }
-
-        private static void Validate(string name, string? description)
-        {
-            if (string.IsNullOrWhiteSpace(name))
-            {
-                throw new InvalidOperationException("Name is required.");
-            }
-
-            var trimmed = name.Trim();
-            if (trimmed.Length < 2 || trimmed.Length > 50)
-            {
-                throw new InvalidOperationException("Name must be between 2 and 50 characters.");
-            }
-
-            if (description is not null && description.Trim().Length > 250)
-            {
-                throw new InvalidOperationException("Description cannot exceed 250 characters.");
-            }
-
-            if (GenerateSlug(trimmed).Length == 0)
-            {
-                throw new InvalidOperationException("Name must contain at least one letter or digit.");
-            }
-        }
-
-        private static string GenerateSlug(string name)
-        {
-            var builder = new StringBuilder();
-            foreach (var character in name.Trim().ToLowerInvariant())
-            {
-                if (char.IsWhiteSpace(character) || character == '-')
-                {
-                    builder.Append('-');
-                }
-                else if (char.IsAsciiLetterOrDigit(character))
-                {
-                    builder.Append(character);
-                }
-            }
-
-            var slug = builder.ToString();
-            while (slug.Contains("--"))
-            {
-                slug = slug.Replace("--", "-");
-            }
-
-            return slug.Trim('-');
         }
     }
 }

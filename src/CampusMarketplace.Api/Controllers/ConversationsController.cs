@@ -1,6 +1,9 @@
-using CampusMarketplace.Api.DTOs;
-using CampusMarketplace.Api.Exceptions;
+using CampusMarketplace.Api.Authorization;
+using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Api.Services;
+using CampusMarketplace.Domain.Entities;
+using CampusMarketplace.Domain.Exceptions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CampusMarketplace.Api.Controllers
@@ -9,26 +12,32 @@ namespace CampusMarketplace.Api.Controllers
     [Route("api/[controller]")]
     public class ConversationsController(IConversationService service) : ControllerBase
     {
+        [Authorize(Policy = Scopes.MessagesRead)]
         [HttpGet]
-        public async Task<ActionResult<List<ConversationItemDto>>> Get([FromQuery] Guid? userId)
+        public async Task<ActionResult<List<ConversationItemDto>>> Get()
         {
             try
             {
-                var conversations = await service.GetForUser(userId);
+                var conversations = await service.GetForCurrentUser();
                 return Ok(conversations.Select(c => c.ToDto()).ToList());
             }
             catch (InvalidOperationException exception)
             {
                 return BadRequest(new { error = exception.Message });
             }
+            catch (ForbiddenException exception)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+            }
         }
 
+        [Authorize(Policy = Scopes.MessagesRead)]
         [HttpGet("{id:guid}")]
-        public async Task<ActionResult<ConversationItemDto>> Get(Guid id, [FromQuery] Guid? userId)
+        public async Task<ActionResult<ConversationItemDto>> Get(Guid id)
         {
             try
             {
-                var conversation = await service.GetById(id, userId);
+                var conversation = await service.GetById(id);
                 if (conversation is null)
                 {
                     return NotFound();
@@ -42,6 +51,7 @@ namespace CampusMarketplace.Api.Controllers
             }
         }
 
+        [Authorize(Policy = Scopes.MessagesWrite)]
         [HttpPost]
         public async Task<ActionResult<ConversationItemDto>> Post(StartConversationRequest request)
         {
@@ -67,14 +77,19 @@ namespace CampusMarketplace.Api.Controllers
             {
                 return Conflict(new { error = exception.Message });
             }
+            catch (ForbiddenException exception)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+            }
         }
 
+        [Authorize(Policy = Scopes.MessagesRead)]
         [HttpGet("{id:guid}/messages")]
-        public async Task<ActionResult<List<MessageItemDto>>> Messages(Guid id, [FromQuery] Guid? userId, [FromQuery] int page = 1, [FromQuery] int pageSize = 50)
+        public async Task<ActionResult<List<MessageItemDto>>> Messages(Guid id, [FromQuery] int page = 1, [FromQuery] int pageSize = 50)
         {
             try
             {
-                var messages = await service.Messages(id, userId, page, pageSize);
+                var messages = await service.Messages(id, page, pageSize);
                 if (messages is null)
                 {
                     return NotFound();
@@ -92,6 +107,7 @@ namespace CampusMarketplace.Api.Controllers
             }
         }
 
+        [Authorize(Policy = Scopes.MessagesWrite)]
         [HttpPost("{id:guid}/messages")]
         public async Task<ActionResult<MessageItemDto>> Send(Guid id, SendMessageRequest request)
         {
@@ -115,12 +131,13 @@ namespace CampusMarketplace.Api.Controllers
             }
         }
 
+        [Authorize(Policy = Scopes.MessagesWrite)]
         [HttpPost("{id:guid}/read")]
-        public async Task<IActionResult> MarkRead(Guid id, MarkReadRequest request)
+        public async Task<IActionResult> MarkRead(Guid id)
         {
             try
             {
-                var found = await service.MarkRead(id, request);
+                var found = await service.MarkRead(id);
                 if (!found)
                 {
                     return NotFound();
