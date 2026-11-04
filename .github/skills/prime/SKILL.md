@@ -15,26 +15,26 @@ Focus: $ARGUMENTS
 Run these in parallel:
 - `git status --short` and `git branch --show-current`
 - `git log --oneline -10`
-- List `.claude/plans/` (if it exists) to see plans that are in progress
+- List `.github/plans/` (if it exists) to see plans that are in progress
 
 ## 2. Core context
 
 - `CLAUDE.md` is already loaded, so don't re-read it.
-- Read `.claude/references/architecture.md` every time.
+- Read `.github/references/architecture.md` every time.
 - Then load only the references the focus needs:
 
 | Focus touches… | Also read |
 |---|---|
-| endpoints, DTOs, status codes | `.claude/references/api-contracts.md` |
-| a new area / entity / endpoint | `.claude/references/vertical-slice-walkthrough.md` |
-| models, DbContext, migrations, concurrency | `.claude/references/data-and-migrations.md` |
-| setup, running, config, errors on startup | `.claude/references/onboarding.md` |
+| endpoints, DTOs, status codes | `.github/references/api-contracts.md` |
+| a new area / entity / endpoint | `.github/references/vertical-slice-walkthrough.md` |
+| models, DbContext, migrations, concurrency | `.github/references/data-and-migrations.md` |
+| setup, running, config, errors on startup | `.github/references/onboarding.md` |
 
 If no focus was given, read only `architecture.md` and skip to step 4.
 
 ## 3. The area's code
 
-For each feature area in the focus, read its slice: controller, service interface + implementation, repositories, DTO file, models, and its `entity` block in `Data/CampusMarketplaceDbContext.cs`. Note every other service it injects, and every service that injects it (`grep -rn "I<Area>Service" src/`).
+For each feature area in the focus, read its slice: controller, service interface + implementation, repositories, DTO file, models, and its `Data/Configurations/<Entity>Configuration.cs`, and any `Domain/Services/<Area>Rules.cs`. Note every other service it injects, and every service that injects it (`grep -rn "I<Area>Service" src/`).
 
 ## 4. Report
 

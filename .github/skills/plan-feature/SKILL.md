@@ -1,6 +1,6 @@
 ---
 name: plan-feature
-description: Research the codebase and write a step-by-step implementation plan for a Campusly feature or change to .claude/plans/<slug>.md, without writing code. Use before any non-trivial change.
+description: Research the codebase and write a step-by-step implementation plan for a Campusly feature or change to .github/plans/<slug>.md, without writing code. Use before any non-trivial change.
 argument-hint: "<feature description>"
 ---
 
@@ -15,12 +15,12 @@ If the request is empty or ambiguous in a way that changes the design (which are
 ## 1. Research
 
 - If `/prime` hasn't run this session, do its steps 2–3 for the affected areas.
-- Read `.claude/references/vertical-slice-walkthrough.md` and `.claude/references/api-contracts.md`.
-- If the schema changes, also read `.claude/references/data-and-migrations.md`.
+- Read `.github/references/vertical-slice-walkthrough.md` and `.github/references/api-contracts.md`.
+- If the schema changes, also read `.github/references/data-and-migrations.md`.
 - Find the closest existing example of each piece you will build and cite it (e.g. "mirror `ListingService.Create`").
 - Decide **which area owns** the feature. Cross-area access goes through service interfaces only.
 
-## 2. Write `.claude/plans/<kebab-slug>.md`
+## 2. Write `.github/plans/<kebab-slug>.md`
 
 Use exactly this structure:
 
@@ -46,9 +46,9 @@ Created: <YYYY-MM-DD>
 
 ## Tasks
 Ordered; each task names exact files and the pattern to mirror.
-1. [ ] Model — `Models/X.cs` …
-2. [ ] DbContext + migration `AddX` …
-3. [ ] DTOs — `DTOs/XRequest.cs` …
+1. [ ] Entity — `Domain/Entities/X.cs` (+ rules in `Domain/Services/XRules.cs`) …
+2. [ ] `Data/Configurations/XConfiguration.cs` + DbSet + migration `AddX` …
+3. [ ] DTOs — `Api/Contracts/XRequest.cs` …
 4. [ ] Repository …
 5. [ ] Service — rules: … ; throws: …
 6. [ ] DtoMappings …
@@ -70,4 +70,4 @@ Drop the tasks that don't apply. Keep each task small enough to verify on its ow
 
 ## 3. Hand off
 
-Reply with the plan path, a summary of 3–5 bullets, and any open questions. Suggest `/execute .claude/plans/<slug>.md`.
+Reply with the plan path, a summary of 3–5 bullets, and any open questions. Suggest `/execute .github/plans/<slug>.md`.

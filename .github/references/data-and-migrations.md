@@ -1,6 +1,6 @@
 # Data & Migrations Reference
 
-Read this when touching `Models/`, `Data/`, `Migrations/`, or anything about persistence, concurrency, or seed data.
+Read this when touching `Domain/Entities/`, `Data/Context/`, `Data/Configurations/`, `Data/Migrations/`, or anything about persistence, concurrency, or seed data.
 
 ## Database
 
@@ -52,15 +52,15 @@ Seed rows need explicit, stable ids. Changing seed data means adding a migration
 
 ## Transactions
 
-`IUnitOfWork.InTransaction` (`Repositories/UnitOfWork.cs`): begin → work → commit. On failure it rolls back and runs `ChangeTracker.Clear()`, so failed entities can't leak into a later `SaveChanges` in the same request. Repositories still call `SaveChangesAsync` per method, and the outer transaction makes them atomic.
+`IUnitOfWork.InTransaction` (`CampusMarketplace.Data/Repositories/UnitOfWork.cs`): begin → work → commit. On failure it rolls back and runs `ChangeTracker.Clear()`, so failed entities can't leak into a later `SaveChanges` in the same request. Repositories still call `SaveChangesAsync` per method, and the outer transaction makes them atomic.
 
 ## Migration workflow
 
 ```powershell
 dotnet tool restore                                                       # first time
-dotnet ef migrations add <PascalCaseName> --project src/CampusMarketplace.Api
-dotnet ef migrations remove --project src/CampusMarketplace.Api           # undo last, only if NOT yet shared
-dotnet ef database update --project src/CampusMarketplace.Api             # optional; startup does this in Dev
+dotnet ef migrations add <PascalCaseName> --project src/CampusMarketplace.Data --startup-project src/CampusMarketplace.Api
+dotnet ef migrations remove --project src/CampusMarketplace.Data --startup-project src/CampusMarketplace.Api           # undo last, only if NOT yet shared
+dotnet ef database update --project src/CampusMarketplace.Data --startup-project src/CampusMarketplace.Api             # optional; startup does this in Dev
 ```
 
 Rules:

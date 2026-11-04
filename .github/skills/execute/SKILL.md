@@ -1,7 +1,7 @@
 ---
 name: execute
-description: Implement a plan from .claude/plans/ task by task following Campusly conventions, then validate with a build and manual API checks. Use after /plan-feature.
-argument-hint: "<path to plan, e.g. .claude/plans/listing-favourites.md>"
+description: Implement a plan from .github/plans/ task by task following Campusly conventions, then validate with a build and manual API checks. Use after /plan-feature.
+argument-hint: "<path to plan, e.g. .github/plans/listing-favourites.md>"
 ---
 
 # Execute
@@ -10,7 +10,7 @@ Implement the plan, then prove that it works.
 
 Plan: $ARGUMENTS
 
-If no path was given, use the newest file in `.claude/plans/` whose status isn't `done`. Confirm which one with the user if there are several.
+If no path was given, use the newest file in `.github/plans/` whose status isn't `done`. Confirm which one with the user if there are several.
 
 ## 1. Load
 
@@ -29,7 +29,7 @@ Work through the tasks **in order**. For each task:
    - `IUnitOfWork.InTransaction` for writes that span areas
 3. Tick the box in the plan (`[x]`).
 
-For schema tasks, run `dotnet ef migrations add <Name> --project src/CampusMarketplace.Api` and read the generated `Up`/`Down` before you continue.
+For schema tasks, run `dotnet ef migrations add <Name> --project src/CampusMarketplace.Data --startup-project src/CampusMarketplace.Api` and read the generated `Up`/`Down` before you continue.
 
 If the plan turns out to be wrong (a missing file, a rule that conflicts, a better existing pattern), **stop and tell the user** before you deviate. Record what you agreed under "Decisions" in the plan.
 
@@ -46,6 +46,6 @@ If LocalDB isn't available, say so plainly and list the checks that didn't run. 
 ## 4. Close out
 
 - Set `Status: done` in the plan, or `blocked` with the reason.
-- Update `.claude/references/*` if you added a cross-area dependency, an endpoint, or a convention.
+- Update `.github/references/*` if you added a cross-area dependency, an endpoint, or a convention.
 - Report: what changed (files), validation results (each check → pass/fail with the actual status), and anything left over.
 - Suggest `/commit`.

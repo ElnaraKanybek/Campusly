@@ -55,7 +55,9 @@ The ids at the top of the `.http` file are placeholders. Replace them, or chain 
 
 ```
 CampusMarketplace.sln
-src/CampusMarketplace.Api/        the only project
+src/CampusMarketplace.Domain/     domain entities and pure rules
+src/CampusMarketplace.Data/       EF Core context, configurations, migrations, repositories
+src/CampusMarketplace.Api/        controllers, contracts, application services
 docs/architecture-notes.md        design write-up (Milestone 1)
 docs/swagger.json                 exported OpenAPI contract
 scripts/reset-databases.ps1       drop DB + uploads

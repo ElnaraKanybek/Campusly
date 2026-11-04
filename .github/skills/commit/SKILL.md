@@ -35,7 +35,7 @@ Imperative subject, 72 characters or fewer, prefixed with the area when the chan
 <Area>: <what changed>
 
 <Why, and any notable decisions. Wrap at 72. Reference the plan if one exists:
-Plan: .claude/plans/<slug>.md>
+Plan: .github/plans/<slug>.md>
 ```
 
 Areas: `Listings`, `Inventory`, `Auth`, `Users`, `Categories`, `Filters`, `Search`, `Media`, `Messaging`, `Data`, `Docs`, `Tooling`.

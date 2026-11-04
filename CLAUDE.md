@@ -8,16 +8,16 @@ Students buy and sell used items on campus (textbooks, calculators, dorm furnitu
 - EF Core 10 + SQL Server LocalDB (`(localdb)\MSSQLLocalDB`, database `CampusMarketplace`)
 - `dotnet-ef` 10.0.12 as a local tool (`.config/dotnet-tools.json`)
 - Swashbuckle for Swagger (`/swagger`), JWT issued by the Auth area (not yet enforced on endpoints)
-- Single project: `src/CampusMarketplace.Api/`, solution `CampusMarketplace.sln`
+- Solution `CampusMarketplace.sln`, layered projects under `src/`: `CampusMarketplace.Domain` → `CampusMarketplace.Data` → `CampusMarketplace.Api` (see Architecture)
 
 ## Commands
 
 ```powershell
 dotnet tool restore                                   # once, for dotnet-ef
 dotnet build CampusMarketplace.sln
-dotnet test CampusMarketplace.sln                     # unit tests, no database needed
+dotnet test CampusMarketplace.sln                     # unit tests + integration tests (integration needs LocalDB)
 dotnet run --project src/CampusMarketplace.Api        # http://localhost:5000/swagger
-dotnet ef migrations add <Name> --project src/CampusMarketplace.Api
+dotnet ef migrations add <Name> --project src/CampusMarketplace.Data --startup-project src/CampusMarketplace.Api
 ./scripts/reset-databases.ps1                         # drop DB + uploads; recreated on next start
 ```
 
@@ -25,7 +25,13 @@ Migrations apply automatically on startup in Development. `Jwt:SigningKey` must 
 
 ## Architecture (one-paragraph version)
 
-Layered, organised by **feature area**: Controller → Service interface → Repository → `CampusMarketplaceDbContext`. Areas: Users, Auth, Categories, Listings, Inventory, Filters, Search, Media, Messaging (Conversations). Each area owns its controller, service, repositories, and tables. **Another area may only call it through its service interface — never its repository or DbSet.** The single sanctioned exception: `SearchRepository` reads `Listings` directly (read-only).
+Three projects, dependencies strictly one-way **Api → Data → Domain**:
+
+- `CampusMarketplace.Domain` — `Entities/`, `Enums/`, `Exceptions/`, `Services/` (pure static rule classes such as `ListingRules`, `AvailabilityRules`). **Zero package or project references**: no EF Core, no ASP.NET Core.
+- `CampusMarketplace.Data` — `Context/` (DbContext), `Configurations/` (`IEntityTypeConfiguration<T>` per entity), `Repositories/` (interfaces + EF implementations, `IUnitOfWork`, `IFileStorage`), `Migrations/`. References Domain only; never ASP.NET Core.
+- `CampusMarketplace.Api` — `Controllers/`, `Contracts/` (DTOs), `Services/` (application services), `Program.cs`, appsettings.
+
+Within that, code is organised by **feature area**: Controller → Service interface → Repository → `CampusMarketplaceDbContext`. Areas: Users, Auth, Categories, Listings, Inventory, Filters, Search, Media, Messaging (Conversations). Each area owns its controller, service, repositories, and tables. **Another area may only call it through its service interface — never its repository or DbSet.** The single sanctioned exception: `SearchRepository` reads `Listings` directly (read-only).
 
 ## Conventions — follow these exactly
 
@@ -37,19 +43,23 @@ Layered, organised by **feature area**: Controller → Service interface → Rep
 - Error body is always `new { error = exception.Message }`.
 - Create → `CreatedAtAction` (201); update → 200; delete → 204; service returning `null`/`false` → 404.
 
-**Services** (`Services/`)
+**Application services** (`Api/Services/`)
 - `public sealed class XService(...) : IXService`, primary constructors.
-- All validation and business rules live here. Throw `InvalidOperationException` with a user-facing message for rule violations.
+- Orchestrate: load via repositories, call Domain rules, persist, call other areas' service interfaces. Rule logic itself lives in Domain.
+
+**Domain rules** (`Domain/Services/<Area>Rules.cs`)
+- `public static` methods over primitives/entities; no I/O, no `DateTime.UtcNow` inside (take `DateTime now`).
+- Throw `InvalidOperationException` (or a Domain exception) with a user-facing message for rule violations.
 - Accept request DTOs, return **models** (never DTOs). Return `null` for "not found" on get/update, `bool` on delete.
 - Multi-area writes go through `IUnitOfWork.InTransaction(...)`.
 
-**Repositories** (`Repositories/`)
+**Repositories** (`Data/Repositories/`)
 - Data access only, no rules. Each method calls `SaveChangesAsync` itself. Use `AsNoTracking()` for list reads.
 - `IFileStorage` is the only place that touches the file system.
 
-**Models / DTOs**
-- Models in `Models/` with data annotations; Fluent config, indexes, and seed data in `Data/CampusMarketplaceDbContext.cs`.
-- DTOs in `DTOs/<Area>Request.cs` as `sealed record`s — both request and response records live in the same file.
+**Entities / DTOs**
+- Entities in `Domain/Entities/` with data annotations; Fluent config, indexes, and seed data in `Data/Configurations/<Entity>Configuration.cs`.
+- DTOs in `Api/Contracts/<Area>Request.cs` as `sealed record`s — both request and response records live in the same file.
 
 **General C#**
 - Block-scoped `namespace X { }` (not file-scoped), matching the existing code.
@@ -59,11 +69,12 @@ Layered, organised by **feature area**: Controller → Service interface → Rep
 
 ## Testing norms
 
-Unit tests live in `tests/CampusMarketplace.Api.Tests/` (xUnit + NSubstitute). They cover **services only**: substitute the repositories and other areas' service interfaces, one `<Name>ServiceTests.cs` per service under `Services/`, named `Method_Scenario_Outcome`. Controllers and repositories are not unit-tested; exercise them over HTTP.
+- `tests/CampusMarketplace.UnitTests/` (xUnit + NSubstitute): application services under `Services/` (substitute repositories and other areas' service interfaces, one `<Name>ServiceTests.cs` per service) and Domain rules under `Domain/` (`<Area>RulesTests.cs`). Named `Method_Scenario_Outcome`.
+- `tests/CampusMarketplace.IntegrationTests/`: `WebApplicationFactory` against a throwaway LocalDB database `CampusMarketplace_IntegrationTests` (dropped and recreated each run). Use for HTTP-level behaviour.
 
 Before calling work done:
 1. `dotnet build CampusMarketplace.sln` with zero new warnings.
-2. `dotnet test CampusMarketplace.sln` passes; add or update tests for any business rule you add or change in a service.
+2. `dotnet test CampusMarketplace.sln` passes; add or update tests for any business rule you add or change.
 3. Run the API and exercise the change via `src/CampusMarketplace.Api/CampusMarketplace.Api.http` or Swagger.
 4. Add/update requests in the `.http` file for any new endpoint.
 5. If the public API changed, regenerate `docs/swagger.json` from `/swagger/v1/swagger.json`.
@@ -80,13 +91,13 @@ Before calling work done:
 
 Read the matching file when a task touches its topic. They are plain paths on purpose: `@` imports would load them into every session.
 
-- `.claude/references/architecture.md` — feature areas, ownership, cross-area calls, transactions, known gaps
-- `.claude/references/api-contracts.md` — every endpoint, status codes, error shapes, JSON rules
-- `.claude/references/vertical-slice-walkthrough.md` — step-by-step: adding a feature end-to-end (uses Listings as the model)
-- `.claude/references/data-and-migrations.md` — EF Core config, seeding, soft delete, concurrency, migration workflow
-- `.claude/references/onboarding.md` — first-time setup, running, resetting, troubleshooting
+- `.github/references/architecture.md` — feature areas, ownership, cross-area calls, transactions, known gaps
+- `.github/references/api-contracts.md` — every endpoint, status codes, error shapes, JSON rules
+- `.github/references/vertical-slice-walkthrough.md` — step-by-step: adding a feature end-to-end (uses Listings as the model)
+- `.github/references/data-and-migrations.md` — EF Core config, seeding, soft delete, concurrency, migration workflow
+- `.github/references/onboarding.md` — first-time setup, running, resetting, troubleshooting
 - `docs/architecture-notes.md` — the authoritative Milestone 1 design write-up
 
 ## Workflow (PIV loop)
 
-`/prime [area]` → `/plan-feature <feature>` (writes `.claude/plans/<slug>.md`) → `/execute <plan>` (implement + validate) → `/commit`. Skills live in `.claude/skills/`.
+`/prime [area]` → `/plan-feature <feature>` (writes `.github/plans/<slug>.md`) → `/execute <plan>` (implement + validate) → `/commit`. Skills live in `.github/skills/`.
