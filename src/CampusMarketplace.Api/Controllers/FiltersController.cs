@@ -1,10 +1,13 @@
 using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CampusMarketplace.Api.Controllers
 {
+    // Browse filters are public: a missing or bad token must never block them.
     [ApiController]
+    [AllowAnonymous]
     [Route("api/[controller]")]
     public class FiltersController(IFilterService service) : ControllerBase
     {
