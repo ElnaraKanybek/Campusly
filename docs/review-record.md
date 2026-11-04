@@ -2,6 +2,23 @@
 
 Code Review agent findings per pull request (`.github/agents/reviewer.agent.md` → `.github/skills/validate/SKILL.md`). The review runs in a fresh, read-only agent session on the PR branch diff; fixes are applied afterwards by the author with the user's approval.
 
+## Branch `feature/milestone-3/45-search`: Search story (#45: #46, #47, #48, #49, #51)
+
+Reviewed 2026-11-04 on commit `af6bc40`, before the PR was opened.
+
+- **Build:** 0 warnings. **Tests:** 204 unit and 84 integration passed, none skipped. **Pending model changes:** none.
+- **Acceptance criteria:** all backend criteria for #45, #46, #47, #48, #49 and #51 met. The frontend criterion (#50) is waiting on the Client project (#69). One deviation, judged reasonable: "snippet truncated at 150 characters" is tested in `SearchRulesTests` and end to end, because the service returns models and the snippet is built in the DTO mapping.
+- **Verdict:** approve with fixes.
+
+| # | File | Issue | Severity | Status |
+|---|---|---|---|---|
+| 1 | `SearchRepository.cs`, `SearchRules.SplitTerms` | A search with about 600 keywords crashes the whole API process (stack overflow: each keyword adds a branch to the query and EF recurses over it), and the endpoint is anonymous. Reproduced: 100 and 300 keywords work, 600 aborts the test host. | high | Fixed: `SplitTerms` throws above `SearchRules.MaxTerms = 10`, so every caller is capped and the client gets 400. Unit tests (10 ok, 11 and 600 rejected, service rejects before querying) and an integration test (600 keywords → 400). |
+| 2 | `SearchRepository.cs` | `(page - 1) * pageSize` overflowed `int`: `page=2147483647` returned 500 (negative SQL `OFFSET`), and `page=99999999` quietly returned a wrapped slice. Reproduced. | medium | Fixed: `SearchRules.Offset` uses `long`; a page beyond the data returns an empty page with the real `totalCount`. Mutation-checked: the old arithmetic fails the `int.MaxValue` test. |
+| 3 | `SearchRepository.cs` | `ToLower()` on the columns stops SQL Server from using an index (its default collation is already case-insensitive) | low | Accepted: a performance note. #47 requires case-insensitive matching and the data set is small. Revisit with full-text search if search load grows. |
+| 4 | `SearchEndpointsTests.cs` | The "newest" sort test assumes three quick listings get increasing `CreatedAt` values | low | Accepted: `datetime2` has 100 ns precision and it wasn't flaky in any run |
+
+**After the fixes:** build 0 warnings, 212 unit tests and 89 integration tests passed, none skipped.
+
 ## Branch `fix/review-79-81`: fixes for the #79 and #81 findings
 
 Reviewed 2026-11-04 on commits `1717575` and `3212080`, before the PR was opened.

@@ -378,18 +378,34 @@ Content-Type: application/json
 ###
 
 ### ===== Search =====
+# Public: none of these send a token.
 
-GET {{CampusMarketplace.Api_HostAddress}}/api/search?q=calculus
+# Expect 200: every keyword must match the title or description
+GET {{CampusMarketplace.Api_HostAddress}}/api/search?q=calculus textbook
 Accept: application/json
 
 ###
 
+# Expect 200: keyword + filters (normalised: good -> Good, downtown -> Downtown), sorted and paged
 GET {{CampusMarketplace.Api_HostAddress}}/api/search?q=calculus&condition=good&campus=downtown&sort=price_asc&page=1&pageSize=10
 Accept: application/json
 
 ###
 
-GET {{CampusMarketplace.Api_HostAddress}}/api/search?minPrice=100&maxPrice=10
+# Expect 400 { "error": "Sort 'cheapest' is not valid. Allowed: newest, price_asc, price_desc." }
+GET {{CampusMarketplace.Api_HostAddress}}/api/search?q=calculus&sort=cheapest
+Accept: application/json
+
+###
+
+# Expect 400 { "error": "PageSize must be between 1 and 50." }
+GET {{CampusMarketplace.Api_HostAddress}}/api/search?pageSize=51
+Accept: application/json
+
+###
+
+# Expect 400 { "error": ..., "errors": [every filter problem at once] }
+GET {{CampusMarketplace.Api_HostAddress}}/api/search?minPrice=100&maxPrice=10&condition=mint&campus=moon
 Accept: application/json
 
 ###
