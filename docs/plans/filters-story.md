@@ -1,6 +1,6 @@
 # Filters: browse filter options and criteria validation
 
-Status: planned
+Status: implemented (except #43, waiting on #69)
 Created: 2026-11-04
 Issue: #38 (tasks #39, #40, #41, #42, #44; frontend #43 waits for the Client project #69)
 
