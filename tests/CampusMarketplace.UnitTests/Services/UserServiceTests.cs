@@ -177,5 +177,78 @@ namespace CampusMarketplace.UnitTests.Services
         {
             Assert.False(await service.Delete(callerId));
         }
+
+        [Theory]
+        [InlineData(50, true)]
+        [InlineData(51, false)]
+        public async Task Create_FirstNameLength_ValidOnlyUpTo50(int length, bool valid)
+        {
+            await AssertCreate(new CreateUserRequest(new string('a', length), "Park", "Downtown", null, null), valid);
+        }
+
+        [Theory]
+        [InlineData(50, true)]
+        [InlineData(51, false)]
+        public async Task Create_LastNameLength_ValidOnlyUpTo50(int length, bool valid)
+        {
+            await AssertCreate(new CreateUserRequest("Riley", new string('a', length), "Downtown", null, null), valid);
+        }
+
+        [Theory]
+        [InlineData(50, true)]
+        [InlineData(51, false)]
+        public async Task Create_CampusLength_ValidOnlyUpTo50(int length, bool valid)
+        {
+            await AssertCreate(new CreateUserRequest("Riley", "Park", new string('a', length), null, null), valid);
+        }
+
+        [Theory]
+        [InlineData(20, true)]
+        [InlineData(21, false)]
+        public async Task Create_PhoneLength_ValidOnlyUpTo20(int length, bool valid)
+        {
+            await AssertCreate(new CreateUserRequest("Riley", "Park", "Downtown", new string('1', length), null), valid);
+        }
+
+        [Theory]
+        [InlineData(500, true)]
+        [InlineData(501, false)]
+        public async Task Create_BioLength_ValidOnlyUpTo500(int length, bool valid)
+        {
+            await AssertCreate(new CreateUserRequest("Riley", "Park", "Downtown", null, new string('b', length)), valid);
+        }
+
+        [Theory]
+        [InlineData(50, true)]
+        [InlineData(51, false)]
+        public async Task Update_FirstNameLength_ValidOnlyUpTo50(int length, bool valid)
+        {
+            repository.GetById(callerId).Returns(new UserProfile { Id = callerId, IsActive = true });
+            var request = new UpdateUserRequest(new string('a', length), "Park", "Downtown", null, null);
+
+            if (valid)
+            {
+                Assert.NotNull(await service.Update(callerId, request));
+            }
+            else
+            {
+                await Assert.ThrowsAsync<InvalidOperationException>(() => service.Update(callerId, request));
+                await repository.DidNotReceive().Update(Arg.Any<UserProfile>());
+            }
+        }
+
+        private async Task AssertCreate(CreateUserRequest request, bool valid)
+        {
+            if (valid)
+            {
+                await service.Create(request);
+                await repository.Received(1).Add(Arg.Any<UserProfile>());
+            }
+            else
+            {
+                await Assert.ThrowsAsync<InvalidOperationException>(() => service.Create(request));
+                await repository.DidNotReceive().Add(Arg.Any<UserProfile>());
+            }
+        }
     }
 }

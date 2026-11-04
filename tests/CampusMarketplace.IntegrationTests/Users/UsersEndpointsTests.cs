@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using CampusMarketplace.IntegrationTests.Infrastructure;
 
-namespace CampusMarketplace.IntegrationTests
+namespace CampusMarketplace.IntegrationTests.Users
 {
     [Collection(ApiCollection.Name)]
     public sealed class UsersEndpointsTests(CampusApiFactory factory) : IAsyncLifetime
@@ -147,6 +147,56 @@ namespace CampusMarketplace.IntegrationTests
             var response = await client.PostAsJsonAsync("/api/users", Profile);
 
             Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task Create_WrongAudienceToken_Returns401()
+        {
+            var client = factory.CreateClient(TestTokenIssuer.WrongAudience(Guid.NewGuid(), "users.write"));
+
+            var response = await client.PostAsJsonAsync("/api/users", Profile);
+
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task Create_ThenMe_ReturnsTheSameProfile()
+        {
+            var id = Guid.NewGuid();
+            var created = await factory.CreateClient(TestTokenIssuer.Valid(id, "users.write")).PostAsJsonAsync("/api/users", Profile);
+
+            var me = await factory.CreateClient(TestTokenIssuer.Valid(id, "users.read")).GetFromJsonAsync<JsonElement>("/api/users/me");
+
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+            Assert.Equal(id.ToString(), me.GetProperty("id").GetString());
+            Assert.Equal("Park", me.GetProperty("lastName").GetString());
+        }
+
+        [Fact]
+        public async Task Create_BodyWithAnotherUsersEmail_StoresTokenEmail()
+        {
+            var id = Guid.NewGuid();
+            var client = factory.CreateClient(TestTokenIssuer.Valid(id, "users.write"));
+
+            var response = await client.PostAsJsonAsync("/api/users", new { firstName = "Riley", lastName = "Park", campus = "Downtown", email = "victim@example.edu" });
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            Assert.Equal($"{id:N}@example.edu", body.GetProperty("email").GetString());
+        }
+
+        [Fact]
+        public async Task Update_BodyWithAnotherUsersEmail_KeepsStoredEmail()
+        {
+            var id = Guid.NewGuid();
+            var writer = factory.CreateClient(TestTokenIssuer.Valid(id, "users.write"));
+            await writer.PostAsJsonAsync("/api/users", Profile);
+
+            var response = await writer.PutAsJsonAsync($"/api/users/{id}", new { firstName = "Riley", lastName = "Park", campus = "North", email = "victim@example.edu" });
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal($"{id:N}@example.edu", body.GetProperty("email").GetString());
         }
     }
 }
