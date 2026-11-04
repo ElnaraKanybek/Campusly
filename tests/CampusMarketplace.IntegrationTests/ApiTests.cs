@@ -1,12 +1,24 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using CampusMarketplace.IntegrationTests.Infrastructure;
 
 namespace CampusMarketplace.IntegrationTests
 {
-    public sealed class ApiTests(CampusMarketplaceApiFactory factory) : IClassFixture<CampusMarketplaceApiFactory>
+    [Collection(ApiCollection.Name)]
+    public sealed class ApiTests(CampusApiFactory factory) : IAsyncLifetime
     {
-        private readonly HttpClient client = factory.CreateClient();
+        private readonly HttpClient client = factory.CreateAnonymousClient();
+
+        public Task InitializeAsync()
+        {
+            return factory.ResetDatabaseAsync();
+        }
+
+        public Task DisposeAsync()
+        {
+            return Task.CompletedTask;
+        }
 
         [Fact]
         public async Task Health_DatabaseReachable_ReturnsHealthy()
