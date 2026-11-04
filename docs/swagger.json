@@ -107,8 +107,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'catalog.admin' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "catalog.admin"
+            ]
+          }
+        ]
       }
     },
     "/api/Categories/{id}": {
@@ -204,8 +217,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'catalog.admin' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "catalog.admin"
+            ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -225,8 +251,21 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'catalog.admin' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "catalog.admin"
+            ]
+          }
+        ]
       }
     },
     "/api/Conversations": {
@@ -263,8 +302,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'messages.read' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "messages.read"
+            ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -309,8 +361,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'messages.write' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "messages.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Conversations/{id}": {
@@ -349,8 +414,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'messages.read' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "messages.read"
+            ]
+          }
+        ]
       }
     },
     "/api/Conversations/{id}/messages": {
@@ -416,8 +494,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'messages.read' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "messages.read"
+            ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -473,8 +564,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'messages.write' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "messages.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Conversations/{id}/read": {
@@ -496,8 +600,21 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'messages.write' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "messages.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Filters/options": {
@@ -748,8 +865,21 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'catalog.admin' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "catalog.admin"
+            ]
+          }
+        ]
       }
     },
     "/api/Inventory": {
@@ -796,8 +926,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'inventory.write' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "inventory.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Inventory/batch": {
@@ -912,8 +1055,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'inventory.write' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "inventory.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Inventory/{listingId}/release": {
@@ -952,8 +1108,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'inventory.write' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "inventory.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Inventory/{listingId}/sell": {
@@ -992,8 +1161,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'inventory.write' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "inventory.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Inventory/{listingId}/history": {
@@ -1150,8 +1332,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'listings.write' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "listings.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Listings/{id}": {
@@ -1267,8 +1462,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'listings.write' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "listings.write"
+            ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -1288,8 +1496,21 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'listings.write' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "listings.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Media/listings/{listingId}": {
@@ -1395,8 +1616,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'listings.write' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "listings.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Media/{id}": {
@@ -1456,8 +1690,21 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'listings.write' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "listings.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Media/{id}/content": {
@@ -1547,8 +1794,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'listings.write' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "listings.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Search": {
@@ -1696,8 +1956,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'users.read' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "users.read"
+            ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -1742,8 +2015,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'users.write' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "users.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Users/{id}": {
@@ -1782,8 +2068,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'users.read' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "users.read"
+            ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -1839,8 +2138,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'users.write' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "users.write"
+            ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -1860,8 +2172,21 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Token lacks the 'users.write' scope."
           }
-        }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "users.write"
+            ]
+          }
+        ]
       }
     },
     "/api/Users/{id}/summary": {
@@ -2649,6 +2974,26 @@
           }
         },
         "additionalProperties": false
+      }
+    },
+    "securitySchemes": {
+      "oauth2": {
+        "type": "oauth2",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "http://localhost:8080/realms/campusly/protocol/openid-connect/auth",
+            "tokenUrl": "http://localhost:8080/realms/campusly/protocol/openid-connect/token",
+            "scopes": {
+              "users.read": "users.read",
+              "users.write": "users.write",
+              "listings.write": "listings.write",
+              "inventory.write": "inventory.write",
+              "messages.read": "messages.read",
+              "messages.write": "messages.write",
+              "catalog.admin": "catalog.admin"
+            }
+          }
+        }
       }
     }
   },

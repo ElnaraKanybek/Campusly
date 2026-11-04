@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using CampusMarketplace.Api.Authorization;
 using CampusMarketplace.IntegrationTests.Infrastructure;
 
 namespace CampusMarketplace.IntegrationTests
@@ -8,8 +9,8 @@ namespace CampusMarketplace.IntegrationTests
     [Collection(ApiCollection.Name)]
     public sealed class ApiTests(CampusApiFactory factory) : IAsyncLifetime
     {
-        private const string SellerScopes = "users.write listings.write inventory.write";
-        private const string BuyerScopes = "users.write inventory.write";
+        private static readonly string[] SellerScopes = [Scopes.UsersWrite, Scopes.ListingsWrite, Scopes.InventoryWrite];
+        private static readonly string[] BuyerScopes = [Scopes.UsersWrite, Scopes.InventoryWrite];
 
         private readonly HttpClient client = factory.CreateAnonymousClient();
 
@@ -36,8 +37,7 @@ namespace CampusMarketplace.IntegrationTests
         [Fact]
         public async Task GetCategories_FreshDatabase_ReturnsSeededCategories()
         {
-            // Category reads become [AllowAnonymous] in #7; until then the fallback policy needs a signed-in caller.
-            var categories = await As(Guid.NewGuid()).GetFromJsonAsync<JsonElement>("/api/categories");
+            var categories = await client.GetFromJsonAsync<JsonElement>("/api/categories");
 
             Assert.Equal(6, categories.GetArrayLength());
         }
@@ -66,9 +66,9 @@ namespace CampusMarketplace.IntegrationTests
             Assert.Equal("This listing has been sold and can no longer be edited.", error.GetProperty("error").GetString());
         }
 
-        private HttpClient As(Guid userId, string scopes = "")
+        private HttpClient As(Guid userId, params string[] scopes)
         {
-            return factory.CreateClient(TestTokenIssuer.Valid(userId, scopes.Split(' ', StringSplitOptions.RemoveEmptyEntries)));
+            return factory.CreateClient(TestTokenIssuer.Valid(userId, scopes));
         }
 
         private static async Task CreateProfile(HttpClient caller, string firstName)

@@ -1,3 +1,5 @@
+using CampusMarketplace.Api.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Api.Services;
 using CampusMarketplace.Domain.Entities;
@@ -10,6 +12,7 @@ namespace CampusMarketplace.Api.Controllers
     [Route("api/[controller]")]
     public class UsersController(IUserService service) : ControllerBase
     {
+        [Authorize(Policy = Scopes.UsersRead)]
         [HttpGet]
         public async Task<ActionResult<List<UserItemDto>>> Get([FromQuery] string? email)
         {
@@ -17,6 +20,7 @@ namespace CampusMarketplace.Api.Controllers
             return Ok(users.Select(u => u.ToDto()).ToList());
         }
 
+        [Authorize(Policy = Scopes.UsersRead)]
         [HttpGet("{id:guid}")]
         public async Task<ActionResult<UserItemDto>> Get(Guid id)
         {
@@ -29,6 +33,7 @@ namespace CampusMarketplace.Api.Controllers
             return Ok(user.ToDto());
         }
 
+        [AllowAnonymous]
         [HttpGet("{id:guid}/summary")]
         public async Task<ActionResult<UserSummaryDto>> Summary(Guid id)
         {
@@ -41,6 +46,7 @@ namespace CampusMarketplace.Api.Controllers
             return Ok(user.ToSummaryDto());
         }
 
+        [Authorize(Policy = Scopes.UsersWrite)]
         [HttpPost]
         public async Task<ActionResult<UserItemDto>> Post(CreateUserRequest request)
         {
@@ -63,6 +69,7 @@ namespace CampusMarketplace.Api.Controllers
             }
         }
 
+        [Authorize(Policy = Scopes.UsersWrite)]
         [HttpPut("{id:guid}")]
         public async Task<ActionResult<UserItemDto>> Update(Guid id, UpdateUserRequest request)
         {
@@ -82,6 +89,7 @@ namespace CampusMarketplace.Api.Controllers
             }
         }
 
+        [Authorize(Policy = Scopes.UsersWrite)]
         [HttpDelete("{id:guid}")]
         public async Task<IActionResult> Delete(Guid id)
         {

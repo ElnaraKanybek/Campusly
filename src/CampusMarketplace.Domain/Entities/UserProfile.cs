@@ -6,6 +6,9 @@ namespace CampusMarketplace.Domain.Entities
     {
         public Guid Id { get; set; }
 
+        [MaxLength(256)]
+        public string IdentitySubject { get; set; } = string.Empty;
+
         [Required]
         [MaxLength(256)]
         public string Email { get; set; } = string.Empty;
