@@ -1,6 +1,6 @@
 # Search: keyword search with filters, sorting and paging
 
-Status: planned
+Status: implemented (except #50, waiting on #69)
 Created: 2026-11-04
 Issue: #45 (tasks #46, #47, #48, #49, #51; frontend #50 waits for the Client project #69)
 
