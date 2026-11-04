@@ -12,11 +12,11 @@ namespace CampusMarketplace.Api.Services
         public async Task<PagedResult<Listing>> Search(SearchListingsRequest request)
         {
             var sort = SearchRules.NormalizeSort(request.Sort);
-            SearchRules.Validate(sort, request.Page, request.PageSize);
+            SearchRules.Validate(request.Page, request.PageSize);
 
             var query = new SearchQuery
             {
-                Terms = (request.Q ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).ToList(),
+                Terms = SearchRules.SplitTerms(request.Q),
                 Sort = sort,
                 Page = request.Page,
                 PageSize = request.PageSize
