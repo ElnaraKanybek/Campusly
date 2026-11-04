@@ -55,7 +55,7 @@ namespace CampusMarketplace.Api.Services
             return await unitOfWork.InTransaction(async () =>
             {
                 await repository.Add(listing);
-                await inventoryService.Create(new CreateAvailabilityRequest(listing.Id));
+                await inventoryService.CreateForListing(listing.Id, listing.SellerId);
                 return listing;
             });
         }

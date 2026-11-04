@@ -39,7 +39,7 @@ Agreed in #70. **Policy** is the scope the token must carry (enforced by #6/#7);
 | GET | `/api/users[?email]` | — | `users.read` | 200 `UserItemDto[]` | — |
 | GET | `/api/users/{id:guid}` | — | `users.read` | 200 `UserItemDto` | 404 |
 | GET | `/api/users/{id:guid}/summary` | — | public | 200 `UserSummaryDto` | 404 |
-| POST | `/api/users` | `CreateUserRequest` (profile for the caller: id = `sub`, email from token) | `users.write` | 201 `UserItemDto` | 400, 409 |
+| POST | `/api/users` | `CreateUserRequest` (profile for the caller: id = `sub`, email from token) | `users.write` | 201 `UserItemDto` | 400, 401 (token has no `email` claim), 409 (caller already has a profile, even a deleted one, or the email is taken) |
 | PUT | `/api/users/{id:guid}` | `UpdateUserRequest` | `users.write` | 200 `UserItemDto` | 400, 404 |
 | DELETE | `/api/users/{id:guid}` | — | `users.write` | 204 | 404 |
 | **Categories** | | | | | |

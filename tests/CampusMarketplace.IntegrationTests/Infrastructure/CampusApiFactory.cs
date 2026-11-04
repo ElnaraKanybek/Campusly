@@ -92,8 +92,6 @@ namespace CampusMarketplace.IntegrationTests.Infrastructure
 
             builder.ConfigureTestServices(services =>
             {
-                services.AddSingleton<IStartupFilter, TestCallerStartupFilter>();
-
                 // Takes effect once the API registers JWT bearer (#6). A static configuration manager stops
                 // the handler from fetching discovery metadata from the (unresolvable) test authority.
                 services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
@@ -158,7 +156,13 @@ namespace CampusMarketplace.IntegrationTests.Infrastructure
         {
             foreach (var entityType in SeededEntityTypes(context))
             {
-                var key = entityType.FindPrimaryKey()!.Properties.Single();
+                var keyProperties = entityType.FindPrimaryKey()!.Properties;
+                if (keyProperties.Count != 1)
+                {
+                    throw new NotSupportedException($"Seeded table {entityType.GetTableName()} has a composite key; extend DeleteNonSeedRows before seeding it.");
+                }
+
+                var key = keyProperties[0];
                 var seedKeys = entityType.GetSeedData().Select(row => row[key.Name]!).ToList();
                 var parameters = seedKeys.Select((value, index) => new SqlParameter($"@p{index}", value)).ToArray();
                 var table = $"[{entityType.GetSchema() ?? "dbo"}].[{entityType.GetTableName()}]";
