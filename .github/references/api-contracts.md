@@ -58,7 +58,7 @@ Agreed in #70. **Policy** is the scope the token must carry (enforced by #6/#7);
 | GET | `/api/inventory/{listingId:guid}` | — | public | 200 `AvailabilityItemDto` | 404 |
 | POST | `/api/inventory/batch` | `BatchAvailabilityRequest` (1 to 100 ids) | public | 200 `AvailabilityItemDto[]` | 400 |
 | GET | `/api/inventory/{listingId:guid}/history` | — | public | 200 `AvailabilityHistoryDto[]` | 404 |
-| POST | `/api/inventory` | `CreateAvailabilityRequest` (test hook; seller = caller) | `inventory.write` | 201 `AvailabilityItemDto` | 400, 409 |
+| POST | `/api/inventory` | `CreateAvailabilityRequest` (test hook; seller = caller) | `catalog.admin` | 201 `AvailabilityItemDto` | 400, 409 |
 | POST | `/api/inventory/{listingId:guid}/reserve` | `ReserveRequest` (buyer = caller) | `inventory.write` | 200 `AvailabilityItemDto` | 400, 404, 409 |
 | POST | `/api/inventory/{listingId:guid}/release` | — | `inventory.write` | 200 `AvailabilityItemDto` | 403, 404, 409 |
 | POST | `/api/inventory/{listingId:guid}/sell` | — | `inventory.write` | 200 `AvailabilityItemDto` | 403, 404, 409 |
