@@ -19,6 +19,15 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CampusMarketplace.Integrati
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ServiceName.Client", "ServiceName.Client\ServiceName.Client.csproj", "{5B786B5C-54FE-4D87-899D-D940E259C98C}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{CF226848-FC62-4162-A0D7-8D8289956B57}"
+	ProjectSection(SolutionItems) = preProject
+		CLAUDE.md = CLAUDE.md
+		README.md = README.md
+		.claude\skills\plan-feature\SKILL.md = .claude\skills\plan-feature\SKILL.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".github", ".github", "{6E53F0A1-6BBD-4EBF-B324-EE273E5B65AC}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -115,5 +124,8 @@ Global
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {4A0E4A3C-D9FB-4666-B9E2-467A0B030C62}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {5C3B3895-9A7D-48B6-B499-3DBA24D2F6C7}
 	EndGlobalSection
 EndGlobal
