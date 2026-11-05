@@ -1,14 +1,17 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using CampusMarketplace.Data.Context;
 using CampusMarketplace.IntegrationTests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusMarketplace.IntegrationTests.Listings
 {
     // The listing endpoints as a client sees them: public reads, listings.write for changes, and the status code
     // of every failure. Who may change which listing is covered separately in ListingOwnershipTests.
     [Collection(ApiCollection.Name)]
-    public sealed class ListingEndpointsTests(CampusApiFactory factory) : IAsyncLifetime
+    public sealed class ListingsEndpointsTests(CampusApiFactory factory) : IAsyncLifetime
     {
         private Guid seller;
 
@@ -236,6 +239,162 @@ namespace CampusMarketplace.IntegrationTests.Listings
 
             Assert.Equal(HttpStatusCode.NotFound, (await Anonymous().GetAsync($"/api/listings/{id}")).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await As(seller).PutAsJsonAsync($"/api/listings/{id}", Body("Back from the dead"))).StatusCode);
+        }
+
+        // ----- the sold lock, end to end -----
+
+        [Fact]
+        public async Task SoldLock_CreateReserveSellThenEdit_Returns409AndNothingChanges()
+        {
+            var buyer = await CreateProfile();
+            var id = await CreateListing(seller);
+            var before = await Anonymous().GetFromJsonAsync<JsonElement>($"/api/listings/{id}");
+            Assert.Equal(HttpStatusCode.OK, (await Reserve(id, buyer)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await Sell(id, seller)).StatusCode);
+
+            var response = await As(seller).PutAsJsonAsync($"/api/listings/{id}", Body("Edited after the sale", 1m));
+
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Equal("This listing has been sold and can no longer be edited.", (await Json(response)).GetProperty("error").GetString());
+            var after = await Anonymous().GetFromJsonAsync<JsonElement>($"/api/listings/{id}");
+            Assert.Equal(before.GetRawText(), after.GetRawText());
+        }
+
+        [Fact]
+        public async Task SoldLock_SoldStraightFromAvailable_StillLocks()
+        {
+            var id = await CreateListing(seller);
+            Assert.Equal(HttpStatusCode.OK, (await Sell(id, seller)).StatusCode);
+
+            Assert.Equal(HttpStatusCode.Conflict, (await As(seller).PutAsJsonAsync($"/api/listings/{id}", Body("Edited after the sale", 60m))).StatusCode);
+        }
+
+        [Fact]
+        public async Task SoldLock_EveryKindOfEdit_IsRefused()
+        {
+            var id = await CreateListing(seller);
+            Assert.Equal(HttpStatusCode.OK, (await Sell(id, seller)).StatusCode);
+
+            var priceOnly = await As(seller).PutAsJsonAsync($"/api/listings/{id}", Body("TI-84 Plus calculator", 1m));
+            var categoryOnly = await As(seller).PutAsJsonAsync($"/api/listings/{id}", Body("TI-84 Plus calculator") with { CategoryId = 2 });
+            var campusOnly = await As(seller).PutAsJsonAsync($"/api/listings/{id}", Body("TI-84 Plus calculator") with { Campus = "North" });
+
+            Assert.Equal(HttpStatusCode.Conflict, priceOnly.StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict, categoryOnly.StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict, campusOnly.StatusCode);
+        }
+
+        [Fact]
+        public async Task SoldLock_InvalidBodyOnASoldListing_IsReportedAs400BeforeTheLock()
+        {
+            var id = await CreateListing(seller);
+            Assert.Equal(HttpStatusCode.OK, (await Sell(id, seller)).StatusCode);
+
+            var response = await As(seller).PutAsJsonAsync($"/api/listings/{id}", Body("ab"));
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task SoldLock_ReserveThenReleaseThenEdit_IsAllowed()
+        {
+            var buyer = await CreateProfile();
+            var id = await CreateListing(seller);
+            Assert.Equal(HttpStatusCode.OK, (await Reserve(id, buyer)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await Release(id, buyer)).StatusCode);
+
+            var response = await As(seller).PutAsJsonAsync($"/api/listings/{id}", Body("Edited after a release", 40m));
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task SoldLock_HoldThatExpiredBeforeAnySale_StaysEditable()
+        {
+            var buyer = await CreateProfile();
+            var id = await CreateListing(seller);
+            Assert.Equal(HttpStatusCode.OK, (await Reserve(id, buyer)).StatusCode);
+            await ExpireHold(id);
+
+            var response = await As(seller).PutAsJsonAsync($"/api/listings/{id}", Body("Edited after the hold lapsed", 40m));
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task SoldLock_OnlyLocksTheSoldListing_TheSellersOtherListingsStayEditable()
+        {
+            var sold = await CreateListing(seller);
+            var other = await CreateListing(seller);
+            Assert.Equal(HttpStatusCode.OK, (await Sell(sold, seller)).StatusCode);
+
+            Assert.Equal(HttpStatusCode.Conflict, (await As(seller).PutAsJsonAsync($"/api/listings/{sold}", Body("Sold one", 1m))).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await As(seller).PutAsJsonAsync($"/api/listings/{other}", Body("Unsold one", 1m))).StatusCode);
+        }
+
+        [Fact]
+        public async Task SoldLock_SoldListing_StaysPubliclyReadableAndListed()
+        {
+            var id = await CreateListing(seller);
+            Assert.Equal(HttpStatusCode.OK, (await Sell(id, seller)).StatusCode);
+
+            Assert.Equal(HttpStatusCode.OK, (await Anonymous().GetAsync($"/api/listings/{id}")).StatusCode);
+            var list = await Anonymous().GetFromJsonAsync<JsonElement>("/api/listings");
+            Assert.Contains(list.EnumerateArray(), item => item.GetProperty("id").GetGuid() == id);
+        }
+
+        [Fact]
+        public async Task SoldLock_SellerCanStillDeleteASoldListing_AndItsAvailabilityGoesWithIt()
+        {
+            var id = await CreateListing(seller);
+            Assert.Equal(HttpStatusCode.OK, (await Sell(id, seller)).StatusCode);
+
+            var response = await As(seller).DeleteAsync($"/api/listings/{id}");
+
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await Anonymous().GetAsync($"/api/listings/{id}")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await Anonymous().GetAsync($"/api/inventory/{id}")).StatusCode);
+        }
+
+        [Fact]
+        public async Task SoldLock_DoesNotChangeWhoMayEdit_AStrangerStillGets403NotConflict()
+        {
+            var stranger = await CreateProfile();
+            var id = await CreateListing(seller);
+            Assert.Equal(HttpStatusCode.OK, (await Sell(id, seller)).StatusCode);
+
+            var response = await As(stranger).PutAsJsonAsync($"/api/listings/{id}", Body("Not mine", 1m));
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+
+        private Task<HttpResponseMessage> Reserve(Guid listingId, Guid buyer)
+        {
+            return Inventory(buyer).PostAsJsonAsync($"/api/inventory/{listingId}/reserve", new { holdHours = 24 });
+        }
+
+        private Task<HttpResponseMessage> Release(Guid listingId, Guid user)
+        {
+            return Inventory(user).PostAsync($"/api/inventory/{listingId}/release", null);
+        }
+
+        private Task<HttpResponseMessage> Sell(Guid listingId, Guid user)
+        {
+            return Inventory(user).PostAsync($"/api/inventory/{listingId}/sell", null);
+        }
+
+        private HttpClient Inventory(Guid user)
+        {
+            return factory.CreateClient(TestTokenIssuer.Valid(user, "inventory.write"));
+        }
+
+        private async Task ExpireHold(Guid listingId)
+        {
+            using var scope = factory.Services.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<CampusMarketplaceDbContext>();
+            var item = await context.Availabilities.SingleAsync(a => a.ListingId == listingId);
+            item.ReservedUntil = DateTime.UtcNow.AddMinutes(-5);
+            await context.SaveChangesAsync();
         }
 
         private sealed record ListingBody(string Title, string Description, decimal Price, string Condition, int CategoryId, string Campus);
