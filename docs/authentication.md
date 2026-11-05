@@ -72,7 +72,7 @@ A rejected token gets `401` with `WWW-Authenticate: Bearer error="invalid_token"
 
 Every authenticated endpoint uses a named policy whose name is the scope string (`[Authorize(Policy = Scopes.X)]`): the caller must be authenticated and the space-separated `scope` claim must contain the scope exactly (case-sensitive, whole word). A fallback policy requires an authenticated user for anything not explicitly marked `[AllowAnonymous]`, and a reflection test fails the test run if an action carries neither attribute.
 
-43 operations, 25 protected, 18 public. Generated from `docs/swagger.json`, which is generated from the running API:
+44 operations, 26 protected, 18 public. Generated from `docs/swagger.json`, which is generated from the running API:
 
 | Method | Path | Access |
 |---|---|---|
@@ -92,7 +92,7 @@ Every authenticated endpoint uses a named policy whose name is the scope string 
 | `GET` | `/api/Filters/options` | Public |
 | `GET` | `/api/Filters/price-ranges` | Public |
 | `POST` | `/api/Filters/validate` | Public |
-| `POST` | `/api/Inventory` | `inventory.write` |
+| `POST` | `/api/Inventory` | `catalog.admin` |
 | `POST` | `/api/Inventory/batch` | Public |
 | `GET` | `/api/Inventory/{listingId}` | Public |
 | `DELETE` | `/api/Inventory/{listingId}` | `catalog.admin` |
@@ -114,6 +114,7 @@ Every authenticated endpoint uses a named policy whose name is the scope string 
 | `GET` | `/api/Search` | Public |
 | `GET` | `/api/Users` | `users.read` |
 | `POST` | `/api/Users` | `users.write` |
+| `GET` | `/api/Users/me` | `users.read` |
 | `GET` | `/api/Users/{id}` | `users.read` |
 | `PUT` | `/api/Users/{id}` | `users.write` |
 | `DELETE` | `/api/Users/{id}` | `users.write` |
