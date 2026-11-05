@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace CampusMarketplace.Client.Services
 {
@@ -69,8 +70,14 @@ namespace CampusMarketplace.Client.Services
                     return ApiResult<T>.Rejected(status, ApiErrorBody.Messages(await response.Content.ReadAsStringAsync(cancellationToken)));
                 }
 
-                var value = await response.Content.ReadFromJsonAsync<T>(cancellationToken);
-                return value is null ? ApiResult<T>.Unreachable() : ApiResult<T>.Success(value, status);
+                var body = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+                if (body.Length == 0)
+                {
+                    return ApiResult<T>.Success(default, status);
+                }
+
+                var value = JsonSerializer.Deserialize<T>(body, JsonSerializerOptions.Web);
+                return ApiResult<T>.Success(value, status);
             }
             catch (HttpRequestException)
             {

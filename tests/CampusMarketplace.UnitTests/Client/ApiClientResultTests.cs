@@ -36,6 +36,35 @@ namespace CampusMarketplace.UnitTests.Client
         }
 
         [Fact]
+        public async Task DeleteResult_NoContent_IsSuccessfulWithoutAValue()
+        {
+            var api = Client(_ => new HttpResponseMessage(HttpStatusCode.NoContent));
+
+            var result = await api.DeleteResult("api/categories/1");
+
+            Assert.True(result.IsSuccess);
+            Assert.False(result.NetworkFailure);
+            Assert.Equal((int)HttpStatusCode.NoContent, result.Status);
+            Assert.Null(result.Value);
+        }
+
+        [Fact]
+        public async Task GetResult_EmptySuccessBody_IsSuccessfulWithoutAValue()
+        {
+            var api = Client(_ => new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(string.Empty)
+            });
+
+            var result = await api.GetResult<FilterOptions>("api/filters/options");
+
+            Assert.True(result.IsSuccess);
+            Assert.False(result.NetworkFailure);
+            Assert.Equal((int)HttpStatusCode.OK, result.Status);
+            Assert.Null(result.Value);
+        }
+
+        [Fact]
         public async Task GetResult_ServerError_IsNotSuccessAndNotANetworkFailure()
         {
             var result = await new FiltersApi(Client(_ => Json(HttpStatusCode.InternalServerError, "{}"))).Options();

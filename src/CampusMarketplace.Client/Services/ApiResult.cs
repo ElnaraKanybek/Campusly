@@ -11,7 +11,7 @@ namespace CampusMarketplace.Client.Services
         {
         }
 
-        public bool IsSuccess => Value is not null && Status is >= 200 and < 300;
+        public bool IsSuccess => Status is >= 200 and < 300;
 
         public bool IsForbidden => Status == 403;
 
@@ -27,7 +27,7 @@ namespace CampusMarketplace.Client.Services
 
         public string? Error => Messages.FirstOrDefault();
 
-        public static ApiResult<T> Success(T value, int status) => new(value, status, [], false);
+        public static ApiResult<T> Success(T? value, int status) => new(value, status, [], false);
 
         public static ApiResult<T> Rejected(int status, IReadOnlyList<string> messages) => new(default, status, messages, false);
 
