@@ -51,9 +51,9 @@ Agreed in #70. **Policy** is the scope the token must carry (enforced by #6/#7);
 | **Listings** | | | | | |
 | GET | `/api/listings[?sellerId&categoryId&campus]` | — | public | 200 `ListingItemDto[]` | — |
 | GET | `/api/listings/{id:guid}` | — | public | 200 `ListingItemDto` | 404 |
-| POST | `/api/listings` | `CreateListingRequest` (seller = caller) | `listings.write` | 201 `ListingItemDto` | 400 |
-| PUT | `/api/listings/{id:guid}` | `UpdateListingRequest` | `listings.write` | 200 `ListingItemDto` | 400, 404, 409 (sold) |
-| DELETE | `/api/listings/{id:guid}` | — (soft delete + drops availability) | `listings.write` | 204 | 404 |
+| POST | `/api/listings` | `CreateListingRequest` (seller = caller) | `listings.write` | 201 `ListingItemDto` | 400, 404 (caller has no profile) |
+| PUT | `/api/listings/{id:guid}` | `UpdateListingRequest` (seller only) | `listings.write` | 200 `ListingItemDto` | 400, 403 (not the seller), 404, 409 (sold) |
+| DELETE | `/api/listings/{id:guid}` | — (seller only; soft delete + drops availability) | `listings.write` | 204 | 403 (not the seller), 404 |
 | **Inventory** | | | | | |
 | GET | `/api/inventory/{listingId:guid}` | — | public | 200 `AvailabilityItemDto` | 404 |
 | POST | `/api/inventory/batch` | `BatchAvailabilityRequest` (1 to 100 ids) | public | 200 `AvailabilityItemDto[]` | 400 |
