@@ -166,6 +166,13 @@ namespace CampusMarketplace.UnitTests.Client
             return JsonSerializer.Serialize(new { listingId = ListingId, status, sellerId = Seller, reservedByUserId = holder, reservedUntil = until, updatedAt = DateTime.UtcNow });
         }
 
+        private static IMediaApi NoPhotos()
+        {
+            var media = Substitute.For<IMediaApi>();
+            media.GetByListing(Arg.Any<Guid>()).Returns(new ApiResult<List<MediaItem>>(HttpStatusCode.OK, [], null));
+            return media;
+        }
+
         private static (DetailModel Model, Stub Stub) Build(Func<HttpRequestMessage, HttpResponseMessage> respond, bool signedIn, Action<IListingsApi>? configureListings = null)
         {
             var tokens = Substitute.For<IAccessTokenProvider>();
@@ -178,7 +185,7 @@ namespace CampusMarketplace.UnitTests.Client
             configureListings?.Invoke(listings);
             var users = Substitute.For<IUsersApi>();
             users.GetSummary(Seller).Returns(new ApiResult<UserSummary>(HttpStatusCode.OK, new UserSummary(Seller, "Seller", "Name", "Campus"), null));
-            var model = new DetailModel(listings, users, new InventoryClient(api), api, new FixedClock()) { Id = ListingId };
+            var model = new DetailModel(listings, users, NoPhotos(), new ApiLocation("http://api.test"), new InventoryClient(api), api, new FixedClock()) { Id = ListingId };
             var http = new DefaultHttpContext();
             if (signedIn)
             {

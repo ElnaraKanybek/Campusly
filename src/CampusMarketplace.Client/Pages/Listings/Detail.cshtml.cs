@@ -10,6 +10,8 @@ namespace CampusMarketplace.Client.Pages.Listings
     public class DetailModel(
         IListingsApi listings,
         IUsersApi users,
+        IMediaApi media,
+        ApiLocation location,
         InventoryClient inventory,
         ApiClient api,
         TimeProvider clock) : PageModel
@@ -20,6 +22,8 @@ namespace CampusMarketplace.Client.Pages.Listings
         public ListingItem? Listing { get; private set; }
 
         public UserSummary? Seller { get; private set; }
+
+        public IReadOnlyList<Photo> Photos { get; private set; } = [];
 
         [BindProperty]
         public int HoldHours { get; set; } = 24;
@@ -64,6 +68,12 @@ namespace CampusMarketplace.Client.Pages.Listings
             // A missing public seller summary should not hide the listing itself.
             var seller = await users.GetSummary(Listing.SellerId);
             Seller = seller.IsSuccess ? seller.Value : null;
+
+            // Photos are public too; if they cannot be loaded the listing still shows without them.
+            var photos = await media.GetByListing(Id);
+            Photos = photos.IsSuccess && photos.Value is { } items
+                ? items.OrderBy(p => p.DisplayOrder).Select(p => new Photo(location.Resolve(p.ContentUrl), p.OriginalFileName)).ToList()
+                : [];
 
             try
             {
@@ -156,5 +166,20 @@ namespace CampusMarketplace.Client.Pages.Listings
 
             Actions = AvailabilityActions.For(Availability, CurrentUserId, Now);
         }
+
+        public static string ConditionLabel(string condition)
+        {
+            foreach (var (value, label) in ListingForm.Conditions)
+            {
+                if (value == condition)
+                {
+                    return label;
+                }
+            }
+
+            return condition;
+        }
     }
+
+    public sealed record Photo(string Url, string Name);
 }

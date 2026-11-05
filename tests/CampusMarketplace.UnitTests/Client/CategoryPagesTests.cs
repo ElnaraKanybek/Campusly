@@ -21,6 +21,13 @@ namespace CampusMarketplace.UnitTests.Client
         private readonly ICategoriesApi categories = Substitute.For<ICategoriesApi>();
         private readonly IAccessTokenScopes scopes = Substitute.For<IAccessTokenScopes>();
 
+        private static IMediaApi NoPhotos()
+        {
+            var media = Substitute.For<IMediaApi>();
+            media.GetByListing(Arg.Any<Guid>()).Returns(new ApiResult<List<MediaItem>>(HttpStatusCode.OK, [], null));
+            return media;
+        }
+
         private sealed class MissingAvailabilityHandler : HttpMessageHandler
         {
             protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -40,7 +47,7 @@ namespace CampusMarketplace.UnitTests.Client
             {
                 BaseAddress = new Uri("http://api.test/")
             });
-            return new DetailModel(listings, users, new InventoryClient(api), api, TimeProvider.System);
+            return new DetailModel(listings, users, NoPhotos(), new ApiLocation("http://api.test"), new InventoryClient(api), api, TimeProvider.System);
         }
 
         private CategoriesModel Admin(bool isAdmin = true)
