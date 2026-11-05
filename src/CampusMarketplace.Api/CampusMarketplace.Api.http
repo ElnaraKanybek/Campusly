@@ -692,6 +692,76 @@ Authorization: Bearer {{buyerToken}}
 
 ###
 
+# The seller sees the same conversation in their inbox, with an unread count for the buyer's messages.
+GET {{CampusMarketplace.Api_HostAddress}}/api/conversations
+Authorization: Bearer {{sellerToken}}
+Accept: application/json
+
+###
+
+# 200 (not 201): the buyer already has a conversation about this listing, so it is reused.
+POST {{CampusMarketplace.Api_HostAddress}}/api/conversations
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{ "listingId": "{{demoListing.response.body.$.id}}", "initialMessage": "Following up." }
+
+###
+
+# 400: the seller cannot start a conversation about their own listing.
+POST {{CampusMarketplace.Api_HostAddress}}/api/conversations
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{ "listingId": "{{demoListing.response.body.$.id}}" }
+
+###
+
+# 403: an outsider (neither buyer nor seller) cannot read the conversation.
+GET {{CampusMarketplace.Api_HostAddress}}/api/conversations/{{start.response.body.$.id}}
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+###
+
+# 403: ...or send into it.
+POST {{CampusMarketplace.Api_HostAddress}}/api/conversations/{{start.response.body.$.id}}/messages
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "body": "Let me in." }
+
+###
+
+# 403: a token with only messages.read cannot write (use a token without messages.write).
+POST {{CampusMarketplace.Api_HostAddress}}/api/conversations/{{start.response.body.$.id}}/messages
+Authorization: Bearer {{readOnlyToken}}
+Content-Type: application/json
+
+{ "body": "Read-only token." }
+
+###
+
+# 401: no token.
+GET {{CampusMarketplace.Api_HostAddress}}/api/conversations
+Accept: application/json
+
+###
+
+# 400: page size must be 1-100.
+GET {{CampusMarketplace.Api_HostAddress}}/api/conversations/{{start.response.body.$.id}}/messages?page=1&pageSize=101
+Authorization: Bearer {{buyerToken}}
+Accept: application/json
+
+###
+
+# 404: unknown conversation.
+GET {{CampusMarketplace.Api_HostAddress}}/api/conversations/00000000-0000-0000-0000-000000000001
+Authorization: Bearer {{buyerToken}}
+Accept: application/json
+
+###
+
 # Run last. Soft-deletes the seller's profile; the same token cannot create a new one (409).
 DELETE {{CampusMarketplace.Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
 Authorization: Bearer {{sellerToken}}
