@@ -1,9 +1,13 @@
 @page "/listings/{id:guid}"
 @model CampusMarketplace.Client.Pages.Listings.DetailModel
+@using CampusMarketplace.Client.Services
 @{
-    ViewData["Title"] = Model.Listing?.Title ?? "Listing";
+    var listing = Model.Listing;
+    var item = Model.Availability;
+    var status = item is null ? AvailabilityStatus.Available : AvailabilityActions.EffectiveStatus(item, Model.Now);
+    ViewData["Title"] = listing?.Title ?? "Listing";
 }
-@if (Model.Listing is { } listing)
+@if (listing is not null)
 {
     <h1>@listing.Title</h1>
     <p class="price">@listing.Price.ToString("C")</p>
@@ -17,4 +21,77 @@
             <p><strong>@seller.FirstName @seller.LastName</strong> &middot; @seller.Campus</p>
         </section>
     }
+
+    @if (!string.IsNullOrEmpty(Model.Notice))
+    {
+        <p class="notice @Model.NoticeKind" role="status">@Model.Notice</p>
+    }
+
+    <section class="availability" aria-labelledby="availability-heading">
+        <h2 id="availability-heading">Availability</h2>
+        @if (item is null)
+        {
+            <p>No availability information for this listing.</p>
+        }
+        else
+        {
+            <p>
+                <span class="badge @status.ToString().ToLowerInvariant()">@status</span>
+                @if (status == AvailabilityStatus.Reserved && item.ReservedUntil is { } until)
+                {
+                    <time class="countdown" datetime="@until.ToString("o")" data-until="@until.ToString("o")">@HoldCountdown.Format(until, Model.Now)</time>
+                }
+            </p>
+
+            @if (Model.Actions.SignInToReserve)
+            {
+                <p><a href="/signin?returnUrl=@Uri.EscapeDataString(Request.Path)">Sign in</a> to reserve this item.</p>
+            }
+
+            <div class="actions">
+                @if (Model.Actions.CanReserve)
+                {
+                    <form method="post" asp-page-handler="Reserve" asp-route-id="@Model.Id">
+                        <label>
+                            Hold for
+                            <input type="number" name="HoldHours" value="24" min="@AvailabilityActions.MinHoldHours" max="@AvailabilityActions.MaxHoldHours" required /> hours
+                        </label>
+                        <button type="submit">Reserve</button>
+                    </form>
+                }
+                @if (Model.Actions.CanCancelHold)
+                {
+                    <form method="post" asp-page-handler="Release" asp-route-id="@Model.Id"><button type="submit">Cancel my hold</button></form>
+                }
+                @if (Model.Actions.CanRelease)
+                {
+                    <form method="post" asp-page-handler="Release" asp-route-id="@Model.Id"><button type="submit">Release</button></form>
+                }
+                @if (Model.Actions.CanSell)
+                {
+                    <form method="post" asp-page-handler="Sell" asp-route-id="@Model.Id"><button type="submit">Mark sold</button></form>
+                }
+            </div>
+
+            <h3>History</h3>
+            @if (Model.History.Count == 0)
+            {
+                <p>No changes yet.</p>
+            }
+            else
+            {
+                <ol class="timeline">
+                    @foreach (var entry in Model.History)
+                    {
+                        <li>
+                            <time datetime="@entry.ChangedAt.ToString("o")">@entry.ChangedAt.ToString("yyyy-MM-dd HH:mm") UTC</time>
+                            @entry.FromStatus &rarr; @entry.ToStatus
+                        </li>
+                    }
+                </ol>
+            }
+        }
+    </section>
 }
+
+<script src="~/countdown.js"></script>
