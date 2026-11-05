@@ -1,9 +1,9 @@
 using CampusMarketplace.Api.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Api.Services;
 using CampusMarketplace.Domain.Entities;
 using CampusMarketplace.Domain.Exceptions;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CampusMarketplace.Api.Controllers
@@ -21,6 +21,21 @@ namespace CampusMarketplace.Api.Controllers
         }
 
         [Authorize(Policy = Scopes.UsersRead)]
+        [HttpGet("me")]
+        public async Task<ActionResult<UserItemDto>> Me()
+        {
+            try
+            {
+                var user = await service.RequireCurrent();
+                return Ok(user.ToDto());
+            }
+            catch (NotFoundException exception)
+            {
+                return NotFound(new { error = exception.Message });
+            }
+        }
+
+        [Authorize(Policy = Scopes.UsersRead)]
         [HttpGet("{id:guid}")]
         public async Task<ActionResult<UserItemDto>> Get(Guid id)
         {
@@ -28,19 +43,6 @@ namespace CampusMarketplace.Api.Controllers
             if (user is null)
             {
                 return NotFound();
-            }
-
-            return Ok(user.ToDto());
-        }
-
-        [Authorize(Policy = Scopes.UsersRead)]
-        [HttpGet("me")]
-        public async Task<ActionResult<UserItemDto>> Me()
-        {
-            var user = await service.GetCurrent();
-            if (user is null)
-            {
-                return NotFound(new { error = "No marketplace profile exists for the signed-in user. Create one with POST /api/users." });
             }
 
             return Ok(user.ToDto());
@@ -75,6 +77,10 @@ namespace CampusMarketplace.Api.Controllers
             catch (ConflictException exception)
             {
                 return Conflict(new { error = exception.Message });
+            }
+            catch (UnauthorizedAccessException exception)
+            {
+                return Unauthorized(new { error = exception.Message });
             }
         }
 

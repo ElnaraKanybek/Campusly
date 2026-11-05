@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace CampusMarketplace.Api.Migrations
+namespace CampusMarketplace.Data.Migrations
 {
     [DbContext(typeof(CampusMarketplaceDbContext))]
     partial class CampusMarketplaceDbContextModelSnapshot : ModelSnapshot
@@ -543,8 +543,9 @@ namespace CampusMarketplace.Api.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("IdentitySubject")
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)");
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -568,7 +569,7 @@ namespace CampusMarketplace.Api.Migrations
 
                     b.HasIndex("IdentitySubject")
                         .IsUnique()
-                        .HasFilter("[IdentitySubject] IS NOT NULL");
+                        .HasFilter("[IdentitySubject] <> ''");
 
                     b.ToTable("Users");
                 });

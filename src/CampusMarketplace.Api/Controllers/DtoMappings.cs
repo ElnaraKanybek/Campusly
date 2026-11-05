@@ -1,12 +1,11 @@
 using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Domain.Entities;
+using CampusMarketplace.Domain.Services;
 
 namespace CampusMarketplace.Api.Controllers
 {
     public static class DtoMappings
     {
-        private const int SnippetLength = 150;
-
         public static CategoryItemDto ToDto(this Category category)
         {
             return new CategoryItemDto(category.Id, category.Name, category.Slug, category.Description, category.IsActive);
@@ -34,11 +33,7 @@ namespace CampusMarketplace.Api.Controllers
 
         public static SearchResultItemDto ToSearchResultDto(this Listing listing)
         {
-            var snippet = listing.Description.Length > SnippetLength
-                ? listing.Description[..SnippetLength]
-                : listing.Description;
-
-            return new SearchResultItemDto(listing.Id, listing.Title, snippet, listing.Price, listing.Condition.ToString(), listing.CategoryId, listing.Campus, listing.CreatedAt);
+            return new SearchResultItemDto(listing.Id, listing.Title, SearchRules.Snippet(listing.Description), listing.Price, listing.Condition.ToString(), listing.CategoryId, listing.Campus, listing.CreatedAt);
         }
 
         public static PagedResultDto<SearchResultItemDto> ToSearchResultDto(this PagedResult<Listing> result)

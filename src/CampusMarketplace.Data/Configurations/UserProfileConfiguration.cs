@@ -9,7 +9,11 @@ namespace CampusMarketplace.Data.Configurations
         public void Configure(EntityTypeBuilder<UserProfile> builder)
         {
             builder.HasIndex(u => u.Email).IsUnique();
-            builder.HasIndex(u => u.IdentitySubject).IsUnique();
+
+            // An empty subject means "not linked to the identity provider yet", so only linked profiles are unique.
+            builder.HasIndex(u => u.IdentitySubject)
+                .IsUnique()
+                .HasFilter("[IdentitySubject] <> ''");
         }
     }
 }

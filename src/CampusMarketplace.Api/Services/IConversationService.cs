@@ -3,10 +3,9 @@ using CampusMarketplace.Domain.Entities;
 
 namespace CampusMarketplace.Api.Services
 {
-    // Every operation acts as the signed-in caller, who must be a participant of the conversation.
     public interface IConversationService
     {
-        Task<List<ConversationWithUnread>> GetForCurrentUser();
+        Task<List<ConversationWithUnread>> GetForUser();
         Task<ConversationWithUnread?> GetById(Guid id);
         Task<(Conversation Conversation, bool Created)> Start(StartConversationRequest request);
         Task<List<Message>?> Messages(Guid id, int page, int pageSize);

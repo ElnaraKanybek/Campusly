@@ -36,7 +36,7 @@ namespace CampusMarketplace.Domain.Services
 
         public static void EnsureSeller(Listing listing, Guid actingUserId)
         {
-            if (listing.SellerId != actingUserId)
+            if (actingUserId == Guid.Empty || listing.SellerId != actingUserId)
             {
                 throw new ForbiddenException("Only the seller can change this listing.");
             }

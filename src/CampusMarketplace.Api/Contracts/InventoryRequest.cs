@@ -6,7 +6,7 @@ namespace CampusMarketplace.Api.Contracts
 
     public sealed record AvailabilityHistoryDto(AvailabilityStatus FromStatus, AvailabilityStatus ToStatus, Guid? ChangedByUserId, DateTime ChangedAt);
 
-    public sealed record CreateAvailabilityRequest(Guid ListingId, Guid SellerId);
+    public sealed record CreateAvailabilityRequest(Guid ListingId);
 
     public sealed record ReserveRequest(int HoldHours = 24);
 

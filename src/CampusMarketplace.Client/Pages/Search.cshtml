@@ -1,0 +1,68 @@
+@page "/search"
+@model CampusMarketplace.Client.Pages.SearchModel
+@using CampusMarketplace.Client.Services
+@{
+    ViewData["Title"] = "Search";
+}
+<h1>Search listings</h1>
+<form method="get" asp-page="/Search" class="search-form" id="search-form">
+    <label class="keyword">Keywords
+        <input type="search" name="q" value="@Model.Q" maxlength="200" autocomplete="off" data-debounce="400" placeholder="calculus textbook, mini fridge" />
+    </label>
+    <label>Sort by
+        <select name="sort" data-submit-on-change>
+            @foreach (var choice in SearchQuery.SortChoices)
+            {
+                <option value="@choice.Key" selected="@(choice.Key == Model.Sort)">@choice.Value</option>
+            }
+        </select>
+    </label>
+    <partial name="_FilterPanel" model="Model.Panel" />
+    <button type="submit">Search</button>
+</form>
+
+@if (Model.SearchErrors.Count > 0)
+{
+    <ul class="error" role="alert">
+        @foreach (var error in Model.SearchErrors)
+        {
+            <li>@error</li>
+        }
+    </ul>
+}
+@if (Model.SearchUnavailable)
+{
+    <p class="error" role="alert">The search could not be completed.</p>
+    <a class="button" href="@Model.Panel.RetryUrl">Retry</a>
+}
+@if (Model.Results is not null)
+{
+    @if (Model.Results.Items.Count == 0)
+    {
+        <p class="empty">No listings match your search. Try fewer keywords or clear a filter.</p>
+    }
+    else
+    {
+        <p class="count">@Model.Results.TotalCount @(Model.Results.TotalCount == 1 ? "listing" : "listings")</p>
+        <div class="results">
+            @foreach (var item in Model.Results.Items)
+            {
+                <partial name="_ResultCard" model="Model.Card(item)" />
+            }
+        </div>
+        <nav class="paging" aria-label="Pages">
+            @if (Model.Results.Page > 1)
+            {
+                <a asp-page="/Search" asp-all-route-data="Model.Query.ToRouteData(Model.Results.Page - 1)">Previous</a>
+            }
+            <span>Page @Model.Results.Page of @Model.Results.TotalPages</span>
+            @if (Model.Results.Page < Model.Results.TotalPages)
+            {
+                <a asp-page="/Search" asp-all-route-data="Model.Query.ToRouteData(Model.Results.Page + 1)">Next</a>
+            }
+        </nav>
+    }
+}
+@section Scripts {
+    <script src="~/search.js"></script>
+}

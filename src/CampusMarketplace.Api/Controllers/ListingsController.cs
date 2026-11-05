@@ -1,9 +1,9 @@
 using CampusMarketplace.Api.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Api.Services;
 using CampusMarketplace.Domain.Entities;
 using CampusMarketplace.Domain.Exceptions;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CampusMarketplace.Api.Controllers
@@ -22,6 +22,8 @@ namespace CampusMarketplace.Api.Controllers
 
         [AllowAnonymous]
         [HttpGet("{id:guid}")]
+        [ProducesResponseType<ListingItemDto>(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<ListingItemDto>> Get(Guid id)
         {
             var listing = await service.GetById(id);
@@ -35,6 +37,9 @@ namespace CampusMarketplace.Api.Controllers
 
         [Authorize(Policy = Scopes.ListingsWrite)]
         [HttpPost]
+        [ProducesResponseType<ListingItemDto>(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<ListingItemDto>> Post(CreateListingRequest request)
         {
             try
@@ -46,15 +51,21 @@ namespace CampusMarketplace.Api.Controllers
             {
                 return BadRequest(new { error = exception.Message });
             }
-            catch (ForbiddenException exception)
+            catch (NotFoundException exception)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+                return NotFound(new { error = exception.Message });
+            }
+            catch (UnauthorizedAccessException exception)
+            {
+                return Unauthorized(new { error = exception.Message });
             }
         }
 
         [Authorize(Policy = Scopes.ListingsWrite)]
         [HttpPut("{id:guid}")]
         [ProducesResponseType<ListingItemDto>(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         public async Task<ActionResult<ListingItemDto>> Update(Guid id, UpdateListingRequest request)
         {
@@ -72,18 +83,24 @@ namespace CampusMarketplace.Api.Controllers
             {
                 return BadRequest(new { error = exception.Message });
             }
+            catch (ForbiddenException exception)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+            }
             catch (ConflictException exception)
             {
                 return Conflict(new { error = exception.Message });
             }
-            catch (ForbiddenException exception)
+            catch (UnauthorizedAccessException exception)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+                return Unauthorized(new { error = exception.Message });
             }
         }
 
         [Authorize(Policy = Scopes.ListingsWrite)]
         [HttpDelete("{id:guid}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> Delete(Guid id)
         {
             try
@@ -99,6 +116,10 @@ namespace CampusMarketplace.Api.Controllers
             catch (ForbiddenException exception)
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+            }
+            catch (UnauthorizedAccessException exception)
+            {
+                return Unauthorized(new { error = exception.Message });
             }
         }
     }

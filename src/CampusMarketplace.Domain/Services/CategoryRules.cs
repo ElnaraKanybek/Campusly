@@ -31,25 +31,20 @@ namespace CampusMarketplace.Domain.Services
         public static string GenerateSlug(string name)
         {
             var builder = new StringBuilder();
-            foreach (var character in name.Trim().ToLowerInvariant())
+            foreach (var character in name.ToLowerInvariant())
             {
-                if (char.IsWhiteSpace(character) || character == '-')
-                {
-                    builder.Append('-');
-                }
-                else if (char.IsAsciiLetterOrDigit(character))
+                if (char.IsAsciiLetterOrDigit(character))
                 {
                     builder.Append(character);
                 }
+                else if (builder.Length > 0 && builder[^1] != '-')
+                {
+                    // Any other character, accented letters included, ends the current word.
+                    builder.Append('-');
+                }
             }
 
-            var slug = builder.ToString();
-            while (slug.Contains("--"))
-            {
-                slug = slug.Replace("--", "-");
-            }
-
-            return slug.Trim('-');
+            return builder.ToString().Trim('-');
         }
     }
 }

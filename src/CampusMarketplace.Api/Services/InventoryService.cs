@@ -1,3 +1,4 @@
+using CampusMarketplace.Api.Authorization;
 using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Data.Repositories;
 using CampusMarketplace.Domain.Entities;
@@ -8,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CampusMarketplace.Api.Services
 {
-    public sealed class InventoryService(IInventoryRepository repository, IUserService userService) : IInventoryService
+    public sealed class InventoryService(IInventoryRepository repository, ICurrentUser currentUser) : IInventoryService
     {
         private const int MaxBatchSize = 100;
 
@@ -26,9 +27,9 @@ namespace CampusMarketplace.Api.Services
 
         public async Task<List<ItemAvailability>> GetBatch(BatchAvailabilityRequest request)
         {
-            if (request.ListingIds is null)
+            if (request.ListingIds is null || request.ListingIds.Count == 0)
             {
-                throw new InvalidOperationException("ListingIds is required.");
+                throw new InvalidOperationException("ListingIds must contain at least one id.");
             }
 
             if (request.ListingIds.Count > MaxBatchSize)
@@ -47,37 +48,41 @@ namespace CampusMarketplace.Api.Services
 
         public async Task<List<AvailabilityHistory>?> History(Guid listingId)
         {
-            if (await repository.GetById(listingId) is null)
+            var item = await repository.GetById(listingId);
+            if (item is null)
             {
                 return null;
             }
 
+            // Release a lapsed hold first so its release shows up in the history being read.
+            await ApplyExpiry(item);
             return await repository.GetHistory(listingId);
         }
 
-        public async Task<ItemAvailability> Create(CreateAvailabilityRequest request)
+        public Task<ItemAvailability> Create(CreateAvailabilityRequest request)
         {
-            if (request.ListingId == Guid.Empty)
+            return CreateForListing(request.ListingId, currentUser.UserId);
+        }
+
+        // Listings passes the listing's own seller, so the availability row never depends on who the HTTP caller is.
+        public async Task<ItemAvailability> CreateForListing(Guid listingId, Guid sellerId)
+        {
+            if (listingId == Guid.Empty)
             {
                 throw new InvalidOperationException("ListingId is required.");
             }
 
-            if (request.SellerId == Guid.Empty)
+            if (await repository.GetById(listingId) is not null)
             {
-                throw new InvalidOperationException("SellerId is required.");
-            }
-
-            if (await repository.GetById(request.ListingId) is not null)
-            {
-                throw new ConflictException($"Availability for listing {request.ListingId} already exists.");
+                throw new ConflictException($"Availability for listing {listingId} already exists.");
             }
 
             var now = DateTime.UtcNow;
             var item = new ItemAvailability
             {
-                ListingId = request.ListingId,
+                ListingId = listingId,
                 Status = AvailabilityStatus.Available,
-                SellerId = request.SellerId,
+                SellerId = sellerId,
                 CreatedAt = now,
                 UpdatedAt = now
             };
@@ -88,8 +93,8 @@ namespace CampusMarketplace.Api.Services
 
         public async Task<ItemAvailability?> Reserve(Guid listingId, ReserveRequest request)
         {
-            var buyer = await userService.RequireCurrent();
-            AvailabilityRules.ValidateReservation(buyer.Id, request.HoldHours);
+            var buyerId = currentUser.UserId;
+            AvailabilityRules.ValidateReservation(buyerId, request.HoldHours);
 
             var item = await repository.GetById(listingId);
             if (item is null)
@@ -97,33 +102,31 @@ namespace CampusMarketplace.Api.Services
                 return null;
             }
 
-            await Save(item, AvailabilityRules.Reserve(item, buyer.Id, request.HoldHours, DateTime.UtcNow));
+            await Save(item, AvailabilityRules.Reserve(item, buyerId, request.HoldHours, DateTime.UtcNow));
             return item;
         }
 
         public async Task<ItemAvailability?> Release(Guid listingId)
         {
-            var actingUser = await userService.RequireCurrent();
             var item = await repository.GetById(listingId);
             if (item is null)
             {
                 return null;
             }
 
-            await Save(item, AvailabilityRules.Release(item, actingUser.Id, DateTime.UtcNow));
+            await Save(item, AvailabilityRules.Release(item, currentUser.UserId, DateTime.UtcNow));
             return item;
         }
 
         public async Task<ItemAvailability?> Sell(Guid listingId)
         {
-            var actingUser = await userService.RequireCurrent();
             var item = await repository.GetById(listingId);
             if (item is null)
             {
                 return null;
             }
 
-            await Save(item, AvailabilityRules.Sell(item, actingUser.Id, DateTime.UtcNow));
+            await Save(item, AvailabilityRules.Sell(item, currentUser.UserId, DateTime.UtcNow));
             return item;
         }
 

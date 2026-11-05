@@ -20,48 +20,72 @@ Read this when adding or changing an endpoint, a DTO, or error handling. The mac
 | Not found | service returns `null` / `false`, or `NotFoundException` | `404` | none, or `{ error }` |
 | Validation / business rule | `InvalidOperationException` | `400` | `{ "error": "..." }` |
 | Bad filters (search) | `FilterValidationFailedException` | `400` | `{ "error": "...", "errors": ["..."] }` |
-| Missing / invalid access token | JWT bearer handler (before the controller) | `401` | none, `WWW-Authenticate: Bearer` |
-| Token lacks the policy's scope | authorization middleware | `403` | none |
-| Not participant / not owner / no profile yet | `ForbiddenException` | `403` | `{ "error": "..." }` |
+| Bad credentials / token | `UnauthorizedAccessException` | `401` | `{ "error": "..." }` |
+| Not participant / not owner | `ForbiddenException` | `403` | `{ "error": "..." }` |
 | State conflict / duplicate / concurrency | `ConflictException` | `409` | `{ "error": "..." }` |
+| Account locked | `LockedException` | `423` | `{ "error": "..." }` |
 | DB unreachable | — | `503` from `/health` | health body |
 
 Each action catches **only** the exceptions its service can throw. There's no global exception middleware, so an uncaught exception becomes a 500. If you add a new throw to a service, update every controller action that calls it.
 
 ## Endpoints
 
-```
-GET    /health
+Agreed in #70. **Policy** is the scope the token must carry (enforced by #6/#7); `public` means `[AllowAnonymous]`. Every protected endpoint can also return `401` (no/invalid token or no `sub`) and `403` (token lacks the scope). The error codes listed are the ones the service adds on top of that.
 
-GET    /api/categories[?includeInactive=true]      POST /api/categories
-GET|PUT|DELETE /api/categories/{id:int}            (DELETE = soft delete)
+| Verb | Path | Request | Policy | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/health` | — | public | 200 | 503 |
+| **Users** | | | | | |
+| GET | `/api/users[?email]` | — | `users.read` | 200 `UserItemDto[]` | — |
+| GET | `/api/users/{id:guid}` | — | `users.read` | 200 `UserItemDto` | 404 |
+| GET | `/api/users/{id:guid}/summary` | — | public | 200 `UserSummaryDto` | 404 |
+| POST | `/api/users` | `CreateUserRequest` (profile for the caller: id = `sub`, email from token) | `users.write` | 201 `UserItemDto` | 400, 401 (token has no `email` claim), 409 (caller already has a profile, even a deleted one, or the email is taken) |
+| PUT | `/api/users/{id:guid}` | `UpdateUserRequest` | `users.write` | 200 `UserItemDto` | 400, 404 |
+| DELETE | `/api/users/{id:guid}` | — | `users.write` | 204 | 404 |
+| **Categories** | | | | | |
+| GET | `/api/categories[?includeInactive]` | — | public | 200 `CategoryItemDto[]` | — |
+| GET | `/api/categories/{id:int}` | — | public | 200 `CategoryItemDto` | 404 |
+| POST | `/api/categories` | `CreateCategoryRequest` | `catalog.admin` | 201 `CategoryItemDto` | 400, 409 |
+| PUT | `/api/categories/{id:int}` | `UpdateCategoryRequest` | `catalog.admin` | 200 `CategoryItemDto` | 400, 404, 409 |
+| DELETE | `/api/categories/{id:int}` | — (soft delete) | `catalog.admin` | 204 | 404 |
+| **Listings** | | | | | |
+| GET | `/api/listings[?sellerId&categoryId&campus]` | — | public | 200 `ListingItemDto[]` | — |
+| GET | `/api/listings/{id:guid}` | — | public | 200 `ListingItemDto` | 404 |
+| POST | `/api/listings` | `CreateListingRequest` (seller = caller) | `listings.write` | 201 `ListingItemDto` | 400, 404 (caller has no profile) |
+| PUT | `/api/listings/{id:guid}` | `UpdateListingRequest` (seller only) | `listings.write` | 200 `ListingItemDto` | 400, 403 (not the seller), 404, 409 (sold) |
+| DELETE | `/api/listings/{id:guid}` | — (seller only; soft delete + drops availability) | `listings.write` | 204 | 403 (not the seller), 404 |
+| **Inventory** | | | | | |
+| GET | `/api/inventory/{listingId:guid}` | — | public | 200 `AvailabilityItemDto` | 404 |
+| POST | `/api/inventory/batch` | `BatchAvailabilityRequest` (1 to 100 ids) | public | 200 `AvailabilityItemDto[]` | 400 |
+| GET | `/api/inventory/{listingId:guid}/history` | — | public | 200 `AvailabilityHistoryDto[]` | 404 |
+| POST | `/api/inventory` | `CreateAvailabilityRequest` (test hook; seller = caller) | `catalog.admin` | 201 `AvailabilityItemDto` | 400, 409 |
+| POST | `/api/inventory/{listingId:guid}/reserve` | `ReserveRequest` (buyer = caller) | `inventory.write` | 200 `AvailabilityItemDto` | 400, 404, 409 |
+| POST | `/api/inventory/{listingId:guid}/release` | — | `inventory.write` | 200 `AvailabilityItemDto` | 403, 404, 409 |
+| POST | `/api/inventory/{listingId:guid}/sell` | — | `inventory.write` | 200 `AvailabilityItemDto` | 403, 404, 409 |
+| DELETE | `/api/inventory/{listingId:guid}` | — | `catalog.admin` | 204 | 404 |
+| **Filters** | | | | | |
+| GET | `/api/filters/options` | — | public | 200 `FilterOptionsDto` | — |
+| GET | `/api/filters/conditions` · `campuses` | — | public | 200 `FilterOptionItemDto[]` | — |
+| GET | `/api/filters/price-ranges` | — | public | 200 `PriceRangeItemDto[]` | — |
+| POST | `/api/filters/validate` | `FilterCriteriaRequest` | public | 200 `FilterValidationDto` | — |
+| **Search** | | | | | |
+| GET | `/api/search?q&minPrice&maxPrice&condition&categoryId&campus&sort&page&pageSize` | sort: `newest` (default) \| `price_asc` \| `price_desc` | public | 200 `PagedResultDto<SearchResultItemDto>` | 400 `{ error }` (unknown sort, page < 1, pageSize outside 1–50, more than 10 keywords) or 400 with `errors` (invalid filters, every problem listed) |
+| **Media** | | | | | |
+| GET | `/api/media/listings/{listingId:guid}` | — | public | 200 `MediaAssetItemDto[]` | — |
+| GET | `/api/media/{id:guid}` | — | public | 200 `MediaAssetItemDto` | 404 |
+| GET | `/api/media/{id:guid}/content` | — (raw bytes) | public | 200 image | 404 |
+| POST | `/api/media/listings/{listingId:guid}` | multipart `file` (uploader = caller, must be the listing's seller) | `listings.write` | 201 `MediaAssetItemDto` | 400 (empty, over 5 MB, not jpeg/png/webp, signature mismatch, ninth image), 403 (not the seller), 404 (unknown listing) |
+| PUT | `/api/media/listings/{listingId:guid}/order` | `ReorderRequest` (each image exactly once) | `listings.write` | 200 `MediaAssetItemDto[]` | 400, 403 (not the seller), 404 (unknown listing) |
+| DELETE | `/api/media/{id:guid}` | — (removes the record and the file; seller only) | `listings.write` | 204 | 403 (not the seller), 404 (unknown image or listing) |
+| **Messaging** | | | | | |
+| GET | `/api/conversations` | — (caller's conversations) | `messages.read` | 200 `ConversationItemDto[]` | — |
+| GET | `/api/conversations/{id:guid}` | — | `messages.read` | 200 `ConversationItemDto` | 403, 404 |
+| POST | `/api/conversations` | `StartConversationRequest` (buyer = caller) | `messages.write` | 201 new / 200 existing `ConversationItemDto` | 400, 404, 409 |
+| GET | `/api/conversations/{id:guid}/messages[?page&pageSize]` | — | `messages.read` | 200 `MessageItemDto[]` | 400, 403, 404 |
+| POST | `/api/conversations/{id:guid}/messages` | `SendMessageRequest` (sender = caller) | `messages.write` | 201 `MessageItemDto` | 400, 403, 404 |
+| POST | `/api/conversations/{id:guid}/read` | — | `messages.write` | 204 | 403, 404 |
 
-GET    /api/users                                  POST /api/users
-GET|PUT|DELETE /api/users/{id}                     GET  /api/users/{id}/summary
-
-GET    /api/listings[?sellerId&categoryId&campus]  POST /api/listings
-GET|PUT|DELETE /api/listings/{id}                  (DELETE = soft delete + drops availability)
-
-POST   /api/inventory                              (test hook; normally created by Listings)
-POST   /api/inventory/batch                        (≤100 listing ids)
-GET|DELETE /api/inventory/{listingId}
-POST   /api/inventory/{listingId}/reserve | release | sell
-GET    /api/inventory/{listingId}/history
-
-GET    /api/filters/options | conditions | campuses | price-ranges
-POST   /api/filters/validate
-
-GET    /api/search?q&minPrice&maxPrice&condition&categoryId&campus&sort&page&pageSize
-       sort: newest (default) | price_asc | price_desc
-       → PagedResultDto<SearchResultItemDto> { items, page, pageSize, totalCount, totalPages }
-
-GET|POST /api/media/listings/{listingId}           (POST is multipart upload)
-PUT    /api/media/listings/{listingId}/order
-GET|DELETE /api/media/{id}                         GET /api/media/{id}/content  (raw bytes)
-
-GET|POST /api/conversations                        GET /api/conversations/{id}
-GET|POST /api/conversations/{id}/messages          POST /api/conversations/{id}/read
-```
+`/api/auth/*` (self-issued HS256 tokens from Milestone 1) was removed in #6; Keycloak is the only token issuer.
 
 For the exact request/response fields, read the matching `Contracts/<Area>Request.cs` file or `docs/swagger.json`.
 
@@ -73,14 +97,14 @@ For the exact request/response fields, read the matching `Contracts/<Area>Reques
 - Update requests leave out immutable fields (e.g. `UpdateListingRequest` has no `SellerId`).
 - Response mapping goes in `Controllers/DtoMappings.cs` as `ToDto()` / `ToSummaryDto()` / `To<Purpose>Dto()` extension methods. Computed fields like `MediaAssetItemDto.Url` and the search snippet (150 chars) are built there.
 
-## Authentication and the acting user
+## Caller identity
 
-See `docs/authentication.md` for the full endpoint → scope table.
+The caller is **only** the access token's `sub` claim, read through `ICurrentUser` (`Api/Authorization/`) inside application services. No request body, query string or header names the acting user: no `sellerId`, `buyerId`, `senderId`, `readerId`, `actingUserId` or `userId` inputs.
 
-- Every action is `[AllowAnonymous]` or `[Authorize(Policy = Scopes.X)]`.
-- The acting user is **never** a request field. Services call `IUserService.RequireCurrent()`, which resolves the profile linked to the token's `sub`. It throws `ForbiddenException` (403) if the caller hasn't created a profile with `POST /api/users`.
-- Ownership mismatches (not the seller, not a participant, not yourself) → `ForbiddenException` (403).
-- Filters that pick *whose* data to list (e.g. `GET /api/listings?sellerId=`) are fine; they aren't the acting user.
+- Inject `ICurrentUser` into the service, not the controller, and read `currentUser.UserId` where the rule needs the caller.
+- `CurrentUser` throws `UnauthorizedAccessException` when there is no valid `sub`, so every action whose service reads the caller catches it and returns `401 { error }`.
+- Query filters that name *another* user are fine (`GET /api/listings?sellerId=` browses a seller's listings).
+- Profile id equals the identity-provider `sub`, so `UserProfile.Id` is the id other areas store as `SellerId`, `BuyerId`, `SenderId`.
 
 ## When you change the contract
 
@@ -88,3 +112,6 @@ See `docs/authentication.md` for the full endpoint → scope table.
 2. Update the controller's catch blocks to match what the service throws.
 3. Add or adjust requests in `src/CampusMarketplace.Api/CampusMarketplace.Api.http`.
 4. Regenerate `docs/swagger.json`: run the API and save `http://localhost:5000/swagger/v1/swagger.json`.
+5. Update the endpoint table above.
+
+After #70 the contract is frozen for parallel work: any change goes through its own PR that updates the DTO, this table and `docs/swagger.json`, and tags the owners of the affected Client tickets.

@@ -1,9 +1,13 @@
+using System.Security.Claims;
+
 namespace CampusMarketplace.Api.Authorization
 {
-    // OAuth2 scopes issued by the identity provider for the campusly-api audience.
-    // Each scope has a policy of the same name; see AuthenticationSetup.AddCampuslyAuthorization.
+    // One named policy per OAuth scope registered on the `campusly` realm. Policy name == scope name,
+    // so endpoints read as [Authorize(Policy = Scopes.ListingsWrite)].
     public static class Scopes
     {
+        public const string ClaimType = "scope";
+
         public const string UsersRead = "users.read";
         public const string UsersWrite = "users.write";
         public const string ListingsWrite = "listings.write";
@@ -12,6 +16,23 @@ namespace CampusMarketplace.Api.Authorization
         public const string MessagesWrite = "messages.write";
         public const string CatalogAdmin = "catalog.admin";
 
-        public static readonly string[] All = [UsersRead, UsersWrite, ListingsWrite, InventoryWrite, MessagesRead, MessagesWrite, CatalogAdmin];
+        public static readonly IReadOnlyList<string> All =
+        [
+            UsersRead,
+            UsersWrite,
+            ListingsWrite,
+            InventoryWrite,
+            MessagesRead,
+            MessagesWrite,
+            CatalogAdmin
+        ];
+
+        // Keycloak sends one space-separated `scope` claim; other issuers send one claim per scope. Accept both.
+        public static bool HasScope(ClaimsPrincipal user, string scope)
+        {
+            return user.FindAll(ClaimType)
+                .SelectMany(claim => claim.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                .Contains(scope, StringComparer.Ordinal);
+        }
     }
 }

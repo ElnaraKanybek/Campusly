@@ -76,12 +76,81 @@ namespace CampusMarketplace.UnitTests.Services
         }
 
         [Fact]
+        public async Task ValidateCriteria_NegativeMinAndUnknownValues_ReportsEveryErrorInOrder()
+        {
+            var result = await service.ValidateCriteria(new FilterCriteriaRequest(-1, 10, "mint", 2, "moon"));
+
+            Assert.Equal(
+            [
+                "MinPrice cannot be negative.",
+                "Condition 'mint' is not valid. Allowed: New, Good.",
+                "Campus 'moon' is not valid. Allowed: North.",
+                "Category 2 does not exist or is inactive."
+            ], result.Errors);
+            Assert.Equal(10, result.MaxPrice);
+        }
+
+        [Fact]
         public async Task ValidateCriteria_InactiveCategory_ReportsError()
         {
             var result = await service.ValidateCriteria(new FilterCriteriaRequest(null, null, null, 2, null));
 
             Assert.Single(result.Errors);
             Assert.Null(result.CategoryId);
+        }
+
+        [Theory]
+        [InlineData(0, 0)]
+        [InlineData(25, 25)]
+        public async Task ValidateCriteria_MinEqualsMaxOrZero_IsValid(int min, int max)
+        {
+            var result = await service.ValidateCriteria(new FilterCriteriaRequest(min, max, null, null, null));
+
+            Assert.True(result.IsValid);
+            Assert.Equal(min, result.MinPrice);
+            Assert.Equal(max, result.MaxPrice);
+        }
+
+        [Fact]
+        public async Task ValidateCriteria_WhitespaceValues_TreatedAsNotSet()
+        {
+            var result = await service.ValidateCriteria(new FilterCriteriaRequest(null, null, "   ", null, "\t"));
+
+            Assert.True(result.IsValid);
+            Assert.Null(result.Condition);
+            Assert.Null(result.Campus);
+            await repository.DidNotReceive().GetActiveOptions(Arg.Any<FilterOptionType>());
+        }
+
+        [Fact]
+        public async Task ValidateCriteria_UnknownCondition_ListsAllowedValues()
+        {
+            var result = await service.ValidateCriteria(new FilterCriteriaRequest(null, null, " mint ", null, null));
+
+            Assert.Equal(["Condition 'mint' is not valid. Allowed: New, Good."], result.Errors);
+        }
+
+        [Fact]
+        public async Task ValidateCriteria_UnknownCategory_ReportsError()
+        {
+            var result = await service.ValidateCriteria(new FilterCriteriaRequest(null, null, null, 99, null));
+
+            Assert.Equal(["Category 99 does not exist or is inactive."], result.Errors);
+        }
+
+        [Fact]
+        public async Task GetOptions_ReturnsVocabularyAndActiveCategoriesFromCategoryService()
+        {
+            repository.GetPriceRanges().Returns([new PriceRangePreset { Label = "Under $25", MaxPrice = 25m }]);
+            categoryService.GetAll(false).Returns([new Category { Id = 1, IsActive = true }]);
+
+            var options = await service.GetOptions();
+
+            Assert.Equal(["New", "Good"], options.Conditions.Select(o => o.Value));
+            Assert.Equal(["North"], options.Campuses.Select(o => o.Value));
+            Assert.Single(options.PriceRanges);
+            Assert.Single(options.Categories);
+            await categoryService.Received(1).GetAll(includeInactive: false);
         }
     }
 }

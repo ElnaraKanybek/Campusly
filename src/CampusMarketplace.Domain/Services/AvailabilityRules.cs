@@ -23,6 +23,22 @@ namespace CampusMarketplace.Domain.Services
             }
         }
 
+        public static void EnsureSeller(ItemAvailability item, Guid actingUserId)
+        {
+            if (actingUserId == Guid.Empty || item.SellerId != actingUserId)
+            {
+                throw new ForbiddenException("Only the seller can perform this action.");
+            }
+        }
+
+        public static void EnsureSellerOrBuyer(ItemAvailability item, Guid actingUserId)
+        {
+            if (actingUserId == Guid.Empty || (item.SellerId != actingUserId && item.ReservedByUserId != actingUserId))
+            {
+                throw new ForbiddenException("Only the seller or the buyer who reserved the item can perform this action.");
+            }
+        }
+
         public static List<AvailabilityHistory> Reserve(ItemAvailability item, Guid buyerId, int holdHours, DateTime now)
         {
             ValidateReservation(buyerId, holdHours);
@@ -54,10 +70,7 @@ namespace CampusMarketplace.Domain.Services
                 throw new ConflictException("Item is not reserved.");
             }
 
-            if (actingUserId != item.SellerId && actingUserId != item.ReservedByUserId)
-            {
-                throw new ForbiddenException("Only the seller or the buyer who reserved the item can release it.");
-            }
+            EnsureSellerOrBuyer(item, actingUserId);
 
             history.Add(ChangeStatus(item, AvailabilityStatus.Available, actingUserId, now));
             item.ReservedByUserId = null;
@@ -69,10 +82,7 @@ namespace CampusMarketplace.Domain.Services
         {
             var history = StartTransition(item, now);
 
-            if (actingUserId != item.SellerId)
-            {
-                throw new ForbiddenException("Only the seller can mark the item as sold.");
-            }
+            EnsureSeller(item, actingUserId);
 
             // A sale from Reserved keeps ReservedByUserId as the record of who bought it.
             history.Add(ChangeStatus(item, AvailabilityStatus.Sold, actingUserId, now));

@@ -1,5 +1,6 @@
 using CampusMarketplace.Data.Context;
 using CampusMarketplace.Domain.Entities;
+using CampusMarketplace.Domain.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusMarketplace.Data.Repositories
@@ -49,10 +50,10 @@ namespace CampusMarketplace.Data.Repositories
             };
 
             var totalCount = await listings.CountAsync();
-            var items = await listings
-                .Skip((query.Page - 1) * query.PageSize)
-                .Take(query.PageSize)
-                .ToListAsync();
+            var offset = SearchRules.Offset(query.Page, query.PageSize);
+            var items = offset > int.MaxValue
+                ? []
+                : await listings.Skip((int)offset).Take(query.PageSize).ToListAsync();
 
             return new PagedResult<Listing>
             {
@@ -60,7 +61,7 @@ namespace CampusMarketplace.Data.Repositories
                 Page = query.Page,
                 PageSize = query.PageSize,
                 TotalCount = totalCount,
-                TotalPages = (int)Math.Ceiling(totalCount / (double)query.PageSize)
+                TotalPages = SearchRules.TotalPages(totalCount, query.PageSize)
             };
         }
     }

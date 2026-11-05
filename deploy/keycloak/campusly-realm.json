@@ -305,7 +305,49 @@
       ]
     }
   ],
+  "users": [
+    {
+      "username": "buyer@example.edu",
+      "email": "buyer@example.edu",
+      "firstName": "Campusly",
+      "lastName": "Buyer",
+      "enabled": true,
+      "emailVerified": true
+    },
+    {
+      "username": "seller@example.edu",
+      "email": "seller@example.edu",
+      "firstName": "Campusly",
+      "lastName": "Seller",
+      "enabled": true,
+      "emailVerified": true
+    },
+    {
+      "username": "admin@example.edu",
+      "email": "admin@example.edu",
+      "firstName": "Campusly",
+      "lastName": "Admin",
+      "enabled": true,
+      "emailVerified": true
+    }
+  ],
   "clients": [
+    {
+      "clientId": "campusly-api",
+      "name": "Campusly API audience",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "bearerOnly": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "basic"
+      ]
+    },
     {
       "clientId": "campusly-swagger",
       "name": "Campusly API Swagger UI",
@@ -355,10 +397,16 @@
       "serviceAccountsEnabled": false,
       "redirectUris": [
         "campusly://auth/callback",
-        "http://localhost:8081/*"
+        "http://localhost:8081/*",
+        "http://localhost:5100/signin-oidc",
+        "http://localhost:5100/signout-callback-oidc",
+        "https://localhost:7100/signin-oidc",
+        "https://localhost:7100/signout-callback-oidc"
       ],
       "webOrigins": [
-        "http://localhost:8081"
+        "http://localhost:8081",
+        "http://localhost:5100",
+        "https://localhost:7100"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",

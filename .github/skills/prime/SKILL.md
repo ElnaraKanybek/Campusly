@@ -30,7 +30,7 @@ If no focus was given, read only `architecture.md` and skip to step 4.
 
 ## 3. The area's code
 
-For each feature area in the focus, read its slice: controller, service interface + implementation, repositories, DTO file, models, and its `entity` block in `Data/CampusMarketplaceDbContext.cs`. Note every other service it injects, and every service that injects it.
+For each feature area in the focus, read its slice: controller, service interface + implementation, repositories, DTO file, entities, its `Data/Configurations/<Entity>Configuration.cs`, and any `Domain/Services/<Area>Rules.cs`. Note every other service it injects, and every service that injects it.
 
 ## 4. Report
 

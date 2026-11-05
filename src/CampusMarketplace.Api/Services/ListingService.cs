@@ -1,3 +1,4 @@
+using CampusMarketplace.Api.Authorization;
 using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Data.Repositories;
 using CampusMarketplace.Domain.Entities;
@@ -10,7 +11,8 @@ namespace CampusMarketplace.Api.Services
         ICategoryService categoryService,
         IUserService userService,
         IInventoryService inventoryService,
-        IUnitOfWork unitOfWork) : IListingService
+        IUnitOfWork unitOfWork,
+        ICurrentUser currentUser) : IListingService
     {
         public Task<List<Listing>> GetAll(Guid? sellerId, int? categoryId, string? campus)
         {
@@ -27,6 +29,8 @@ namespace CampusMarketplace.Api.Services
             ListingRules.Validate(request.Title, request.Description, request.Price, request.Condition, request.Campus);
 
             await EnsureCategoryIsActive(request.CategoryId);
+
+            // The seller is the signed-in user's own profile; a caller without one gets a 404 telling them to create it.
             var seller = await userService.RequireCurrent();
 
             var now = DateTime.UtcNow;
@@ -48,7 +52,7 @@ namespace CampusMarketplace.Api.Services
             return await unitOfWork.InTransaction(async () =>
             {
                 await repository.Add(listing);
-                await inventoryService.Create(new CreateAvailabilityRequest(listing.Id, listing.SellerId));
+                await inventoryService.CreateForListing(listing.Id, listing.SellerId);
                 return listing;
             });
         }
@@ -63,7 +67,7 @@ namespace CampusMarketplace.Api.Services
                 return null;
             }
 
-            ListingRules.EnsureSeller(listing, (await userService.RequireCurrent()).Id);
+            ListingRules.EnsureSeller(listing, currentUser.UserId);
             ListingRules.EnsureEditable(await inventoryService.GetById(id));
 
             if (request.CategoryId != listing.CategoryId)
@@ -91,7 +95,7 @@ namespace CampusMarketplace.Api.Services
                 return false;
             }
 
-            ListingRules.EnsureSeller(listing, (await userService.RequireCurrent()).Id);
+            ListingRules.EnsureSeller(listing, currentUser.UserId);
 
             return await unitOfWork.InTransaction(async () =>
             {

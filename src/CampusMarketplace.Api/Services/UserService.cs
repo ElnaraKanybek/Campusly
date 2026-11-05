@@ -1,3 +1,4 @@
+using CampusMarketplace.Api.Authorization;
 using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Data.Repositories;
 using CampusMarketplace.Domain.Entities;
@@ -36,22 +37,23 @@ namespace CampusMarketplace.Api.Services
         public async Task<UserProfile> RequireCurrent()
         {
             return await GetCurrent()
-                ?? throw new ForbiddenException("No marketplace profile exists for the signed-in user. Create one with POST /api/users.");
+                ?? throw new NotFoundException("You don't have a profile yet. Create one with POST /api/users first.");
         }
 
         public async Task<UserProfile> Create(CreateUserRequest request)
         {
             UserRules.ValidateProfile(request.FirstName, request.LastName, request.Campus, request.PhoneNumber, request.Bio);
+            var userId = currentUser.UserId;
+            var tokenEmail = currentUser.Email ?? throw new UnauthorizedAccessException("The sign-in token has no email claim.");
+            UserRules.ValidateEmail(tokenEmail);
 
             var subject = currentUser.Subject;
-            if (await repository.GetBySubject(subject) is not null)
+            if (await repository.GetBySubject(subject) is not null || await repository.GetById(userId) is not null)
             {
-                throw new ConflictException("A marketplace profile already exists for the signed-in user.");
+                throw new ConflictException("You already have a profile.");
             }
 
-            // The email is the identity provider's, so a profile can't claim someone else's address.
-            UserRules.ValidateEmail(currentUser.Email);
-            var email = UserRules.NormalizeEmail(currentUser.Email!);
+            var email = UserRules.NormalizeEmail(tokenEmail);
             if (await repository.GetByEmail(email) is not null)
             {
                 throw new ConflictException($"A user with email '{email}' already exists.");
@@ -60,7 +62,7 @@ namespace CampusMarketplace.Api.Services
             var now = DateTime.UtcNow;
             var user = new UserProfile
             {
-                Id = Guid.NewGuid(),
+                Id = userId,
                 IdentitySubject = subject,
                 Email = email,
                 FirstName = request.FirstName.Trim(),
@@ -87,7 +89,7 @@ namespace CampusMarketplace.Api.Services
                 return null;
             }
 
-            UserRules.EnsureSelf(user, (await RequireCurrent()).Id);
+            UserRules.EnsureSelf(user, currentUser.UserId);
 
             user.FirstName = request.FirstName.Trim();
             user.LastName = request.LastName.Trim();
@@ -108,7 +110,7 @@ namespace CampusMarketplace.Api.Services
                 return false;
             }
 
-            UserRules.EnsureSelf(user, (await RequireCurrent()).Id);
+            UserRules.EnsureSelf(user, currentUser.UserId);
 
             user.IsActive = false;
             user.UpdatedAt = DateTime.UtcNow;

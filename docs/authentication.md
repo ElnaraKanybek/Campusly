@@ -1,154 +1,189 @@
-# Authentication & Authorization
+# Authentication and authorization
 
-The Campusly API is an OAuth 2.0 **resource server**. It never sees a password and never issues tokens. People sign in at an OpenID Connect identity provider (Keycloak, following Lab 09.1). Their client gets an access token and sends it as `Authorization: Bearer <token>`. The API validates that token with ASP.NET Core's JWT bearer handler and enforces a named scope policy on every protected endpoint.
+How Campusly signs students in and decides what each request may do. Milestone 3 replaces the Milestone 1 self-issued JWT with an external identity provider; the API only validates tokens and never sees a password.
 
-The earlier home-grown Auth area (`/api/auth/register|login|refresh|password-reset`, password hashes, refresh sessions) has been removed. Migration `ReplaceLocalAuthWithIdentityProvider` drops its tables. Sign-up, sign-in, refresh, and password reset now belong to the identity provider.
+Everything here is true of the code on the milestone branch. Where a setting is a default rather than something we chose, the text says so.
 
-## 1. Sign-in flow and roles
+## 1. Roles and flow
 
-Interactive clients use the **authorization code flow with PKCE (S256)**. They are all *public* clients: no client secret exists anywhere, and Keycloak rejects authorization requests that have no PKCE challenge.
+OAuth 2.0 authorization code with PKCE (S256), as specified in RFC 6749 and RFC 7636. The four roles:
 
-| OAuth 2.0 role | Campusly |
+| Role | Who |
 |---|---|
-| Resource owner | The student using the marketplace |
-| Client | `campusly-client` (future React Native / web app), `campusly-swagger` (Swagger UI, the Milestone 1 interactive client), `campusly-dev-cli` (`scripts/get-dev-token.ps1`) |
-| Authorization server | Keycloak realm `campusly` (`http://localhost:8080/realms/campusly` in development) |
-| Resource server | `CampusMarketplace.Api` (audience `campusly-api`) |
+| Client | `campusly-client`: public client in the `campusly` realm, standard flow only (no implicit, no password grant), PKCE S256 required |
+| Resource owner | The student signing in |
+| Authorization server | Keycloak, realm `campusly` (`deploy/keycloak/`, started with Docker Compose) |
+| Resource server | `CampusMarketplace.Api`, audience `campusly-api` |
 
 ```mermaid
 sequenceDiagram
-    actor Student as Resource owner (student)
-    participant Client as Client (Swagger UI / app)
-    participant KC as Authorization server (Keycloak)
-    participant API as Resource server (Campusly API)
-    Client->>Client: create code_verifier, code_challenge = SHA256(verifier)
-    Client->>KC: /auth?response_type=code&client_id&redirect_uri&scope=openid listings.write ...&code_challenge&S256
-    KC->>Student: login page (password typed here only)
-    Student->>KC: credentials
-    KC->>Client: redirect_uri?code=...
-    Client->>KC: /token (code + code_verifier, no secret)
-    KC->>Client: access token (RS256 JWT: iss, aud=campusly-api, sub, scope, exp)
-    Client->>API: Authorization: Bearer <access token>
-    API->>KC: (once, cached) discovery document + signing keys (JWKS)
-    API->>API: validate signature, issuer, audience, lifetime -> check scope policy -> check ownership
-    API->>Client: 200 / 401 / 403
+    autonumber
+    actor S as Student (resource owner)
+    participant C as campusly-client (client)
+    participant K as Keycloak, realm campusly (authorization server)
+    participant A as CampusMarketplace.Api (resource server)
+    C->>C: create code_verifier, code_challenge = S256(code_verifier)
+    C->>K: authorization request (client_id, scope, code_challenge, state)
+    K->>S: login page
+    S->>K: credentials (typed into Keycloak only)
+    K->>C: redirect with authorization code
+    C->>K: token request (code, code_verifier)
+    K->>C: access token (RS256 JWT, 5 min)
+    C->>A: request with Authorization: Bearer token
+    A->>K: signing keys (JWKS), cached by the handler
+    A->>A: validate token, then check the endpoint scope
+    A->>C: 200 / 401 / 403
 ```
 
-### Who the caller is
+1. The client generates a random `code_verifier` and sends only its SHA-256 hash (`code_challenge`) with the authorization request. An intercepted authorization code is useless without the verifier.
+2. The student logs in on Keycloak's own page. Neither the client nor the API ever handles the password.
+3. Keycloak returns a short-lived code; the client exchanges it, together with the verifier, for an access token.
+4. The client sends the token as `Authorization: Bearer <token>`. The API validates it locally using Keycloak's published signing keys; it does not call Keycloak per request.
 
-The caller's identity comes **only** from the validated token's `sub` claim (`ICurrentUser`). Request bodies, query strings and custom headers no longer carry `sellerId`, `buyerId`, `actingUserId`, `senderId`, `readerId`, `userId` or `uploadedByUserId`. Those fields were removed from the contracts, and a stray `sellerId` in a body is ignored (covered by a test).
+Other clients in the realm are development tools, not part of the product: `campusly-swagger` (Swagger UI "Authorize", PKCE) and `campusly-dev-cli` (`scripts/get-dev-token.ps1`, PKCE with a loopback redirect). `campusly-api` is the audience only and cannot start a login.
 
-A token's subject is linked to a marketplace profile through `UserProfile.IdentitySubject`, which has a unique index. After signing in for the first time, a user calls `POST /api/users` (scope `users.write`) to create their profile. Its email is taken from the token's `email` claim, not from the request. Until a profile exists, operations that act as a marketplace user return **403** with guidance to create one.
-
-Scopes say what a client *may* do on the user's behalf. Resource rules still apply on top of them. Only a listing's seller can edit, delete, or add images to it, or mark it sold. Only conversation participants can read or post messages. A user can only change their own profile. These checks live in the Domain rules (`ListingRules.EnsureSeller`, `ConversationRules.EnsureParticipant`, `UserRules.EnsureSelf`, `AvailabilityRules`).
+Scopes are optional client scopes, so a client asks for what it needs and the student consents. Each Campusly scope carries an audience mapper in the realm export that adds `campusly-api` to `aud`.
 
 ## 2. Token validation settings
 
-Configured in `Authorization/AuthenticationSetup.cs` with `AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(...)`. No token parsing is hand-rolled.
+Configured in `src/CampusMarketplace.Api/Authorization/AuthenticationSetup.cs`. No secret or key appears anywhere in the API: Keycloak signs, the API verifies with the public keys.
 
 | Setting | Value |
 |---|---|
-| `Authority` | `Authentication:Authority`. Issuer and signing keys (JWKS) come from its `/.well-known/openid-configuration` |
-| `Audience` | `Authentication:Audience` = `campusly-api` |
-| `ValidateIssuer` / `ValidateAudience` / `ValidateLifetime` / `ValidateIssuerSigningKey` | `true` |
-| `RequireSignedTokens` / `RequireExpirationTime` | `true` (an `alg: none` token is rejected) |
-| `ClockSkew` | 30 seconds |
-| `MapInboundClaims` | `false`. Claims keep their JWT names (`sub`, `scope`, `email`) |
-| `RequireHttpsMetadata` | `true` by default; `false` only in `appsettings.Development.json` because local Keycloak runs on `http://localhost:8080` |
-| Subject | A validated token without `sub` is failed in `OnTokenValidated` (401) |
-| Middleware order | `UseAuthentication()` then `UseAuthorization()` |
+| Authority | `Authentication:Authority`. Empty in `appsettings.json` (the app refuses to start without it); `http://localhost:8080/realms/campusly` in Development |
+| Audience | `Authentication:Audience` = `campusly-api` |
+| Issuer | Must equal the issuer in the authority's discovery document (`ValidateIssuer = true`) |
+| Signing keys | Fetched from the authority's JWKS and cached by the JWT bearer handler; `ValidateIssuerSigningKey = true` |
+| Signature | Required (`RequireSignedTokens = true`), so an unsigned `alg: none` token is rejected |
+| Lifetime | `ValidateLifetime = true`; `exp` is required (`RequireExpirationTime = true`); `nbf` is honoured. Keycloak issues access tokens for 300 s |
+| Clock skew | **Not set in code, so the library default of 5 minutes applies in production.** The integration tests set it to zero |
+| Allowed algorithms | **Not pinned in code.** Keycloak signs with RS256 and the signature must verify against the realm's published keys; a token signed with a key that is not in the realm fails verification |
+| Subject | A `sub` claim is required: a token without one is rejected with 401 (`OnTokenValidated`) |
+| Claim names | `MapInboundClaims = false`, so claims keep their raw names (`sub`, `scope`, `email`); `sub` is the name claim |
+| HTTPS metadata | `RequireHttpsMetadata = true` by default; `false` only in `appsettings.Development.json` for the local HTTP Keycloak |
 
-Per-environment configuration (no secrets are involved, since the API only needs public keys):
+A rejected token gets `401` with `WWW-Authenticate: Bearer error="invalid_token"`; a missing token gets `401` with a plain `Bearer` challenge; a valid token that lacks the scope gets `403`.
 
-| Key | Development | Other environments |
+## 3. Who the caller is
+
+**The acting user comes only from the token `sub` claim**, read through `ICurrentUser` (`Authorization/CurrentUser.cs`). No request body, query string, route value or header names the acting user, and sending one has no effect. Examples: `POST /api/users` creates the profile whose id is the caller's `sub`; a listing's `sellerId`, a reservation's holder and a conversation's `buyerId` are always the caller. Section 5 lists the tests that prove this.
+
+## 4. Endpoint to policy table
+
+Every authenticated endpoint uses a named policy whose name is the scope string (`[Authorize(Policy = Scopes.X)]`): the caller must be authenticated and the space-separated `scope` claim must contain the scope exactly (case-sensitive, whole word). A fallback policy requires an authenticated user for anything not explicitly marked `[AllowAnonymous]`, and a reflection test fails the test run if an action carries neither attribute.
+
+44 operations, 26 protected, 18 public. Generated from `docs/swagger.json`, which is generated from the running API:
+
+| Method | Path | Access |
 |---|---|---|
-| `Authentication:Authority` | `http://localhost:8080/realms/campusly` | **must be supplied** (environment variable `Authentication__Authority`, etc.). The app refuses to start without it |
-| `Authentication:Audience` | `campusly-api` | `campusly-api` (overridable) |
-| `Authentication:RequireHttpsMetadata` | `false` | `true` |
-| `Swagger:OAuthClientId`, `Swagger:AuthorizationUrl`, `Swagger:TokenUrl` | Keycloak `campusly-swagger` endpoints | unset (Swagger offers a paste-a-token button instead) |
+| `GET` | `/api/Categories` | Public |
+| `POST` | `/api/Categories` | `catalog.admin` |
+| `GET` | `/api/Categories/{id}` | Public |
+| `PUT` | `/api/Categories/{id}` | `catalog.admin` |
+| `DELETE` | `/api/Categories/{id}` | `catalog.admin` |
+| `GET` | `/api/Conversations` | `messages.read` |
+| `POST` | `/api/Conversations` | `messages.write` |
+| `GET` | `/api/Conversations/{id}` | `messages.read` |
+| `GET` | `/api/Conversations/{id}/messages` | `messages.read` |
+| `POST` | `/api/Conversations/{id}/messages` | `messages.write` |
+| `POST` | `/api/Conversations/{id}/read` | `messages.write` |
+| `GET` | `/api/Filters/campuses` | Public |
+| `GET` | `/api/Filters/conditions` | Public |
+| `GET` | `/api/Filters/options` | Public |
+| `GET` | `/api/Filters/price-ranges` | Public |
+| `POST` | `/api/Filters/validate` | Public |
+| `POST` | `/api/Inventory` | `catalog.admin` |
+| `POST` | `/api/Inventory/batch` | Public |
+| `GET` | `/api/Inventory/{listingId}` | Public |
+| `DELETE` | `/api/Inventory/{listingId}` | `catalog.admin` |
+| `GET` | `/api/Inventory/{listingId}/history` | Public |
+| `POST` | `/api/Inventory/{listingId}/release` | `inventory.write` |
+| `POST` | `/api/Inventory/{listingId}/reserve` | `inventory.write` |
+| `POST` | `/api/Inventory/{listingId}/sell` | `inventory.write` |
+| `GET` | `/api/Listings` | Public |
+| `POST` | `/api/Listings` | `listings.write` |
+| `GET` | `/api/Listings/{id}` | Public |
+| `PUT` | `/api/Listings/{id}` | `listings.write` |
+| `DELETE` | `/api/Listings/{id}` | `listings.write` |
+| `GET` | `/api/Media/listings/{listingId}` | Public |
+| `POST` | `/api/Media/listings/{listingId}` | `listings.write` |
+| `PUT` | `/api/Media/listings/{listingId}/order` | `listings.write` |
+| `GET` | `/api/Media/{id}` | Public |
+| `DELETE` | `/api/Media/{id}` | `listings.write` |
+| `GET` | `/api/Media/{id}/content` | Public |
+| `GET` | `/api/Search` | Public |
+| `GET` | `/api/Users` | `users.read` |
+| `POST` | `/api/Users` | `users.write` |
+| `GET` | `/api/Users/me` | `users.read` |
+| `GET` | `/api/Users/{id}` | `users.read` |
+| `PUT` | `/api/Users/{id}` | `users.write` |
+| `DELETE` | `/api/Users/{id}` | `users.write` |
+| `GET` | `/api/Users/{id}/summary` | Public |
+| `GET` | `/health` | Public |
 
-Keycloak puts all granted scopes in one space-separated `scope` claim. A policy passes only if the exact scope string is present: `messages.readonly` does **not** satisfy `messages.read` (covered by a test).
-
-## 3. Scopes, policies and endpoint mapping
-
-Each scope has a policy of the same name (`Authorization/Scopes.cs`). A policy requires an authenticated user **and** the scope. Every action is explicitly marked `[AllowAnonymous]` or `[Authorize(Policy = Scopes.X)]`. As a safety net, a **fallback policy** requires an authenticated caller for any endpoint someone forgets to mark.
-
-| Scope / policy | Grants |
+| Scope | Grants |
 |---|---|
-| `users.read` | Read profiles including contact details; `GET /api/users/me` |
-| `users.write` | Create, update, deactivate **your own** profile |
-| `listings.write` | Create/edit/delete **your** listings and their images |
-| `inventory.write` | Reserve, release, sell (subject to seller/buyer rules) |
-| `messages.read` | Read conversations you participate in |
+| `users.read` | List and read user profiles |
+| `users.write` | Create the caller's own profile; update and deactivate profiles by id (see Known gaps) |
+| `listings.write` | Create, edit and delete listings; manage listing photos |
+| `inventory.write` | Reserve, release and mark items sold; create availability |
+| `messages.read` | Read the caller's conversations and messages |
 | `messages.write` | Start conversations, send messages, mark read |
-| `catalog.admin` | Manage categories; create/delete availability records directly |
+| `catalog.admin` | Manage categories; delete inventory records |
 
-| Endpoint | Access |
+## 5. Auth test results
+
+Run 2026-11-04 on the milestone branch with the production JWT handler, real RS256 signatures from a test issuer whose key exists only for the test run, and a throwaway LocalDB database.
+
+| Result | Count |
 |---|---|
-| `GET /health`, `GET /swagger` | public |
-| `GET /api/categories`, `GET /api/categories/{id}` | public |
-| `POST/PUT/DELETE /api/categories…` | `catalog.admin` |
-| `GET /api/listings`, `GET /api/listings/{id}` | public |
-| `POST /api/listings`, `PUT/DELETE /api/listings/{id}` | `listings.write` (+ seller only) |
-| `GET /api/inventory/{listingId}`, `POST /api/inventory/batch`, `GET /api/inventory/{listingId}/history` | public |
-| `POST /api/inventory/{listingId}/reserve`, `/release`, `/sell` | `inventory.write` (+ availability rules) |
-| `POST /api/inventory`, `DELETE /api/inventory/{listingId}` | `catalog.admin` |
-| `GET /api/media/listings/{listingId}`, `GET /api/media/{id}`, `GET /api/media/{id}/content` | public |
-| `POST /api/media/listings/{listingId}`, `PUT …/order`, `DELETE /api/media/{id}` | `listings.write` (+ seller only) |
-| `GET /api/filters/*`, `POST /api/filters/validate`, `GET /api/search` | public |
-| `GET /api/users/{id}/summary` | public (name and campus only) |
-| `GET /api/users`, `GET /api/users/{id}`, `GET /api/users/me` | `users.read` |
-| `POST /api/users`, `PUT/DELETE /api/users/{id}` | `users.write` (+ self only) |
-| `GET /api/conversations`, `GET /api/conversations/{id}`, `GET /api/conversations/{id}/messages` | `messages.read` (+ participant only) |
-| `POST /api/conversations`, `POST /api/conversations/{id}/messages`, `POST /api/conversations/{id}/read` | `messages.write` (+ participant only) |
+| `dotnet build` warnings | 0 |
+| Unit tests | 163 passed |
+| Integration tests, all | 95 passed |
+| Integration tests, `Auth/` folder | 62 passed |
 
-The same mapping is published in `docs/swagger.json`: each protected operation lists its `oauth2` scope plus `401`/`403` responses.
+What the `Auth/` tests prove (`tests/CampusMarketplace.IntegrationTests/Auth/`):
 
-Responses: no token, or a token that fails validation → **401** with `WWW-Authenticate: Bearer`. A valid token without the policy's scope, or a caller who doesn't own the resource → **403**.
+| Case | Expected | Verified on |
+|---|---|---|
+| No token | 401 with `WWW-Authenticate: Bearer` | every protected endpoint |
+| Expired token | 401 | every protected endpoint |
+| Not-yet-valid, wrong issuer, wrong audience | 401 | `POST /api/listings`, each against a valid control |
+| Bad signature, unsigned (`alg: none`) | 401 | every protected endpoint |
+| Malformed, truncated, no `sub`, non-Bearer scheme | 401 | `POST /api/listings` / `GET /api/conversations` |
+| Valid token, no scope | 403 | every protected endpoint |
+| Valid token, only other scopes | 403 | every protected endpoint |
+| Lookalike scope (`listings.writer`, `LISTINGS.WRITE`, ...) | 403 | `POST /api/listings` |
+| Required scope | not 401/403 | every protected endpoint |
+| No token on a public endpoint | 200 | all public collection endpoints, and never 401/403 on any public action |
+| Another user's id sent in body, query and headers | ignored; the token `sub` acts | profile, listing, reservation, conversation, plus a buyer cannot sell as the seller |
 
-## 4. Secrets
+The protected-endpoint list is built from the application's own action descriptors, so a new endpoint is covered without editing the tests.
 
-- The API holds **no** secrets for authentication. It downloads Keycloak's public signing keys. The old `Jwt:SigningKey` is gone from `appsettings.Development.json`.
-- All three clients are public PKCE clients, so no client secret exists to leak into a mobile or browser app.
-- Keycloak's admin credentials come from a git-ignored `.env` (template: `.env.example`). `docker-compose.yml` refuses to start without them.
-- `deploy/keycloak/campusly-realm.json` contains configuration only: no users, passwords, or secrets. Developers self-register on the Keycloak login page.
-- Production: point `Authentication:Authority` at the production realm through environment configuration. Keep `RequireHttpsMetadata=true`. Nothing in source control is a production credential.
+**Mutation check.** Each change below was made temporarily in `AuthenticationSetup.cs`, the auth tests were run, and the file was restored:
 
-## 5. Running it locally
+| Change | Tests that fail |
+|---|---|
+| `ValidateIssuer = false` | wrong-issuer |
+| `ValidateAudience = false` | wrong-audience |
+| `ValidateLifetime = false` | expired, not-yet-valid |
+| `RequireSignedTokens = false` | unsigned (`alg: none`) |
+| Remove the `sub` check | no-subject |
+
+## 6. Known gaps
+
+Found while writing this document; none is fixed by it.
+
+1. **Profile update and delete are not limited to the owner.** `PUT` and `DELETE /api/users/{id}` act on the id in the URL and only require `users.write`; nothing compares that id with the caller's `sub`. Any signed-in student with that scope can edit or deactivate another student's profile. (`Create` is safe: the id and email always come from the token.) Needs an ownership check in `UserService.Update` / `Delete` plus a test in `Auth/AuthorizationTests`.
+2. **Clock skew is the library default (5 minutes) in production**, so a token is accepted up to five minutes after `exp`. Setting `TokenValidationParameters.ClockSkew` to about 30 seconds would tighten this; the tests already run with zero skew.
+3. **Allowed algorithms are not pinned in code.** Unsigned tokens and tokens that do not verify against the realm's keys are rejected, but setting `ValidAlgorithms = [RS256]` would make the intent explicit.
+
+## 7. Running it locally
 
 ```powershell
-Copy-Item .env.example .env            # then set KEYCLOAK_ADMIN_PASSWORD in .env
-docker compose up -d keycloak          # imports realm "campusly" on first start
-dotnet run --project src/CampusMarketplace.Api --launch-profile http
+docker compose -f deploy/keycloak/docker-compose.yml up -d   # needs KEYCLOAK_ADMIN_USERNAME / KEYCLOAK_ADMIN_PASSWORD
+dotnet run --project src/CampusMarketplace.Api               # Development points at the local realm
+./scripts/get-dev-token.ps1                                  # PKCE sign-in in the browser; prints an access token
 ```
 
-- **Swagger UI**: open `http://localhost:5000/swagger`, click **Authorize**, tick the scopes you need, and sign in (register a new account on the Keycloak page the first time). Then call `POST /api/users` once to create your profile.
-- **`.http` files / curl**: `./scripts/get-dev-token.ps1 [-Scopes "catalog.admin"]` opens the browser, completes code + PKCE on `http://localhost:5555/callback`, and prints an access token.
-- Tokens live for 5 minutes (realm `accessTokenLifespan`).
-
-Known limitation: any signed-in user can request `catalog.admin` from the Swagger and CLI clients in the dev realm. Production should restrict that scope, for example by granting it only to members of an admin role or group in Keycloak.
-
-## 6. Automated verification
-
-`tests/CampusMarketplace.IntegrationTests` runs the real API (`WebApplicationFactory`) with the production JWT bearer handler and validation parameters. The test host replaces only the discovery document, trusting a test issuer and a test RSA key, and mints real RS256 tokens (`TestTokens`). So signature, issuer, audience and lifetime checks run exactly as in production.
-
-| Requirement | Test(s) | Result |
-|---|---|---|
-| Protected request without a token → 401 | `ProtectedEndpoint_NoToken_Returns401` ×5 endpoints (also asserts `WWW-Authenticate: Bearer`) | Pass |
-| Invalid, expired, wrong-issuer, wrong-audience token → rejected | `ProtectedEndpoint_InvalidToken_Returns401` ×7: expired, wrong issuer, wrong audience, wrong signing key (same `kid`), unsigned (`alg: none`), malformed, no `sub` | Pass |
-| Valid token lacking the scope → 403 | `ProtectedEndpoint_ValidTokenWithoutRequiredScope_Returns403`, `ScopeMatching_IsExactNotPrefix` | Pass |
-| Required scope grants access, a different scope does not | `ReadEndpoint_RequiredScopeGrantsAccess_DifferentScopeDoesNot` (`messages.read` vs `messages.write`), `WriteEndpoint_RequiredScopeGrantsAccess_DifferentScopeDoesNot` (`catalog.admin` vs `listings.write`) | Pass |
-| Public endpoints work without a token | `PublicEndpoint_NoToken_Returns200` ×5 (`/health`, categories, listings, search, filters) | Pass |
-| Identity comes from the token, not the request | `CreateListing_SellerIdInBody_IsIgnoredInFavourOfTokenSubject`, `GetMe_ValidToken_ReturnsProfileLinkedToSubject`, `Conversation_BuyerAndSeller_ExchangeMessagesAsTokenSubjects` | Pass |
-| Resource ownership on top of scopes | `UpdateListing_ByAnotherUserWithScope_Returns403`, `ScopedRequest_WithoutMarketplaceProfile_Returns403WithGuidance`, buyer-cannot-sell step in `UpdateListing_AfterSale_Returns409` | Pass |
-
-Last run (2026-10-16): `dotnet test CampusMarketplace.sln`. **Unit tests 83/83 passed, integration tests 29/29 passed.**
-
-To check that the tests are meaningful, issuer and audience validation were temporarily turned off. Exactly the `wrong-issuer` and `wrong-audience` cases then failed (27/29 passed), and the setting was restored.
-
-The flow was also exercised end to end against a real Keycloak 26.3 container (realm import above):
-
-- an authorization request without PKCE was refused (`Missing parameter: code_challenge_method`);
-- a code + PKCE login produced an RS256 token with `aud: campusly-api`, the requested scopes, and `sub`;
-- the API returned 401 without a token, 403 for `POST /api/listings` with only `messages.read`, 201 with `listings.write`, and 401 for a token with a tampered signature;
-- `scripts/get-dev-token.ps1` completed the browser flow and returned a token.
+Swagger UI (`/swagger`) has an **Authorize** button that signs in through `campusly-swagger`. The realm export in `deploy/keycloak/campusly-realm.json` is development-only and contains no passwords: set them in the Keycloak admin console.

@@ -8,6 +8,7 @@ namespace CampusMarketplace.Data.Configurations
     {
         public void Configure(EntityTypeBuilder<Message> builder)
         {
+            builder.Property(m => m.Body).IsRequired().HasMaxLength(2000);
             builder.HasIndex(m => new { m.ConversationId, m.SentAt });
         }
     }

@@ -1,52 +1,45 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.IdentityModel.Tokens;
 
 namespace CampusMarketplace.Api.Authorization
 {
+    // The API is a resource server only: Keycloak issues the tokens, this validates them.
     public static class AuthenticationSetup
     {
         public static IServiceCollection AddCampuslyAuthentication(this IServiceCollection services, IConfiguration configuration)
         {
-            var authority = configuration["Authentication:Authority"];
-            var audience = configuration["Authentication:Audience"];
+            var section = configuration.GetSection("Authentication");
+            var authority = section["Authority"];
+            var audience = section["Audience"];
             if (string.IsNullOrWhiteSpace(authority) || string.IsNullOrWhiteSpace(audience))
             {
-                throw new InvalidOperationException("Authentication:Authority and Authentication:Audience must be configured (appsettings.<Environment>.json, user-secrets, or environment variables).");
+                throw new InvalidOperationException("Authentication:Authority and Authentication:Audience must be configured.");
             }
 
-            services
-                .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer(options =>
                 {
-                    // Signing keys and the expected issuer come from the authority's OIDC discovery document.
                     options.Authority = authority;
                     options.Audience = audience;
-                    options.RequireHttpsMetadata = configuration.GetValue("Authentication:RequireHttpsMetadata", true);
-
-                    // Keep raw claim names ("sub", "scope") instead of the legacy WS-* URIs.
+                    options.RequireHttpsMetadata = section.GetValue("RequireHttpsMetadata", true);
+                    // Keep raw JWT claim names (`sub`, `scope`, `email`) instead of the WS-Fed URIs.
                     options.MapInboundClaims = false;
 
-                    options.TokenValidationParameters = new TokenValidationParameters
-                    {
-                        ValidateIssuer = true,
-                        ValidateAudience = true,
-                        ValidateLifetime = true,
-                        ValidateIssuerSigningKey = true,
-                        RequireSignedTokens = true,
-                        RequireExpirationTime = true,
-                        ClockSkew = TimeSpan.FromSeconds(30),
-                        NameClaimType = "sub"
-                    };
+                    options.TokenValidationParameters.ValidateIssuer = true;
+                    options.TokenValidationParameters.ValidateAudience = true;
+                    options.TokenValidationParameters.ValidateLifetime = true;
+                    options.TokenValidationParameters.ValidateIssuerSigningKey = true;
+                    options.TokenValidationParameters.RequireExpirationTime = true;
+                    options.TokenValidationParameters.RequireSignedTokens = true;
+                    options.TokenValidationParameters.NameClaimType = "sub";
 
-                    // Every caller identity is derived from "sub"; a token without one (e.g. client credentials) is not a user.
                     options.Events = new JwtBearerEvents
                     {
                         OnTokenValidated = context =>
                         {
                             if (string.IsNullOrWhiteSpace(context.Principal?.FindFirst("sub")?.Value))
                             {
-                                context.Fail("The access token has no subject (sub) claim.");
+                                context.Fail("The access token has no `sub` claim.");
                             }
 
                             return Task.CompletedTask;
@@ -54,33 +47,23 @@ namespace CampusMarketplace.Api.Authorization
                     };
                 });
 
+            services.AddAuthorizationBuilder()
+                .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+                .AddScopePolicies();
+
             return services;
         }
 
-        public static IServiceCollection AddCampuslyAuthorization(this IServiceCollection services)
+        private static AuthorizationBuilder AddScopePolicies(this AuthorizationBuilder builder)
         {
-            services.AddAuthorization(options =>
+            foreach (var scope in Scopes.All)
             {
-                foreach (var scope in Scopes.All)
-                {
-                    options.AddPolicy(scope, policy => policy
-                        .RequireAuthenticatedUser()
-                        .RequireAssertion(context => HasScope(context, scope)));
-                }
+                builder.AddPolicy(scope, policy => policy
+                    .RequireAuthenticatedUser()
+                    .RequireAssertion(context => Scopes.HasScope(context.User, scope)));
+            }
 
-                // Endpoints without an explicit [Authorize] or [AllowAnonymous] still require a signed-in caller.
-                options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
-            });
-
-            return services;
-        }
-
-        // Keycloak (and RFC 9068) put scopes in one space-delimited "scope" claim; some providers emit one claim per scope.
-        private static bool HasScope(AuthorizationHandlerContext context, string requiredScope)
-        {
-            return context.User.FindAll("scope")
-                .SelectMany(claim => claim.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-                .Contains(requiredScope, StringComparer.Ordinal);
+            return builder;
         }
     }
 }

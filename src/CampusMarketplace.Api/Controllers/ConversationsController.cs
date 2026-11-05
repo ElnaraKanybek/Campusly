@@ -1,9 +1,9 @@
 using CampusMarketplace.Api.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Api.Services;
 using CampusMarketplace.Domain.Entities;
 using CampusMarketplace.Domain.Exceptions;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CampusMarketplace.Api.Controllers
@@ -18,16 +18,12 @@ namespace CampusMarketplace.Api.Controllers
         {
             try
             {
-                var conversations = await service.GetForCurrentUser();
+                var conversations = await service.GetForUser();
                 return Ok(conversations.Select(c => c.ToDto()).ToList());
             }
-            catch (InvalidOperationException exception)
+            catch (UnauthorizedAccessException exception)
             {
-                return BadRequest(new { error = exception.Message });
-            }
-            catch (ForbiddenException exception)
-            {
-                return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+                return Unauthorized(new { error = exception.Message });
             }
         }
 
@@ -48,6 +44,10 @@ namespace CampusMarketplace.Api.Controllers
             catch (ForbiddenException exception)
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+            }
+            catch (UnauthorizedAccessException exception)
+            {
+                return Unauthorized(new { error = exception.Message });
             }
         }
 
@@ -77,9 +77,9 @@ namespace CampusMarketplace.Api.Controllers
             {
                 return Conflict(new { error = exception.Message });
             }
-            catch (ForbiddenException exception)
+            catch (UnauthorizedAccessException exception)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+                return Unauthorized(new { error = exception.Message });
             }
         }
 
@@ -105,6 +105,10 @@ namespace CampusMarketplace.Api.Controllers
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
             }
+            catch (UnauthorizedAccessException exception)
+            {
+                return Unauthorized(new { error = exception.Message });
+            }
         }
 
         [Authorize(Policy = Scopes.MessagesWrite)]
@@ -129,6 +133,10 @@ namespace CampusMarketplace.Api.Controllers
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
             }
+            catch (UnauthorizedAccessException exception)
+            {
+                return Unauthorized(new { error = exception.Message });
+            }
         }
 
         [Authorize(Policy = Scopes.MessagesWrite)]
@@ -148,6 +156,10 @@ namespace CampusMarketplace.Api.Controllers
             catch (ForbiddenException exception)
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+            }
+            catch (UnauthorizedAccessException exception)
+            {
+                return Unauthorized(new { error = exception.Message });
             }
         }
     }

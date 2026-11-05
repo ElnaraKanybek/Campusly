@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace CampusMarketplace.Api.Migrations
+namespace CampusMarketplace.Data.Migrations
 {
     [DbContext(typeof(CampusMarketplaceDbContext))]
     [Migration("20260923185208_InitialCreate")]

@@ -2,7 +2,9 @@ using CampusMarketplace.Api.Authorization;
 using CampusMarketplace.Api.Services;
 using CampusMarketplace.Data.Context;
 using CampusMarketplace.Data.Repositories;
+using CampusMarketplace.Data.Storage;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
 using System.Text.Json.Serialization;
 
 namespace CampusMarketplace.Api
@@ -16,17 +18,42 @@ namespace CampusMarketplace.Api
             builder.Services.AddControllers()
                 .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
             builder.Services.AddEndpointsApiExplorer();
-            builder.Services.AddCampuslySwagger(builder.Configuration);
+            builder.Services.AddSwaggerGen(options =>
+            {
+                var swagger = builder.Configuration.GetSection("Swagger");
+                var authorizationUrl = swagger["AuthorizationUrl"];
+                var tokenUrl = swagger["TokenUrl"];
 
-            builder.Services.AddCampuslyAuthentication(builder.Configuration);
-            builder.Services.AddCampuslyAuthorization();
-            builder.Services.AddHttpContextAccessor();
-            builder.Services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
+                if (string.IsNullOrWhiteSpace(authorizationUrl) || string.IsNullOrWhiteSpace(tokenUrl))
+                {
+                    return;
+                }
+
+                options.AddSecurityDefinition(SecurityRequirementOperationFilter.SchemeName, new OpenApiSecurityScheme
+                {
+                    Type = SecuritySchemeType.OAuth2,
+                    Flows = new OpenApiOAuthFlows
+                    {
+                        AuthorizationCode = new OpenApiOAuthFlow
+                        {
+                            AuthorizationUrl = new Uri(authorizationUrl),
+                            TokenUrl = new Uri(tokenUrl),
+                            Scopes = Scopes.All.ToDictionary(scope => scope, scope => scope)
+                        }
+                    }
+                });
+
+                options.OperationFilter<SecurityRequirementOperationFilter>();
+            });
 
             builder.Services.AddDbContext<CampusMarketplaceDbContext>(options =>
                 options.UseSqlServer(builder.Configuration.GetConnectionString("CampusMarketplaceDatabase")));
 
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+            builder.Services.AddCampuslyAuthentication(builder.Configuration);
+            builder.Services.AddHttpContextAccessor();
+            builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
             builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
             builder.Services.AddScoped<ICategoryService, CategoryService>();
@@ -55,6 +82,11 @@ namespace CampusMarketplace.Api
             builder.Services.AddScoped<IMessageRepository, MessageRepository>();
             builder.Services.AddScoped<IConversationService, ConversationService>();
 
+            // Only the configured client origins may call the API from a browser; an empty list allows none.
+            var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+            builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
+                policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
+
             var app = builder.Build();
 
             if (app.Environment.IsDevelopment())
@@ -65,12 +97,21 @@ namespace CampusMarketplace.Api
                 }
 
                 app.UseSwagger();
-                app.UseSwaggerUI(options => options.ConfigureCampuslyOAuth(app.Configuration));
+                app.UseSwaggerUI(options =>
+                {
+                    var clientId = builder.Configuration["Swagger:OAuthClientId"];
+                    if (!string.IsNullOrWhiteSpace(clientId))
+                    {
+                        options.OAuthClientId(clientId);
+                        options.OAuthUsePkce();
+                    }
+                });
             }
 
             app.UseHttpsRedirection();
 
-            // Authentication must run first so authorization sees the validated principal.
+            app.UseCors();
+
             app.UseAuthentication();
             app.UseAuthorization();
 

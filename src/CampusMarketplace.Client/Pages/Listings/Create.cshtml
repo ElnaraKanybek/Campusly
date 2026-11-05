@@ -1,0 +1,19 @@
+@page "/listings/new"
+@model CampusMarketplace.Client.Pages.Listings.CreateModel
+@{
+    ViewData["Title"] = "New listing";
+}
+<h1>New listing</h1>
+
+@if (Model.Error is not null)
+{
+    <p class="error" role="alert">@Model.Error</p>
+}
+@if (Model.NoProfile)
+{
+    <p><a asp-page="/Profile/Create">Create your profile</a> first, then post your listing.</p>
+}
+<form method="post">
+    @await Html.PartialAsync("_ListingFields", Model.Form)
+    <button type="submit">Post listing</button>
+</form>

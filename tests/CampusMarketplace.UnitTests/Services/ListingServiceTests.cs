@@ -1,3 +1,4 @@
+using CampusMarketplace.Api.Authorization;
 using CampusMarketplace.Api.Contracts;
 using CampusMarketplace.Api.Services;
 using CampusMarketplace.Data.Repositories;
@@ -19,8 +20,9 @@ namespace CampusMarketplace.UnitTests.Services
         private readonly IUserService userService = Substitute.For<IUserService>();
         private readonly IInventoryService inventoryService = Substitute.For<IInventoryService>();
         private readonly IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
-        private readonly ListingService service;
+        private readonly ICurrentUser currentUser = Substitute.For<ICurrentUser>();
         private readonly Guid sellerId = Guid.NewGuid();
+        private readonly ListingService service;
 
         public ListingServiceTests()
         {
@@ -28,20 +30,21 @@ namespace CampusMarketplace.UnitTests.Services
             categoryService.GetById(InactiveCategoryId).Returns(new Category { Id = InactiveCategoryId, IsActive = false });
             unitOfWork.InTransaction(Arg.Any<Func<Task<Listing>>>()).Returns(call => call.Arg<Func<Task<Listing>>>()());
             unitOfWork.InTransaction(Arg.Any<Func<Task<bool>>>()).Returns(call => call.Arg<Func<Task<bool>>>()());
-            // The signed-in caller is the seller unless a test says otherwise.
-            userService.RequireCurrent().Returns(new UserProfile { Id = sellerId, IsActive = true });
-            service = new ListingService(repository, categoryService, userService, inventoryService, unitOfWork);
+            service = new ListingService(repository, categoryService, userService, inventoryService, unitOfWork, currentUser);
         }
 
         [Fact]
         public async Task Create_ValidRequest_AddsListingAndAvailability()
         {
+            userService.RequireCurrent().Returns(new UserProfile { Id = sellerId, IsActive = true });
+
             var listing = await service.Create(new CreateListingRequest("  TI-84 Calculator  ", "Works", 40m, ItemCondition.Good, ActiveCategoryId, " North "));
 
             Assert.Equal("TI-84 Calculator", listing.Title);
             Assert.Equal("North", listing.Campus);
+            Assert.Equal(sellerId, listing.SellerId);
             await repository.Received(1).Add(listing);
-            await inventoryService.Received(1).Create(Arg.Is<CreateAvailabilityRequest>(r => r.ListingId == listing.Id && r.SellerId == sellerId));
+            await inventoryService.Received(1).CreateForListing(listing.Id, sellerId);
         }
 
         [Theory]
@@ -68,45 +71,16 @@ namespace CampusMarketplace.UnitTests.Services
         }
 
         [Fact]
-        public async Task Create_CallerWithoutProfile_ThrowsForbiddenAndAddsNothing()
+        public async Task Create_CallerHasNoProfile_ThrowsNotFoundAndWritesNothing()
         {
-            userService.RequireCurrent().ThrowsAsync(new ForbiddenException("No marketplace profile."));
+            userService.RequireCurrent().ThrowsAsync(new NotFoundException("You don't have a profile yet. Create one with POST /api/users first."));
             var request = new CreateListingRequest("Desk lamp", "", 10m, ItemCondition.Fair, ActiveCategoryId, "North");
 
-            await Assert.ThrowsAsync<ForbiddenException>(() => service.Create(request));
+            var exception = await Assert.ThrowsAsync<NotFoundException>(() => service.Create(request));
+
+            Assert.Contains("profile", exception.Message);
             await repository.DidNotReceive().Add(Arg.Any<Listing>());
-        }
-
-        [Fact]
-        public async Task Create_ValidRequest_UsesCallerAsSeller()
-        {
-            var listing = await service.Create(new CreateListingRequest("Desk lamp", "", 10m, ItemCondition.Fair, ActiveCategoryId, "North"));
-
-            Assert.Equal(sellerId, listing.SellerId);
-        }
-
-        [Fact]
-        public async Task Update_ByNonSeller_ThrowsForbiddenAndLeavesListingUnchanged()
-        {
-            var listing = ExistingListing();
-            userService.RequireCurrent().Returns(new UserProfile { Id = Guid.NewGuid(), IsActive = true });
-
-            await Assert.ThrowsAsync<ForbiddenException>(() => service.Update(listing.Id, UpdateRequest("New title")));
-
-            Assert.Equal("Old title", listing.Title);
-            await repository.DidNotReceive().Update(Arg.Any<Listing>());
-        }
-
-        [Fact]
-        public async Task Delete_ByNonSeller_ThrowsForbiddenAndKeepsListing()
-        {
-            var listing = ExistingListing();
-            userService.RequireCurrent().Returns(new UserProfile { Id = Guid.NewGuid(), IsActive = true });
-
-            await Assert.ThrowsAsync<ForbiddenException>(() => service.Delete(listing.Id));
-
-            Assert.False(listing.IsDeleted);
-            await inventoryService.DidNotReceive().Delete(Arg.Any<Guid>());
+            await inventoryService.DidNotReceive().CreateForListing(Arg.Any<Guid>(), Arg.Any<Guid>());
         }
 
         [Theory]
@@ -193,6 +167,200 @@ namespace CampusMarketplace.UnitTests.Services
             await inventoryService.DidNotReceive().Delete(Arg.Any<Guid>());
         }
 
+        [Fact]
+        public async Task Create_SellerIsTheCallersOwnProfile_NotAnythingFromTheRequest()
+        {
+            userService.RequireCurrent().Returns(new UserProfile { Id = sellerId, IsActive = true });
+
+            var listing = await service.Create(new CreateListingRequest("Desk lamp", "Bright", 10m, ItemCondition.Fair, ActiveCategoryId, "North"));
+
+            Assert.Equal(sellerId, listing.SellerId);
+            await userService.Received(1).RequireCurrent();
+            await inventoryService.Received(1).CreateForListing(listing.Id, sellerId);
+        }
+
+        [Fact]
+        public async Task Create_WritesTheListingAndItsAvailabilityInsideOneTransaction()
+        {
+            userService.RequireCurrent().Returns(new UserProfile { Id = sellerId, IsActive = true });
+
+            await service.Create(new CreateListingRequest("Desk lamp", "Bright", 10m, ItemCondition.Fair, ActiveCategoryId, "North"));
+
+            await unitOfWork.Received(1).InTransaction(Arg.Any<Func<Task<Listing>>>());
+            await repository.Received(1).Add(Arg.Any<Listing>());
+            await inventoryService.Received(1).CreateForListing(Arg.Any<Guid>(), sellerId);
+        }
+
+        [Fact]
+        public async Task Create_AvailabilityFails_TheErrorReachesTheCallerSoTheTransactionRollsBack()
+        {
+            userService.RequireCurrent().Returns(new UserProfile { Id = sellerId, IsActive = true });
+            inventoryService.CreateForListing(Arg.Any<Guid>(), Arg.Any<Guid>()).ThrowsAsync(new ConflictException("Availability already exists."));
+
+            await Assert.ThrowsAsync<ConflictException>(() =>
+                service.Create(new CreateListingRequest("Desk lamp", "Bright", 10m, ItemCondition.Fair, ActiveCategoryId, "North")));
+        }
+
+        [Fact]
+        public async Task Create_UnknownCategory_Throws()
+        {
+            categoryService.GetById(999).Returns((Category?)null);
+
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                service.Create(new CreateListingRequest("Desk lamp", "", 10m, ItemCondition.Fair, 999, "North")));
+
+            Assert.Contains("does not exist", exception.Message);
+            await repository.DidNotReceive().Add(Arg.Any<Listing>());
+        }
+
+        [Fact]
+        public async Task Update_ByANonSeller_ThrowsForbiddenAndChangesNothing()
+        {
+            var listing = ExistingListing();
+            currentUser.UserId.Returns(Guid.NewGuid());
+
+            var exception = await Assert.ThrowsAsync<ForbiddenException>(() => service.Update(listing.Id, UpdateRequest("Hijacked")));
+
+            Assert.Equal("Only the seller can change this listing.", exception.Message);
+            Assert.Equal("Old title", listing.Title);
+            await repository.DidNotReceive().Update(Arg.Any<Listing>());
+        }
+
+        [Fact]
+        public async Task Update_ByANonSellerOnASoldListing_IsForbiddenNotConflict()
+        {
+            var listing = ExistingListing();
+            inventoryService.GetById(listing.Id).Returns(new ItemAvailability { ListingId = listing.Id, Status = AvailabilityStatus.Sold });
+            currentUser.UserId.Returns(Guid.NewGuid());
+
+            await Assert.ThrowsAsync<ForbiddenException>(() => service.Update(listing.Id, UpdateRequest("Hijacked")));
+            await inventoryService.DidNotReceive().GetById(Arg.Any<Guid>());
+        }
+
+        [Fact]
+        public async Task Update_CallerWithNoIdentity_ThrowsForbidden()
+        {
+            var listing = ExistingListing();
+            currentUser.UserId.Returns(Guid.Empty);
+
+            await Assert.ThrowsAsync<ForbiddenException>(() => service.Update(listing.Id, UpdateRequest("Anonymous edit")));
+        }
+
+        [Fact]
+        public async Task Update_UnknownListing_IsNotFoundForEveryoneSoItNeverLeaksOwnership()
+        {
+            currentUser.UserId.Returns(Guid.NewGuid());
+
+            Assert.Null(await service.Update(Guid.NewGuid(), UpdateRequest("Anything")));
+        }
+
+        [Fact]
+        public async Task Update_SameCategory_DoesNotLookTheCategoryUp()
+        {
+            var listing = ExistingListing();
+            categoryService.ClearReceivedCalls();
+
+            await service.Update(listing.Id, UpdateRequest("New title"));
+
+            await categoryService.DidNotReceive().GetById(Arg.Any<int>());
+        }
+
+        [Fact]
+        public async Task Update_MovingToAnActiveCategory_Succeeds()
+        {
+            var listing = ExistingListing();
+            categoryService.GetById(5).Returns(new Category { Id = 5, IsActive = true });
+
+            var updated = await service.Update(listing.Id, UpdateRequest("New title") with { CategoryId = 5 });
+
+            Assert.Equal(5, updated!.CategoryId);
+        }
+
+        [Fact]
+        public async Task Update_KeepsTheSellerAndTheCreationTime()
+        {
+            var listing = ExistingListing();
+            var createdAt = listing.CreatedAt;
+
+            var updated = await service.Update(listing.Id, UpdateRequest("New title"));
+
+            Assert.Equal(sellerId, updated!.SellerId);
+            Assert.Equal(createdAt, updated.CreatedAt);
+            Assert.True(updated.UpdatedAt >= DateTime.UtcNow.AddMinutes(-1));
+        }
+
+        [Fact]
+        public async Task Delete_ByANonSeller_ThrowsForbiddenAndDeletesNothing()
+        {
+            var listing = ExistingListing();
+            currentUser.UserId.Returns(Guid.NewGuid());
+
+            await Assert.ThrowsAsync<ForbiddenException>(() => service.Delete(listing.Id));
+
+            Assert.False(listing.IsDeleted);
+            await repository.DidNotReceive().Update(Arg.Any<Listing>());
+            await inventoryService.DidNotReceive().Delete(Arg.Any<Guid>());
+        }
+
+        [Fact]
+        public async Task Delete_CallerWithNoIdentity_ThrowsForbidden()
+        {
+            var listing = ExistingListing();
+            currentUser.UserId.Returns(Guid.Empty);
+
+            await Assert.ThrowsAsync<ForbiddenException>(() => service.Delete(listing.Id));
+        }
+
+        [Fact]
+        public async Task Delete_SellerOfASoldListing_StillSoftDeletes()
+        {
+            var listing = ExistingListing();
+            inventoryService.GetById(listing.Id).Returns(new ItemAvailability { ListingId = listing.Id, Status = AvailabilityStatus.Sold });
+
+            var deleted = await service.Delete(listing.Id);
+
+            Assert.True(deleted);
+            Assert.True(listing.IsDeleted);
+        }
+
+        [Fact]
+        public async Task Delete_RunsInsideATransactionWithTheAvailabilityRemoval()
+        {
+            var listing = ExistingListing();
+
+            await service.Delete(listing.Id);
+
+            await unitOfWork.Received(1).InTransaction(Arg.Any<Func<Task<bool>>>());
+            await repository.Received(1).Update(listing);
+            await inventoryService.Received(1).Delete(listing.Id);
+        }
+
+        [Fact]
+        public async Task Delete_AvailabilityRemovalFails_TheErrorReachesTheCallerSoTheTransactionRollsBack()
+        {
+            var listing = ExistingListing();
+            inventoryService.Delete(listing.Id).ThrowsAsync(new InvalidOperationException("could not remove"));
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.Delete(listing.Id));
+        }
+
+        [Fact]
+        public async Task GetById_Unknown_ReturnsNull()
+        {
+            Assert.Null(await service.GetById(Guid.NewGuid()));
+        }
+
+        [Fact]
+        public async Task GetAll_PassesTheFiltersStraightToTheRepository()
+        {
+            var seller = Guid.NewGuid();
+            repository.GetAll(seller, 3, "North").Returns([new Listing { Title = "Match" }]);
+
+            var result = await service.GetAll(seller, 3, "North");
+
+            Assert.Equal("Match", Assert.Single(result).Title);
+        }
+
         private Listing ExistingListing()
         {
             var listing = new Listing
@@ -206,6 +374,7 @@ namespace CampusMarketplace.UnitTests.Services
                 Campus = "North"
             };
             repository.GetById(listing.Id).Returns(listing);
+            currentUser.UserId.Returns(sellerId);
             return listing;
         }
 
