@@ -22,6 +22,8 @@ namespace CampusMarketplace.Api.Controllers
 
         [AllowAnonymous]
         [HttpGet("{id:guid}")]
+        [ProducesResponseType<ListingItemDto>(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<ListingItemDto>> Get(Guid id)
         {
             var listing = await service.GetById(id);
@@ -35,6 +37,9 @@ namespace CampusMarketplace.Api.Controllers
 
         [Authorize(Policy = Scopes.ListingsWrite)]
         [HttpPost]
+        [ProducesResponseType<ListingItemDto>(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<ListingItemDto>> Post(CreateListingRequest request)
         {
             try
@@ -59,6 +64,8 @@ namespace CampusMarketplace.Api.Controllers
         [Authorize(Policy = Scopes.ListingsWrite)]
         [HttpPut("{id:guid}")]
         [ProducesResponseType<ListingItemDto>(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         public async Task<ActionResult<ListingItemDto>> Update(Guid id, UpdateListingRequest request)
         {
@@ -92,6 +99,8 @@ namespace CampusMarketplace.Api.Controllers
 
         [Authorize(Policy = Scopes.ListingsWrite)]
         [HttpDelete("{id:guid}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> Delete(Guid id)
         {
             try

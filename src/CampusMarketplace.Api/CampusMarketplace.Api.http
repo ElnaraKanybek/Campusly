@@ -241,6 +241,121 @@ Content-Type: application/json
 
 ###
 
+# ----- ownership, scopes and error cases (the listing above still exists) -----
+
+# Expect 404: unknown listing, for a read.
+GET {{CampusMarketplace.Api_HostAddress}}/api/listings/00000000-0000-0000-0000-000000000001
+Accept: application/json
+
+###
+
+# Expect 403: only the seller can edit. The buyer is another user.
+PUT {{CampusMarketplace.Api_HostAddress}}/api/listings/{{createListing.response.body.$.id}}
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{
+  "title": "Not my listing",
+  "description": "Trying to edit someone else's listing.",
+  "price": 1.00,
+  "condition": "Good",
+  "categoryId": 1,
+  "campus": "Downtown"
+}
+
+###
+
+# Expect 403: only the seller can delete.
+DELETE {{CampusMarketplace.Api_HostAddress}}/api/listings/{{createListing.response.body.$.id}}
+Authorization: Bearer {{buyerToken}}
+
+###
+
+# Expect 403: a valid token without the listings.write scope (the admin token only has catalog.admin).
+POST {{CampusMarketplace.Api_HostAddress}}/api/listings
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "Wrong scope",
+  "description": "This token cannot post listings.",
+  "price": 10.00,
+  "condition": "Good",
+  "categoryId": 1,
+  "campus": "Downtown"
+}
+
+###
+
+# Expect 401: no token.
+POST {{CampusMarketplace.Api_HostAddress}}/api/listings
+Content-Type: application/json
+
+{
+  "title": "No token",
+  "description": "Anonymous callers cannot post listings.",
+  "price": 10.00,
+  "condition": "Good",
+  "categoryId": 1,
+  "campus": "Downtown"
+}
+
+###
+
+# Expect 400 with { "error": ... }: the title is too short.
+PUT {{CampusMarketplace.Api_HostAddress}}/api/listings/{{createListing.response.body.$.id}}
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "title": "ab",
+  "description": "Too short a title.",
+  "price": 39.99,
+  "condition": "Good",
+  "categoryId": 1,
+  "campus": "Downtown"
+}
+
+###
+
+# Expect 400: the category does not exist.
+POST {{CampusMarketplace.Api_HostAddress}}/api/listings
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "title": "Unknown category",
+  "description": "Category 9999 does not exist.",
+  "price": 10.00,
+  "condition": "Good",
+  "categoryId": 9999,
+  "campus": "Downtown"
+}
+
+###
+
+# Expect 404: unknown listing, for an edit and for a delete.
+PUT {{CampusMarketplace.Api_HostAddress}}/api/listings/00000000-0000-0000-0000-000000000001
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "title": "Nothing here",
+  "description": "No such listing.",
+  "price": 10.00,
+  "condition": "Good",
+  "categoryId": 1,
+  "campus": "Downtown"
+}
+
+###
+
+DELETE {{CampusMarketplace.Api_HostAddress}}/api/listings/00000000-0000-0000-0000-000000000001
+Authorization: Bearer {{sellerToken}}
+
+###
+
+# Expect 204: the seller deletes their own listing (soft delete; the availability row goes with it).
 DELETE {{CampusMarketplace.Api_HostAddress}}/api/listings/{{createListing.response.body.$.id}}
 Authorization: Bearer {{sellerToken}}
 
