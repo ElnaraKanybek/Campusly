@@ -33,6 +33,19 @@
         </section>
     }
 
+    @* Message seller: signed-out users are sent to sign in, and the seller never sees the button on their own listing. *@
+    @if (User.Identity?.IsAuthenticated != true)
+    {
+        <p><a href="/signin?returnUrl=@Uri.EscapeDataString(Request.Path)">Sign in</a> to message the seller.</p>
+    }
+    else if (!string.Equals(User.FindFirst("sub")?.Value, listing.SellerId.ToString(), StringComparison.OrdinalIgnoreCase))
+    {
+        <form method="post" asp-page="/Conversations/Start" class="message-seller">
+            <input type="hidden" name="listingId" value="@listing.Id" />
+            <button type="submit">Message seller</button>
+        </form>
+    }
+
     @if (!string.IsNullOrEmpty(Model.Notice))
     {
         <p class="notice @Model.NoticeKind" role="status">@Model.Notice</p>
