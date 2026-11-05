@@ -1,6 +1,6 @@
 # Search screen and filter panel (frontend)
 
-Status: proposed
+Status: implemented (PR #110; manual API checks pending)
 Created: 2026-11-04
 Issues: #43 (filter panel, story #38) and #50 (search screen, story #45). #50 depends on #43, so they ship together in one PR with one commit each.
 
@@ -35,14 +35,15 @@ No change. Uses `GET /api/filters/options`, `POST /api/filters/validate`, `GET /
 None.
 
 ## Tasks
-1. [ ] **#43:** `ApiResult<T>` + `GetResult`/`PostResult`; `FiltersApi` (options, validate); filter panel partial (`_FilterPanel`) with condition, campus, category, price presets and custom min/max with inline errors; error state with retry. Unit tests for the result mapping and the helper that builds the criteria.
-2. [ ] **#50:** `SearchApi`; `Search.cshtml(.cs)`, `_ResultCard`, sort selector, paging, empty/400/network states, `wwwroot/search.js` debounce, CSS. Unit tests for the query/paging helpers.
-3. [ ] **Manual run** against the local API (Docker SQL): search with filters, a 400 case, an empty case, JS off.
-4. [ ] **Gate 3:** run the Code Review agent before opening the PR.
+1. [x] **#43:** `ApiResult<T>` + `GetResult`/`PostResult`; `FiltersApi` (options, validate); filter panel partial (`_FilterPanel`) with condition, campus, category, price presets and custom min/max with inline errors; error state with retry. Unit tests for the result mapping and the helper that builds the criteria.
+2. [x] **#50:** `SearchApi`; `Search.cshtml(.cs)`, `_ResultCard`, sort selector, paging, empty/400/network states, `wwwroot/search.js` debounce, CSS. Unit tests for the query/paging helpers.
+3. [ ] **Manual run** against the local API (Docker SQL): search with filters, a 400 case, an empty case, JS off. Pending because LocalDB is unsupported on this macOS host.
+4. [x] **Gate 3:** run the Code Review agent before opening the PR.
 
 ## Validation
-- `dotnet build`: 0 warnings (Client included). `dotnet test`: all pass.
-- Manual: `/search` signed out; each acceptance criterion in #43 and #50 checked and listed in the PR.
+- `dotnet build CampusMarketplace.sln`: passed with 0 warnings and 0 errors.
+- Unit tests: 639 passed. The full solution run's integration tests could not pass on this macOS host because 329 failures report LocalDB unsupported; one unrelated listing-detail test also expected 200 but received 404.
+- Manual `/search` checks remain pending because LocalDB is unavailable. GitHub reports PR #110 as mergeable; no CI checks are configured for its branch.
 
 ## Risks / open questions
 - **#57 not in this PR.** It needs the listing form (#29) to put the photo manager in, and #29 is still open (as is #8, in PR #106). The detail-page gallery alone could be done, but the ticket is one deliverable; I'd do #57 after #29 lands.
