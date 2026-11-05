@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\CampusMarketplace.Api\CampusMarketplace.Api.csproj" />
+    <ProjectReference Include="..\..\src\CampusMarketplace.Client\CampusMarketplace.Client.csproj" />
   </ItemGroup>
 
 </Project>

@@ -8,7 +8,7 @@ namespace CampusMarketplace.Data.Repositories
     {
         public async Task<List<MediaAsset>> GetByListing(Guid listingId)
         {
-            return await context.MediaAssets
+            return await context.MediaAssets.AsNoTracking()
                 .Where(m => m.ListingId == listingId)
                 .OrderBy(m => m.DisplayOrder)
                 .ToListAsync();

@@ -1,0 +1,11 @@
+@page "/signed-in"
+@model CampusMarketplace.Client.Pages.SignedInModel
+@{
+    ViewData["Title"] = "Signing in";
+}
+<h1>Signing you in</h1>
+@if (Model.Problem is not null)
+{
+    <p class="error" role="alert">@Model.Problem</p>
+    <p><a href="/signin">Try again</a> or <a href="/signout">sign out</a>.</p>
+}

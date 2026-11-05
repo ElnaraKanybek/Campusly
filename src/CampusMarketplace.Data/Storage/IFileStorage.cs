@@ -1,4 +1,4 @@
-namespace CampusMarketplace.Data.Repositories
+namespace CampusMarketplace.Data.Storage
 {
     public interface IFileStorage
     {

@@ -28,7 +28,7 @@ Migrations apply automatically on startup in Development. `Authentication:Author
 Three projects, dependencies strictly one-way **Api → Data → Domain**:
 
 - `CampusMarketplace.Domain` — `Entities/`, `Enums/`, `Exceptions/`, `Services/` (pure static rule classes such as `ListingRules`, `AvailabilityRules`). **Zero package or project references**: no EF Core, no ASP.NET Core.
-- `CampusMarketplace.Data` — `Context/` (DbContext), `Configurations/` (`IEntityTypeConfiguration<T>` per entity), `Repositories/` (interfaces + EF implementations, `IUnitOfWork`, `IFileStorage`), `Migrations/`. References Domain only; never ASP.NET Core.
+- `CampusMarketplace.Data` — `Context/` (DbContext), `Configurations/` (`IEntityTypeConfiguration<T>` per entity), `Repositories/` (interfaces + EF implementations, `IUnitOfWork`), `Storage/` (`IFileStorage` + `LocalFileStorage`), `Migrations/`. References Domain only; never ASP.NET Core.
 - `CampusMarketplace.Api` — `Controllers/`, `Contracts/` (DTOs), `Services/` (application services), `Program.cs`, appsettings.
 
 Within that, code is organised by **feature area**: Controller → Service interface → Repository → `CampusMarketplaceDbContext`. Areas: Users, Categories, Listings, Inventory, Filters, Search, Media, Messaging (Conversations). Each area owns its controller, service, repositories, and tables. **Another area may only call it through its service interface — never its repository or DbSet.** The single sanctioned exception: `SearchRepository` reads `Listings` directly (read-only).

@@ -2,6 +2,29 @@
 
 Code Review agent findings per pull request (`.github/agents/reviewer.agent.md` → `.github/skills/validate/SKILL.md`). The review runs in a fresh, read-only agent session on the PR branch diff; fixes are applied afterwards by the author with the user's approval.
 
+## Branch `feature/milestone-3/52-media`: Media story (#52: #53, #54, #55, #56, #58)
+
+Reviewed 2026-11-04 on commit `1abc7fb`, before the PR was opened.
+
+- **Build:** 0 warnings. **Tests:** 525 unit and 343 integration passed, none skipped. **Pending model changes:** none. **swagger.json:** matches the code.
+- **Acceptance criteria:** all backend criteria for #52, #53, #54, #55, #56 and #58 met. The frontend criterion (#57) is waiting on the Client project (#69).
+- **Probes through the test server:**
+  - 40 MB upload → 400. A missing `file` field → 400 in ProblemDetails shape. Two `file` parts → 201 (the first is used). A urlencoded or JSON body → 415.
+  - Reorder with a null body, `{}` or another listing's ids → 400. A non-seller delete → 403. Delete for a soft-deleted listing → 404.
+  - No request returned 500.
+- **Verdict:** approve.
+
+| # | File | Issue | Severity | Status |
+|---|---|---|---|---|
+| 1 | `MediaEndpointsTests.cs` | `OpenStoredFile` returned an undisposed `FileStream`, which locks the file against delete on Windows | low | Fixed: `StoredFileExists` disposes the stream |
+| 2 | `MediaService.Upload` | `Save` was outside the try, so a partial file stayed behind if the write failed | low | Fixed: `Save` is inside the try and the catch deletes the file. Unit test `Upload_StorageSaveFails_DeletesThePartialFileAndNeverAddsTheRecord`. |
+| 3 | `MediaService.Upload` | Concurrent uploads can pass the 8-image cap or give duplicate `DisplayOrder` values | low | Accepted: the cap race is documented in the plan. Closing it needs a unique index on `(ListingId, DisplayOrder)`, a schema change. |
+| 4 | `MediaController.GetByListing` | No `ProducesResponseType(200)` | low | Fixed. `swagger.json` is unchanged. |
+| 5 | `MediaController.GetContent` | No `nosniff` header; images of soft-deleted listings are still served | low | Accepted: the type is signature-checked at upload and public reads are a requirement |
+| 6 | Kestrel | The default 30 MB body limit applies before our 5 MB check, so a very large body gets 413 | low | Accepted: documented in the plan; uploads need `listings.write` |
+
+**After the fixes** (not re-reviewed by the agent): build 0 warnings, 526 unit tests and 343 integration tests passed, none skipped.
+
 ## Branch `feature/milestone-3/45-search`: Search story (#45: #46, #47, #48, #49, #51)
 
 Reviewed 2026-11-04 on commit `af6bc40`, before the PR was opened.

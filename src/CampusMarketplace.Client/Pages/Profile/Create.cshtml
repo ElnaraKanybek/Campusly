@@ -21,3 +21,10 @@ else
         <button type="submit">Create profile</button>
     </form>
 }
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@{
+    ViewData["Title"] = "Create your profile";
+}
+<h1>Create your profile</h1>
+<p>You are signed in but do not have a profile yet. Placeholder: the Create Profile form arrives with the Users frontend ticket (#15).</p>
