@@ -20,7 +20,7 @@ Fix the request/response DTOs, endpoint paths and required policy of every area 
 | Endpoint | Before | After | Policy |
 |---|---|---|---|
 | `POST /api/listings` | body `SellerId` | dropped → caller | `listings.write` |
-| `POST /api/inventory` | body `SellerId` | dropped → caller | `inventory.write` |
+| `POST /api/inventory` | body `SellerId` | dropped → caller | `catalog.admin` |
 | `POST /api/inventory/{id}/reserve` | `ReserveRequest(BuyerId, HoldHours)` | `ReserveRequest(HoldHours = 24)` | `inventory.write` |
 | `POST /api/inventory/{id}/release` / `sell` | `StatusChangeRequest(ActingUserId)` | no body | `inventory.write` |
 | `POST /api/media/listings/{id}` | form `uploadedByUserId` | dropped → caller | `listings.write` |
@@ -35,9 +35,9 @@ Policy map (from #7):
 - **Protected:**
   - `users.read`: `GET /api/users`, `GET /api/users/{id}`
   - `users.write`: user POST/PUT/DELETE
-  - `catalog.admin`: category POST/PUT/DELETE, `DELETE /api/inventory/{id}`
+  - `catalog.admin`: category POST/PUT/DELETE, `POST /api/inventory` (test hook), `DELETE /api/inventory/{id}`
   - `listings.write`: listing POST/PUT/DELETE, media POST/PUT order/DELETE
-  - `inventory.write`: inventory POST/reserve/release/sell
+  - `inventory.write`: inventory reserve/release/sell
   - `messages.read`: conversation GETs
   - `messages.write`: conversation POSTs
 

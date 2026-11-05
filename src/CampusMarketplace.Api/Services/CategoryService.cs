@@ -3,7 +3,7 @@ using CampusMarketplace.Data.Repositories;
 using CampusMarketplace.Domain.Entities;
 using CampusMarketplace.Domain.Exceptions;
 using CampusMarketplace.Domain.Services;
-using System.Text;
+using Microsoft.EntityFrameworkCore;
 
 namespace CampusMarketplace.Api.Services
 {
@@ -39,7 +39,7 @@ namespace CampusMarketplace.Api.Services
                 IsActive = true
             };
 
-            await repository.Add(category);
+            await SaveOrConflict(() => repository.Add(category), name);
             return category;
         }
 
@@ -66,7 +66,7 @@ namespace CampusMarketplace.Api.Services
             category.Description = request.Description?.Trim() ?? string.Empty;
             category.IsActive = request.IsActive;
 
-            await repository.Update(category);
+            await SaveOrConflict(() => repository.Update(category), name);
             return category;
         }
 
@@ -82,6 +82,19 @@ namespace CampusMarketplace.Api.Services
             category.IsActive = false;
             await repository.Update(category);
             return true;
+        }
+
+        // Two requests can pass the duplicate check together; the unique index then rejects the loser.
+        private static async Task SaveOrConflict(Func<Task> save, string name)
+        {
+            try
+            {
+                await save();
+            }
+            catch (DbUpdateException)
+            {
+                throw new ConflictException($"A category named '{name}' already exists.");
+            }
         }
     }
 }

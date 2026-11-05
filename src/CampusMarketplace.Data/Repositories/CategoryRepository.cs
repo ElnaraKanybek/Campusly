@@ -23,6 +23,12 @@ namespace CampusMarketplace.Data.Repositories
             return await context.Categories.FirstOrDefaultAsync(c => c.Id == id);
         }
 
+        public async Task<Category?> GetByName(string name)
+        {
+            var lowerName = name.Trim().ToLower();
+            return await context.Categories.FirstOrDefaultAsync(c => c.Name.ToLower() == lowerName);
+        }
+
         public async Task<bool> NameOrSlugExists(string name, string slug, int? excludeId)
         {
             var lowerName = name.ToLower();

@@ -5,6 +5,7 @@
 @sellerToken = paste-seller-token
 @buyerToken = paste-buyer-token
 @adminToken = paste-admin-token
+@readOnlyToken = paste-token-with-only-users.read
 
 # Requests chain the ids they need from earlier responses, so run the file top to bottom.
 
@@ -55,6 +56,38 @@ Content-Type: application/json
 
 DELETE {{CampusMarketplace.Api_HostAddress}}/api/categories/{{createCategory.response.body.$.id}}
 Authorization: Bearer {{adminToken}}
+
+###
+
+# 403: a valid token without catalog.admin (the seller token) cannot write categories.
+POST {{CampusMarketplace.Api_HostAddress}}/api/categories
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{ "name": "Sneaky Category", "description": "" }
+
+###
+
+# 401: no token.
+POST {{CampusMarketplace.Api_HostAddress}}/api/categories
+Content-Type: application/json
+
+{ "name": "Sneaky Category", "description": "" }
+
+###
+
+# 409: name already used (case-insensitive).
+POST {{CampusMarketplace.Api_HostAddress}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "BOOKS", "description": "" }
+
+###
+
+# 404: unknown id.
+GET {{CampusMarketplace.Api_HostAddress}}/api/categories/9999
+Accept: application/json
 
 ###
 
@@ -113,6 +146,53 @@ Content-Type: application/json
 
 ###
 
+# Your own profile (200), or 404 with guidance if you haven't created one yet.
+GET {{CampusMarketplace.Api_HostAddress}}/api/users/me
+Authorization: Bearer {{sellerToken}}
+Accept: application/json
+
+###
+
+# 401: no token.
+GET {{CampusMarketplace.Api_HostAddress}}/api/users/me
+Accept: application/json
+
+###
+
+# 409: second profile for the same caller.
+POST {{CampusMarketplace.Api_HostAddress}}/api/users
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{ "firstName": "Jordan", "lastName": "Lee", "campus": "Downtown" }
+
+###
+
+# 403: someone else's profile (buyer editing the seller's).
+PUT {{CampusMarketplace.Api_HostAddress}}/api/users/{{createUser.response.body.$.id}}
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{ "firstName": "Not", "lastName": "Yours", "campus": "North" }
+
+###
+
+# 404: unknown id.
+GET {{CampusMarketplace.Api_HostAddress}}/api/users/00000000-0000-0000-0000-000000000001
+Authorization: Bearer {{sellerToken}}
+Accept: application/json
+
+###
+
+# 403 when the token only has users.read (swap in a read-only token).
+POST {{CampusMarketplace.Api_HostAddress}}/api/users
+Authorization: Bearer {{readOnlyToken}}
+Content-Type: application/json
+
+{ "firstName": "Jordan", "lastName": "Lee", "campus": "Downtown" }
+
+###
+
 ### ===== Listings =====
 
 GET {{CampusMarketplace.Api_HostAddress}}/api/listings
@@ -161,6 +241,121 @@ Content-Type: application/json
 
 ###
 
+# ----- ownership, scopes and error cases (the listing above still exists) -----
+
+# Expect 404: unknown listing, for a read.
+GET {{CampusMarketplace.Api_HostAddress}}/api/listings/00000000-0000-0000-0000-000000000001
+Accept: application/json
+
+###
+
+# Expect 403: only the seller can edit. The buyer is another user.
+PUT {{CampusMarketplace.Api_HostAddress}}/api/listings/{{createListing.response.body.$.id}}
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{
+  "title": "Not my listing",
+  "description": "Trying to edit someone else's listing.",
+  "price": 1.00,
+  "condition": "Good",
+  "categoryId": 1,
+  "campus": "Downtown"
+}
+
+###
+
+# Expect 403: only the seller can delete.
+DELETE {{CampusMarketplace.Api_HostAddress}}/api/listings/{{createListing.response.body.$.id}}
+Authorization: Bearer {{buyerToken}}
+
+###
+
+# Expect 403: a valid token without the listings.write scope (the admin token only has catalog.admin).
+POST {{CampusMarketplace.Api_HostAddress}}/api/listings
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "Wrong scope",
+  "description": "This token cannot post listings.",
+  "price": 10.00,
+  "condition": "Good",
+  "categoryId": 1,
+  "campus": "Downtown"
+}
+
+###
+
+# Expect 401: no token.
+POST {{CampusMarketplace.Api_HostAddress}}/api/listings
+Content-Type: application/json
+
+{
+  "title": "No token",
+  "description": "Anonymous callers cannot post listings.",
+  "price": 10.00,
+  "condition": "Good",
+  "categoryId": 1,
+  "campus": "Downtown"
+}
+
+###
+
+# Expect 400 with { "error": ... }: the title is too short.
+PUT {{CampusMarketplace.Api_HostAddress}}/api/listings/{{createListing.response.body.$.id}}
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "title": "ab",
+  "description": "Too short a title.",
+  "price": 39.99,
+  "condition": "Good",
+  "categoryId": 1,
+  "campus": "Downtown"
+}
+
+###
+
+# Expect 400: the category does not exist.
+POST {{CampusMarketplace.Api_HostAddress}}/api/listings
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "title": "Unknown category",
+  "description": "Category 9999 does not exist.",
+  "price": 10.00,
+  "condition": "Good",
+  "categoryId": 9999,
+  "campus": "Downtown"
+}
+
+###
+
+# Expect 404: unknown listing, for an edit and for a delete.
+PUT {{CampusMarketplace.Api_HostAddress}}/api/listings/00000000-0000-0000-0000-000000000001
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "title": "Nothing here",
+  "description": "No such listing.",
+  "price": 10.00,
+  "condition": "Good",
+  "categoryId": 1,
+  "campus": "Downtown"
+}
+
+###
+
+DELETE {{CampusMarketplace.Api_HostAddress}}/api/listings/00000000-0000-0000-0000-000000000001
+Authorization: Bearer {{sellerToken}}
+
+###
+
+# Expect 204: the seller deletes their own listing (soft delete; the availability row goes with it).
 DELETE {{CampusMarketplace.Api_HostAddress}}/api/listings/{{createListing.response.body.$.id}}
 Authorization: Bearer {{sellerToken}}
 
@@ -272,7 +467,18 @@ Content-Type: application/json
 
 ###
 
-# Test hook: expect 409, because POST /api/listings already created this listing's availability row.
+# Test hook, catalog.admin only: expect 409, because POST /api/listings already created this listing's availability row.
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "listingId": "{{demoListing.response.body.$.id}}"
+}
+
+###
+
+# Expect 403: inventory.write is not enough for the catalog.admin endpoints.
 POST {{CampusMarketplace.Api_HostAddress}}/api/inventory
 Authorization: Bearer {{sellerToken}}
 Content-Type: application/json
@@ -283,6 +489,7 @@ Content-Type: application/json
 
 ###
 
+# Public reads: no token needed.
 GET {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}
 Accept: application/json
 
@@ -297,6 +504,36 @@ Content-Type: application/json
 
 ###
 
+# Expect 400: an empty batch (and more than 100 ids) is rejected.
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/batch
+Content-Type: application/json
+
+{
+  "listingIds": [ ]
+}
+
+###
+
+# Expect 404: no availability row for this listing.
+GET {{CampusMarketplace.Api_HostAddress}}/api/inventory/00000000-0000-0000-0000-000000000001
+Accept: application/json
+
+###
+
+# ----- reserve, release, reserve, sell -----
+
+# Expect 400: the seller cannot reserve their own item.
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/reserve
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{
+  "holdHours": 24
+}
+
+###
+
+# 1. Expect 200: the buyer reserves it. The buyer is the token's sub, never a field in the body.
 POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/reserve
 Authorization: Bearer {{buyerToken}}
 Content-Type: application/json
@@ -307,13 +544,81 @@ Content-Type: application/json
 
 ###
 
+# Expect 409: already reserved (double reserve).
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/reserve
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{
+  "holdHours": 24
+}
+
+###
+
+# 2. Expect 200: the buyer releases the hold. A third user would get 403.
 POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/release
 Authorization: Bearer {{buyerToken}}
 
 ###
 
+# Expect 409: it is no longer reserved.
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/release
+Authorization: Bearer {{buyerToken}}
+
+###
+
+# 3. Expect 200: reserved again after the release.
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/reserve
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{
+  "holdHours": 24
+}
+
+###
+
+# Expect 403: only the seller can mark the item sold.
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/sell
+Authorization: Bearer {{buyerToken}}
+
+###
+
+# 4. Expect 200: the seller marks it sold.
 POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/sell
 Authorization: Bearer {{sellerToken}}
+
+###
+
+# Expect 409: nothing can follow a sale.
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/reserve
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{
+  "holdHours": 24
+}
+
+###
+
+# Expect 404: unknown listing.
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/00000000-0000-0000-0000-000000000001/reserve
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{
+  "holdHours": 24
+}
+
+###
+
+# Expect 401: no token.
+POST {{CampusMarketplace.Api_HostAddress}}/api/inventory/{{demoListing.response.body.$.id}}/reserve
+Content-Type: application/json
+
+{
+  "holdHours": 24
+}
 
 ###
 
@@ -541,6 +846,76 @@ Accept: application/json
 
 POST {{CampusMarketplace.Api_HostAddress}}/api/conversations/{{start.response.body.$.id}}/read
 Authorization: Bearer {{buyerToken}}
+
+###
+
+# The seller sees the same conversation in their inbox, with an unread count for the buyer's messages.
+GET {{CampusMarketplace.Api_HostAddress}}/api/conversations
+Authorization: Bearer {{sellerToken}}
+Accept: application/json
+
+###
+
+# 200 (not 201): the buyer already has a conversation about this listing, so it is reused.
+POST {{CampusMarketplace.Api_HostAddress}}/api/conversations
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{ "listingId": "{{demoListing.response.body.$.id}}", "initialMessage": "Following up." }
+
+###
+
+# 400: the seller cannot start a conversation about their own listing.
+POST {{CampusMarketplace.Api_HostAddress}}/api/conversations
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{ "listingId": "{{demoListing.response.body.$.id}}" }
+
+###
+
+# 403: an outsider (neither buyer nor seller) cannot read the conversation.
+GET {{CampusMarketplace.Api_HostAddress}}/api/conversations/{{start.response.body.$.id}}
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+###
+
+# 403: ...or send into it.
+POST {{CampusMarketplace.Api_HostAddress}}/api/conversations/{{start.response.body.$.id}}/messages
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "body": "Let me in." }
+
+###
+
+# 403: a token with only messages.read cannot write (use a token without messages.write).
+POST {{CampusMarketplace.Api_HostAddress}}/api/conversations/{{start.response.body.$.id}}/messages
+Authorization: Bearer {{readOnlyToken}}
+Content-Type: application/json
+
+{ "body": "Read-only token." }
+
+###
+
+# 401: no token.
+GET {{CampusMarketplace.Api_HostAddress}}/api/conversations
+Accept: application/json
+
+###
+
+# 400: page size must be 1-100.
+GET {{CampusMarketplace.Api_HostAddress}}/api/conversations/{{start.response.body.$.id}}/messages?page=1&pageSize=101
+Authorization: Bearer {{buyerToken}}
+Accept: application/json
+
+###
+
+# 404: unknown conversation.
+GET {{CampusMarketplace.Api_HostAddress}}/api/conversations/00000000-0000-0000-0000-000000000001
+Authorization: Bearer {{buyerToken}}
+Accept: application/json
 
 ###
 
