@@ -166,7 +166,7 @@ namespace CampusMarketplace.UnitTests.Client
             return JsonSerializer.Serialize(new { listingId = ListingId, status, sellerId = Seller, reservedByUserId = holder, reservedUntil = until, updatedAt = DateTime.UtcNow });
         }
 
-        private static (DetailModel Model, Stub Stub) Build(Func<HttpRequestMessage, HttpResponseMessage> respond, bool signedIn)
+        private static (DetailModel Model, Stub Stub) Build(Func<HttpRequestMessage, HttpResponseMessage> respond, bool signedIn, Action<IListingsApi>? configureListings = null)
         {
             var tokens = Substitute.For<IAccessTokenProvider>();
             tokens.GetAccessToken().Returns(signedIn ? "token" : null);
@@ -175,6 +175,7 @@ namespace CampusMarketplace.UnitTests.Client
             var listing = new ListingItem(ListingId, "Item", "Description", 10m, "Good", 1, Seller, "Campus", DateTime.UtcNow, DateTime.UtcNow);
             var listings = Substitute.For<IListingsApi>();
             listings.Get(ListingId).Returns(new ApiResult<ListingItem>(HttpStatusCode.OK, listing, null));
+            configureListings?.Invoke(listings);
             var users = Substitute.For<IUsersApi>();
             users.GetSummary(Seller).Returns(new ApiResult<UserSummary>(HttpStatusCode.OK, new UserSummary(Seller, "Seller", "Name", "Campus"), null));
             var model = new DetailModel(listings, users, new InventoryClient(api), api, new FixedClock()) { Id = ListingId };
@@ -352,6 +353,18 @@ namespace CampusMarketplace.UnitTests.Client
 
             Assert.IsType<RedirectToPageResult>(result);
             Assert.Contains("Something went wrong", model.Notice);
+        }
+
+        [Fact]
+        public async Task Get_ListingApiUnreachable_Returns503WithAMessage()
+        {
+            var (model, _) = Build(_ => new HttpResponseMessage(HttpStatusCode.OK), signedIn: false, listings => listings.Get(ListingId).Returns<ApiResult<ListingItem>>(_ => throw new HttpRequestException("down")));
+
+            var result = await model.OnGetAsync(CancellationToken.None);
+
+            Assert.Equal(StatusCodes.Status503ServiceUnavailable, Assert.IsType<PageResult>(result).StatusCode);
+            Assert.Equal("error", model.NoticeKind);
+            Assert.Null(model.Listing);
         }
     }
 }

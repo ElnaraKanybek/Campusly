@@ -93,5 +93,10 @@
         }
     </section>
 }
+else if (!string.IsNullOrEmpty(Model.Notice))
+{
+    <h1>Listing</h1>
+    <p class="notice @Model.NoticeKind" role="alert">@Model.Notice</p>
+}
 
 <script src="~/countdown.js"></script>

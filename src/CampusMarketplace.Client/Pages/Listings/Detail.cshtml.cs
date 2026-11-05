@@ -42,7 +42,18 @@ namespace CampusMarketplace.Client.Pages.Listings
 
         public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
         {
-            var listingResult = await listings.Get(Id);
+            ApiResult<ListingItem> listingResult;
+            try
+            {
+                listingResult = await listings.Get(Id);
+            }
+            catch (HttpRequestException)
+            {
+                Notice = "This listing could not be loaded right now. Please try again shortly.";
+                NoticeKind = "error";
+                return new PageResult { StatusCode = StatusCodes.Status503ServiceUnavailable };
+            }
+
             if (!listingResult.IsSuccess || listingResult.Value is null)
             {
                 return new NotFoundResult();
