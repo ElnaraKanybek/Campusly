@@ -1,0 +1,68 @@
+@using CampusMarketplace.Client.Services
+@model CampusMarketplace.Client.Pages.FilterPanelModel
+@* Every choice comes from GET /api/filters/options; only the visitor's current selection is echoed back. *@
+<fieldset class="filter-panel">
+    <legend>Filters</legend>
+    @if (Model.Options is null)
+    {
+        <p class="error" role="alert">The filter options could not be loaded.</p>
+        <a class="button" href="@Model.RetryUrl">Retry</a>
+    }
+    else
+    {
+        @if (Model.Errors.Count > 0)
+        {
+            <ul class="error" role="alert">
+                @foreach (var error in Model.Errors)
+                {
+                    <li>@error</li>
+                }
+            </ul>
+        }
+        <label>Condition
+            <select name="condition">
+                <option value="">Any</option>
+                @foreach (var item in Model.Options.Conditions)
+                {
+                    <option value="@item.Value" selected="@(string.Equals(item.Value, Model.Selection.Condition, StringComparison.OrdinalIgnoreCase))">@item.DisplayName</option>
+                }
+            </select>
+        </label>
+        <label>Campus
+            <select name="campus">
+                <option value="">Any</option>
+                @foreach (var item in Model.Options.Campuses)
+                {
+                    <option value="@item.Value" selected="@(string.Equals(item.Value, Model.Selection.Campus, StringComparison.OrdinalIgnoreCase))">@item.DisplayName</option>
+                }
+            </select>
+        </label>
+        <label>Category
+            <select name="categoryId">
+                <option value="">Any</option>
+                @foreach (var item in Model.Options.Categories)
+                {
+                    <option value="@item.Id" selected="@(item.Id == Model.Selection.CategoryId)">@item.Name</option>
+                }
+            </select>
+        </label>
+        <label>Price range
+            <select name="preset">
+                <option value="">Any</option>
+                @foreach (var range in Model.Options.PriceRanges)
+                {
+                    var value = FilterSelection.PresetValue(range);
+                    <option value="@value" selected="@(value == Model.Selection.Preset)">@range.Label</option>
+                }
+            </select>
+        </label>
+        <div class="price-inputs">
+            <label>Min price
+                <input type="number" name="minPrice" min="0" step="0.01" value="@Model.Selection.MinPrice" />
+            </label>
+            <label>Max price
+                <input type="number" name="maxPrice" min="0" step="0.01" value="@Model.Selection.MaxPrice" />
+            </label>
+        </div>
+    }
+</fieldset>

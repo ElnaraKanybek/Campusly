@@ -37,6 +37,51 @@ namespace CampusMarketplace.Client.Services
             return response.IsSuccessStatusCode;
         }
 
+        // For pages that must tell a rejection (with the API's messages) from an unreachable API.
+        public Task<ApiResult<T>> GetResult<T>(string path, CancellationToken cancellationToken = default)
+        {
+            return Send<T>(() => http.GetAsync(path, cancellationToken), cancellationToken);
+        }
+
+        public Task<ApiResult<TResponse>> PostResult<TRequest, TResponse>(string path, TRequest body, CancellationToken cancellationToken = default)
+        {
+            return Send<TResponse>(() => http.PostAsJsonAsync(path, body, cancellationToken), cancellationToken);
+        }
+
+        public Task<ApiResult<TResponse>> PutResult<TRequest, TResponse>(string path, TRequest body, CancellationToken cancellationToken = default)
+        {
+            return Send<TResponse>(() => http.PutAsJsonAsync(path, body, cancellationToken), cancellationToken);
+        }
+
+        public Task<ApiResult<object>> DeleteResult(string path, CancellationToken cancellationToken = default)
+        {
+            return Send<object>(() => http.DeleteAsync(path, cancellationToken), cancellationToken);
+        }
+
+        private static async Task<ApiResult<T>> Send<T>(Func<Task<HttpResponseMessage>> request, CancellationToken cancellationToken)
+        {
+            try
+            {
+                using var response = await request();
+                var status = (int)response.StatusCode;
+                if (!response.IsSuccessStatusCode)
+                {
+                    return ApiResult<T>.Rejected(status, ApiErrorBody.Messages(await response.Content.ReadAsStringAsync(cancellationToken)));
+                }
+
+                var value = await response.Content.ReadFromJsonAsync<T>(cancellationToken);
+                return value is null ? ApiResult<T>.Unreachable() : ApiResult<T>.Success(value, status);
+            }
+            catch (HttpRequestException)
+            {
+                return ApiResult<T>.Unreachable();
+            }
+            catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                return ApiResult<T>.Unreachable();
+            }
+        }
+
         // Not-found and validation failures are normal outcomes for a page, so they come back as null
         // instead of exceptions; only an unauthorized answer is exceptional (handled by the handler).
         private static async Task<T?> Read<T>(HttpResponseMessage response, CancellationToken cancellationToken)
