@@ -1,0 +1,19 @@
+@model CampusMarketplace.Client.Components.CategoryPickerModel
+
+@if (Model.Failed)
+{
+    <span class="error" role="alert">Categories could not be loaded.</span>
+}
+else
+{
+    <select name="@Model.Name" id="@Model.Name" aria-label="Category">
+        @if (Model.AllowAny)
+        {
+            <option value="">All categories</option>
+        }
+        @foreach (var category in Model.Categories)
+        {
+            <option value="@category.Id" selected="@(category.Id == Model.SelectedId)">@category.Name</option>
+        }
+    </select>
+}

@@ -1,3 +1,4 @@
+using CampusMarketplace.Client.Api;
 using CampusMarketplace.Client.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -24,6 +25,11 @@ namespace CampusMarketplace.Client
             builder.Services.AddTransient<BearerTokenHandler>();
             builder.Services.AddHttpClient<ApiClient>(client => client.BaseAddress = new Uri(apiBaseUrl.TrimEnd('/') + "/"))
                 .AddHttpMessageHandler<BearerTokenHandler>();
+
+            builder.Services.AddScoped<IAccessTokenScopes, AccessTokenScopes>();
+            builder.Services.AddScoped<IUsersApi, UsersApi>();
+            builder.Services.AddScoped<ICategoriesApi, CategoriesApi>();
+            builder.Services.AddScoped<IListingsApi, ListingsApi>();
 
             builder.Services.AddAuthentication(options =>
                 {

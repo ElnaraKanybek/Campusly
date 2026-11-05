@@ -4,7 +4,7 @@ namespace CampusMarketplace.Client.Services
 {
     // The one place pages call the API. The base address and the bearer token are applied by the
     // HttpClient registration, so callers only pass paths such as "api/conversations".
-    public sealed class ApiClient(HttpClient http)
+    public sealed partial class ApiClient(HttpClient http)
     {
         public async Task<T?> Get<T>(string path, CancellationToken cancellationToken = default)
         {

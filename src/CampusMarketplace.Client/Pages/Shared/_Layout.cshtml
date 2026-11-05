@@ -1,3 +1,4 @@
+@inject IAccessTokenScopes Scopes
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,7 +14,12 @@
             <a asp-page="/Search">Search</a>
             <a asp-page="/MyListings">My listings</a>
             <a asp-page="/Inbox">Inbox</a>
-            <a asp-page="/Profile">Profile</a>
+            <a asp-page="/Profile/Index">Profile</a>
+            @* Shown only when the token carries catalog.admin; the API enforces it regardless. *@
+            @if (User.Identity?.IsAuthenticated == true && await Scopes.Has("catalog.admin"))
+            {
+                <a asp-page="/Admin/Categories">Categories</a>
+            }
         </nav>
         <span class="account">
             @if (User.Identity?.IsAuthenticated == true)

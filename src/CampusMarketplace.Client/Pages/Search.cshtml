@@ -1,6 +1,18 @@
 @page "/search"
+@model CampusMarketplace.Client.Pages.SearchModel
 @{
     ViewData["Title"] = "Search";
 }
 <h1>Search listings</h1>
-<p>Placeholder: search and filters arrive with the Search and Filters tickets.</p>
+<form method="get">
+    @await Component.InvokeAsync("CategoryPicker", new { selectedId = Model.CategoryId })
+    <button type="submit">Browse</button>
+</form>
+@if (Model.CategoryId is { } categoryId)
+{
+    <p>Showing category #@categoryId. Placeholder: search results arrive with the Search ticket.</p>
+}
+else
+{
+    <p>Placeholder: search and filters arrive with the Search and Filters tickets.</p>
+}

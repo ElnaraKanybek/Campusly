@@ -1,7 +1,20 @@
 @page "/listings/{id:guid}"
 @model CampusMarketplace.Client.Pages.Listings.DetailModel
 @{
-    ViewData["Title"] = "Listing";
+    ViewData["Title"] = Model.Listing?.Title ?? "Listing";
 }
-<h1>Listing @Model.Id</h1>
-<p>Placeholder: listing detail with a "Message seller" entry point.</p>
+@if (Model.Listing is { } listing)
+{
+    <h1>@listing.Title</h1>
+    <p class="price">@listing.Price.ToString("C")</p>
+    <p>@listing.Description</p>
+    <p>Condition: @listing.Condition &middot; Campus: @listing.Campus</p>
+
+    @if (Model.Seller is { } seller)
+    {
+        <section class="seller" aria-label="Seller">
+            <h2>Seller</h2>
+            <p><strong>@seller.FirstName @seller.LastName</strong> &middot; @seller.Campus</p>
+        </section>
+    }
+}

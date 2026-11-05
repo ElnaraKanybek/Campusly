@@ -1,4 +1,26 @@
 @page "/profile/create"
+@model CampusMarketplace.Client.Pages.Profile.CreateModel
+@{
+    ViewData["Title"] = "Create profile";
+}
+<h1>Create your profile</h1>
+<p>Your email comes from your sign-in; you only need to tell us about yourself.</p>
+
+@if (Model.NoAccess)
+{
+    <p class="error" role="alert">You do not have access to create a profile with this account.</p>
+}
+else
+{
+    @if (Model.Error is not null)
+    {
+        <p class="error" role="alert">@Model.Error</p>
+    }
+    <form method="post">
+        @await Html.PartialAsync("_ProfileFields", Model.Form)
+        <button type="submit">Create profile</button>
+    </form>
+}
 @using Microsoft.AspNetCore.Authorization
 @attribute [Authorize]
 @{

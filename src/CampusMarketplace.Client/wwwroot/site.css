@@ -4,3 +4,11 @@ header a { color: #fff; text-decoration: none; }
 header nav { display: flex; gap: 1rem; flex: 1; }
 .brand { font-weight: 700; font-size: 1.2rem; }
 main { padding: 1.5rem; max-width: 60rem; margin: 0 auto; }
+.field { margin-bottom: .75rem; display: flex; flex-direction: column; max-width: 28rem; }
+.field input, .field textarea { padding: .4rem; }
+.error { color: #a61b1b; background: #fdecec; padding: .5rem .75rem; border-radius: 4px; }
+.notice { color: #1b5e20; background: #e8f5e9; padding: .5rem .75rem; border-radius: 4px; }
+table { border-collapse: collapse; width: 100%; }
+td, th { text-align: left; padding: .4rem; border-bottom: 1px solid #d9e2ec; }
+.row { display: flex; gap: .5rem; align-items: center; }
+.seller { margin-top: 1rem; padding: .75rem 1rem; border: 1px solid #d9e2ec; border-radius: 4px; }
