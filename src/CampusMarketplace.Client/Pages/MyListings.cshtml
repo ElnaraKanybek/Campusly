@@ -1,0 +1,8 @@
+@page "/my-listings"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@{
+    ViewData["Title"] = "My listings";
+}
+<h1>My listings</h1>
+<p>Placeholder: the signed-in seller's listings.</p>

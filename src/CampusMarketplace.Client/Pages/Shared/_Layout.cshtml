@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - Campusly</title>
+    <link rel="stylesheet" href="~/site.css" />
+</head>
+<body>
+    <header>
+        <a class="brand" asp-page="/Index">Campusly</a>
+        <nav>
+            <a asp-page="/Search">Search</a>
+            <a asp-page="/MyListings">My listings</a>
+            <a asp-page="/Inbox">Inbox</a>
+            <a asp-page="/Profile">Profile</a>
+        </nav>
+        <span class="account">
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <span>@(User.FindFirst("email")?.Value ?? User.Identity.Name)</span>
+                <a href="/signout">Sign out</a>
+            }
+            else
+            {
+                <a href="/signin">Sign in</a>
+            }
+        </span>
+    </header>
+    <main>
+        @RenderBody()
+    </main>
+</body>
+</html>
