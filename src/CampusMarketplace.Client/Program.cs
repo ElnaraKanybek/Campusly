@@ -30,6 +30,9 @@ namespace CampusMarketplace.Client
             builder.Services.AddScoped<IUsersApi, UsersApi>();
             builder.Services.AddScoped<ICategoriesApi, CategoriesApi>();
             builder.Services.AddScoped<IListingsApi, ListingsApi>();
+            builder.Services.AddScoped<IMediaApi, MediaApi>();
+            builder.Services.AddScoped<IAvailabilityApi, AvailabilityApi>();
+            builder.Services.AddSingleton(new ApiLocation(apiBaseUrl));
 
             builder.Services.AddAuthentication(options =>
                 {

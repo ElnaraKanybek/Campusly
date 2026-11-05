@@ -1,8 +1,52 @@
 @page "/my-listings"
-@using Microsoft.AspNetCore.Authorization
-@attribute [Authorize]
+@model CampusMarketplace.Client.Pages.MyListingsModel
 @{
     ViewData["Title"] = "My listings";
 }
 <h1>My listings</h1>
-<p>Placeholder: the signed-in seller's listings.</p>
+<p><a asp-page="/Listings/Create">Post a new listing</a></p>
+
+@if (!string.IsNullOrEmpty(Model.Notice))
+{
+    <p class="@(Model.NoticeKind == "error" ? "error" : "notice")" role="status">@Model.Notice</p>
+}
+@if (Model.Error is not null)
+{
+    <p class="error" role="alert">@Model.Error</p>
+}
+else if (Model.Rows.Count == 0)
+{
+    <p>You have not posted anything yet.</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr><th>Title</th><th>Price</th><th>Condition</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                <tr>
+                    <td><a asp-page="/Listings/Detail" asp-route-id="@row.Listing.Id">@row.Listing.Title</a></td>
+                    <td>@row.Listing.Price.ToString("C")</td>
+                    <td>@row.Listing.Condition</td>
+                    <td>@(row.Sold ? "Sold" : "Listed")</td>
+                    <td>
+                        @if (row.Sold)
+                        {
+                            <span>Read-only</span>
+                        }
+                        else
+                        {
+                            <a asp-page="/Listings/Edit" asp-route-id="@row.Listing.Id">Edit</a>
+                        }
+                        <form method="post" asp-page-handler="Delete" asp-route-id="@row.Listing.Id" class="inline">
+                            <button type="submit">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

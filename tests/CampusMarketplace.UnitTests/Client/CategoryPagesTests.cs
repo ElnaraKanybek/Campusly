@@ -21,6 +21,13 @@ namespace CampusMarketplace.UnitTests.Client
         private readonly ICategoriesApi categories = Substitute.For<ICategoriesApi>();
         private readonly IAccessTokenScopes scopes = Substitute.For<IAccessTokenScopes>();
 
+        private static IMediaApi NoPhotos()
+        {
+            var media = Substitute.For<IMediaApi>();
+            media.GetByListing(Arg.Any<Guid>()).Returns(new ApiResult<List<MediaItem>>(HttpStatusCode.OK, [], null));
+            return media;
+        }
+
         private static ApiResult<T> Result<T>(HttpStatusCode status, T? value = default, string? error = null)
         {
             return new ApiResult<T>(status, value, error);
@@ -220,7 +227,7 @@ namespace CampusMarketplace.UnitTests.Client
             var listing = new ListingItem(Guid.NewGuid(), "Calculator", "TI-84", 60m, "Good", 1, sellerId, "Downtown", DateTime.UtcNow, DateTime.UtcNow);
             listings.Get(listing.Id).Returns(Result(HttpStatusCode.OK, listing));
             users.GetSummary(sellerId).Returns(Result(HttpStatusCode.OK, new UserSummary(sellerId, "Sam", "Seller", "Downtown")));
-            var page = new DetailModel(listings, users) { Id = listing.Id };
+            var page = new DetailModel(listings, users, NoPhotos(), new ApiLocation("http://api.test")) { Id = listing.Id };
 
             var result = await page.OnGet();
 
@@ -237,7 +244,7 @@ namespace CampusMarketplace.UnitTests.Client
             var listing = new ListingItem(Guid.NewGuid(), "Calculator", "TI-84", 60m, "Good", 1, Guid.NewGuid(), "Downtown", DateTime.UtcNow, DateTime.UtcNow);
             listings.Get(listing.Id).Returns(Result(HttpStatusCode.OK, listing));
             users.GetSummary(listing.SellerId).Returns(Result<UserSummary>(HttpStatusCode.NotFound));
-            var page = new DetailModel(listings, users) { Id = listing.Id };
+            var page = new DetailModel(listings, users, NoPhotos(), new ApiLocation("http://api.test")) { Id = listing.Id };
 
             await page.OnGet();
 
@@ -252,7 +259,7 @@ namespace CampusMarketplace.UnitTests.Client
             var users = Substitute.For<IUsersApi>();
             listings.Get(Arg.Any<Guid>()).Returns(Result<ListingItem>(HttpStatusCode.NotFound));
 
-            var result = await new DetailModel(listings, users) { Id = Guid.NewGuid() }.OnGet();
+            var result = await new DetailModel(listings, users, NoPhotos(), new ApiLocation("http://api.test")) { Id = Guid.NewGuid() }.OnGet();
 
             Assert.IsType<NotFoundResult>(result);
             await users.DidNotReceive().GetSummary(Arg.Any<Guid>());

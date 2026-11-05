@@ -6,9 +6,20 @@
 @if (Model.Listing is { } listing)
 {
     <h1>@listing.Title</h1>
+
+    @if (Model.Photos.Count > 0)
+    {
+        <section class="photos" aria-label="Photos">
+            @foreach (var photo in Model.Photos)
+            {
+                <img src="@photo.Url" alt="@photo.Name" />
+            }
+        </section>
+    }
+
     <p class="price">@listing.Price.ToString("C")</p>
     <p>@listing.Description</p>
-    <p>Condition: @listing.Condition &middot; Campus: @listing.Campus</p>
+    <p>Condition: @CampusMarketplace.Client.Pages.Listings.DetailModel.ConditionLabel(listing.Condition) &middot; Campus: @listing.Campus</p>
 
     @if (Model.Seller is { } seller)
     {
