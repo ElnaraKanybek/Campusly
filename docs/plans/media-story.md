@@ -1,6 +1,6 @@
 # Media: upload, reorder and remove listing photos
 
-Status: planned
+Status: implemented (except #57, waiting on #69)
 Created: 2026-11-04
 Issue: #52 (tasks #53, #54, #55, #56, #58; frontend #57 waits for the Client project #69)
 
