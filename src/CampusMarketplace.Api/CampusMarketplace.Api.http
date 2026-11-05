@@ -412,6 +412,7 @@ Accept: application/json
 
 ### ===== Media =====
 
+# Expect 201: only the listing's seller can add photos (jpeg/png/webp, up to 5 MB, max 8 per listing)
 # @name upload
 POST {{CampusMarketplace.Api_HostAddress}}/api/media/listings/{{demoListing.response.body.$.id}}
 Authorization: Bearer {{sellerToken}}
@@ -422,6 +423,47 @@ Content-Disposition: form-data; name="file"; filename="textbook.jpg"
 Content-Type: image/jpeg
 
 < ../../docs/sample-images/textbook.jpg
+--CampusMarketplaceBoundary--
+
+###
+
+# Expect 401: no token
+POST {{CampusMarketplace.Api_HostAddress}}/api/media/listings/{{demoListing.response.body.$.id}}
+Content-Type: multipart/form-data; boundary=CampusMarketplaceBoundary
+
+--CampusMarketplaceBoundary
+Content-Disposition: form-data; name="file"; filename="textbook.jpg"
+Content-Type: image/jpeg
+
+< ../../docs/sample-images/textbook.jpg
+--CampusMarketplaceBoundary--
+
+###
+
+# Expect 403: a valid token, but this caller is not the listing's seller
+POST {{CampusMarketplace.Api_HostAddress}}/api/media/listings/{{demoListing.response.body.$.id}}
+Authorization: Bearer {{buyerToken}}
+Content-Type: multipart/form-data; boundary=CampusMarketplaceBoundary
+
+--CampusMarketplaceBoundary
+Content-Disposition: form-data; name="file"; filename="textbook.jpg"
+Content-Type: image/jpeg
+
+< ../../docs/sample-images/textbook.jpg
+--CampusMarketplaceBoundary--
+
+###
+
+# Expect 400: the bytes are not a JPEG, whatever the Content-Type claims
+POST {{CampusMarketplace.Api_HostAddress}}/api/media/listings/{{demoListing.response.body.$.id}}
+Authorization: Bearer {{sellerToken}}
+Content-Type: multipart/form-data; boundary=CampusMarketplaceBoundary
+
+--CampusMarketplaceBoundary
+Content-Disposition: form-data; name="file"; filename="fake.jpg"
+Content-Type: image/jpeg
+
+this is plain text, not an image
 --CampusMarketplaceBoundary--
 
 ###
