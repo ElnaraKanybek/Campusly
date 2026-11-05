@@ -50,10 +50,7 @@ namespace CampusMarketplace.Api.Services
                 throw new NotFoundException($"Buyer {buyerId} does not exist.");
             }
 
-            if (buyerId == listing.SellerId)
-            {
-                throw new InvalidOperationException("Sellers cannot start a conversation about their own listing.");
-            }
+            ConversationRules.ValidateStart(request.ListingId, buyerId, request.InitialMessage, listing.SellerId);
 
             var now = DateTime.UtcNow;
             var existing = await conversations.GetByListingAndBuyer(request.ListingId, buyerId);

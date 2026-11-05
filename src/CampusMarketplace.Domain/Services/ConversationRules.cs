@@ -7,7 +7,8 @@ namespace CampusMarketplace.Domain.Services
     {
         public const int MaxBodyLength = 2000;
 
-        public static void ValidateStart(Guid listingId, Guid buyerId, string? initialMessage)
+        // Pass sellerId once the listing is loaded to also reject a seller messaging themselves.
+        public static void ValidateStart(Guid listingId, Guid buyerId, string? initialMessage, Guid? sellerId = null)
         {
             if (listingId == Guid.Empty)
             {
@@ -17,6 +18,11 @@ namespace CampusMarketplace.Domain.Services
             if (buyerId == Guid.Empty)
             {
                 throw new InvalidOperationException("BuyerId is required.");
+            }
+
+            if (sellerId is not null && buyerId == sellerId)
+            {
+                throw new InvalidOperationException("Sellers cannot start a conversation about their own listing.");
             }
 
             if (initialMessage is not null && initialMessage.Trim().Length > MaxBodyLength)
