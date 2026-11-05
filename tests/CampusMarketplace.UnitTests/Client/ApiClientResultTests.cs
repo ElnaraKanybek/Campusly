@@ -113,6 +113,28 @@ namespace CampusMarketplace.UnitTests.Client
         }
 
         [Fact]
+        public async Task GetResult_ApiUnreachable_ReturnsUnavailableInsteadOfThrowing()
+        {
+            var client = Build(() => throw new HttpRequestException("connection refused"));
+
+            var result = await client.GetResult<CategoryItem>("api/categories");
+
+            Assert.True(result.IsUnavailable);
+            Assert.False(result.IsSuccess);
+            Assert.Equal(ApiClient.UnavailableMessage, result.Error);
+        }
+
+        [Fact]
+        public async Task PostResult_ApiUnreachable_ReturnsUnavailableInsteadOfThrowing()
+        {
+            var client = Build(() => throw new HttpRequestException("connection refused"));
+
+            var result = await client.PostResult<CreateUserBody, UserItem>("api/users", new CreateUserBody("F", "L", "C", null, null));
+
+            Assert.True(result.IsUnavailable);
+        }
+
+        [Fact]
         public async Task GetResult_Unauthorized_StillThrowsSoThePipelineCanRedirectToSignIn()
         {
             var client = Build(() => new HttpResponseMessage(HttpStatusCode.Unauthorized));

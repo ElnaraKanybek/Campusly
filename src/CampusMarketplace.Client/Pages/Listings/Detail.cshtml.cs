@@ -14,9 +14,19 @@ namespace CampusMarketplace.Client.Pages.Listings
 
         public UserSummary? Seller { get; private set; }
 
+        public bool Unavailable { get; private set; }
+
         public async Task<IActionResult> OnGet()
         {
             var listing = await listings.Get(Id);
+
+            // The page is public, so an API outage shows a notice instead of an error.
+            if (listing.IsUnavailable)
+            {
+                Unavailable = true;
+                return new PageResult();
+            }
+
             if (!listing.IsSuccess)
             {
                 return new NotFoundResult();

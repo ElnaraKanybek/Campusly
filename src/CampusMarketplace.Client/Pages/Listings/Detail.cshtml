@@ -3,6 +3,11 @@
 @{
     ViewData["Title"] = Model.Listing?.Title ?? "Listing";
 }
+@if (Model.Unavailable)
+{
+    <h1>Listing</h1>
+    <p class="error" role="alert">This listing cannot be loaded right now. Please try again in a moment.</p>
+}
 @if (Model.Listing is { } listing)
 {
     <h1>@listing.Title</h1>

@@ -246,6 +246,22 @@ namespace CampusMarketplace.UnitTests.Client
         }
 
         [Fact]
+        public async Task ListingDetail_ApiDown_ShowsANoticeInsteadOfFailing()
+        {
+            var listings = Substitute.For<IListingsApi>();
+            var users = Substitute.For<IUsersApi>();
+            listings.Get(Arg.Any<Guid>()).Returns(Result<ListingItem>(HttpStatusCode.ServiceUnavailable, error: ApiClient.UnavailableMessage));
+            var page = new DetailModel(listings, users) { Id = Guid.NewGuid() };
+
+            var result = await page.OnGet();
+
+            Assert.IsType<PageResult>(result);
+            Assert.True(page.Unavailable);
+            Assert.Null(page.Listing);
+            await users.DidNotReceive().GetSummary(Arg.Any<Guid>());
+        }
+
+        [Fact]
         public async Task ListingDetail_UnknownListing_ReturnsNotFoundWithoutLookingUpASeller()
         {
             var listings = Substitute.For<IListingsApi>();

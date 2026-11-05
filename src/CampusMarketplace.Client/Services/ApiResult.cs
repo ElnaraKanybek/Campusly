@@ -15,5 +15,7 @@ namespace CampusMarketplace.Client.Services
         public bool IsConflict => Status == HttpStatusCode.Conflict;
 
         public bool IsBadRequest => Status == HttpStatusCode.BadRequest;
+
+        public bool IsUnavailable => Status == HttpStatusCode.ServiceUnavailable;
     }
 }

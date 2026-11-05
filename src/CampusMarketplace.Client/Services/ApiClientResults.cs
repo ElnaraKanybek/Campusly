@@ -6,28 +6,41 @@ namespace CampusMarketplace.Client.Services
 {
     public sealed partial class ApiClient
     {
-        public async Task<ApiResult<T>> GetResult<T>(string path, CancellationToken cancellationToken = default)
+        public const string UnavailableMessage = "The service is unavailable right now. Please try again in a moment.";
+
+        public Task<ApiResult<T>> GetResult<T>(string path, CancellationToken cancellationToken = default)
         {
-            using var response = await http.GetAsync(path, cancellationToken);
-            return await ToResult<T>(response, cancellationToken);
+            return Send<T>(() => http.GetAsync(path, cancellationToken), cancellationToken);
         }
 
-        public async Task<ApiResult<TResponse>> PostResult<TRequest, TResponse>(string path, TRequest body, CancellationToken cancellationToken = default)
+        public Task<ApiResult<TResponse>> PostResult<TRequest, TResponse>(string path, TRequest body, CancellationToken cancellationToken = default)
         {
-            using var response = await http.PostAsJsonAsync(path, body, cancellationToken);
-            return await ToResult<TResponse>(response, cancellationToken);
+            return Send<TResponse>(() => http.PostAsJsonAsync(path, body, cancellationToken), cancellationToken);
         }
 
-        public async Task<ApiResult<TResponse>> PutResult<TRequest, TResponse>(string path, TRequest body, CancellationToken cancellationToken = default)
+        public Task<ApiResult<TResponse>> PutResult<TRequest, TResponse>(string path, TRequest body, CancellationToken cancellationToken = default)
         {
-            using var response = await http.PutAsJsonAsync(path, body, cancellationToken);
-            return await ToResult<TResponse>(response, cancellationToken);
+            return Send<TResponse>(() => http.PutAsJsonAsync(path, body, cancellationToken), cancellationToken);
         }
 
-        public async Task<ApiResult<object>> DeleteResult(string path, CancellationToken cancellationToken = default)
+        public Task<ApiResult<object>> DeleteResult(string path, CancellationToken cancellationToken = default)
         {
-            using var response = await http.DeleteAsync(path, cancellationToken);
-            return await ToResult<object>(response, cancellationToken);
+            return Send<object>(() => http.DeleteAsync(path, cancellationToken), cancellationToken);
+        }
+
+        // An unreachable API is reported as a 503 result instead of an exception, so a page can still render
+        // (public pages must not crash just because the API is down).
+        private static async Task<ApiResult<T>> Send<T>(Func<Task<HttpResponseMessage>> send, CancellationToken cancellationToken)
+        {
+            try
+            {
+                using var response = await send();
+                return await ToResult<T>(response, cancellationToken);
+            }
+            catch (HttpRequestException)
+            {
+                return new ApiResult<T>(HttpStatusCode.ServiceUnavailable, default, UnavailableMessage);
+            }
         }
 
         private static async Task<ApiResult<T>> ToResult<T>(HttpResponseMessage response, CancellationToken cancellationToken)
