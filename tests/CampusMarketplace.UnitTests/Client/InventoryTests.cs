@@ -331,5 +331,27 @@ namespace CampusMarketplace.UnitTests.Client
 
             await Assert.ThrowsAsync<ApiUnauthorizedException>(() => model.OnPostReleaseAsync(CancellationToken.None));
         }
+
+        [Fact]
+        public async Task Get_ApiUnreachable_ShowsAMessageInsteadOfFailing()
+        {
+            var (model, _) = Build(_ => throw new HttpRequestException("down"), signedIn: false);
+
+            await model.OnGetAsync(CancellationToken.None);
+
+            Assert.Null(model.Availability);
+            Assert.Equal("error", model.NoticeKind);
+        }
+
+        [Fact]
+        public async Task Reserve_ApiUnreachable_ShowsAMessageInsteadOfFailing()
+        {
+            var (model, _) = Build(_ => throw new HttpRequestException("down"), signedIn: true);
+
+            var result = await model.OnPostReserveAsync(CancellationToken.None);
+
+            Assert.IsType<RedirectToPageResult>(result);
+            Assert.Contains("Something went wrong", model.Notice);
+        }
     }
 }
