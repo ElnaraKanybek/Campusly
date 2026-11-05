@@ -110,4 +110,6 @@ Research → Plan → Implement → Validate. Never implement without an approve
 2. `planner` agent (skill `plan-feature`): write `docs/plans/<slug>.md`. No source edits.
 3. `implementer` agent (skill `execute`): build from the approved plan, checking in after each task.
 4. `reviewer` agent (skill `validate`): build, test, review the diff, record each finding as Fixed or Deferred.
+
+**Milestone 3 layer agents.** In step 3 use the agent that owns the layer you are changing: `domain-dev` (Domain), `data-persistence` (Data), `api-service` (Api), `frontend-dev` (Client), `testing` (tests, skill `test-layers`). In step 4 add the `code-review` agent (skill `review-layers`): layer boundaries, a scope policy on every endpoint, user id from token claims only, and 401/403 test coverage. `api-layer` and `data-layer` are superseded.
 5. Commit with the `commit` skill, using the college Git account, on branch `Milestone2`. Never push straight to the integration branch.
