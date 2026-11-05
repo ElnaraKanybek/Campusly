@@ -43,6 +43,7 @@ namespace CampusMarketplace.Client.Pages
                 return;
             }
 
+            // The API is the single source of truth for what valid filters are; its normalised criteria feed the search.
             var criteria = selection.ToCriteria();
             var filterErrors = new List<string>();
             var validation = await filters.Validate(criteria, cancellationToken);

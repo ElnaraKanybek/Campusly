@@ -17,13 +17,15 @@ td, th { text-align: left; padding: .4rem; border-bottom: 1px solid #d9e2ec; }
 .filter-panel legend { font-weight: 600; }
 .price-inputs { display: contents; }
 .button, button { padding: .4rem .9rem; border: 1px solid #102a43; background: #fff; color: #102a43; border-radius: .25rem; cursor: pointer; text-decoration: none; width: fit-content; }
-.search-form { display: grid; gap: 1rem; }
+.search-form { display: grid; gap: 1rem; margin-bottom: 1rem; }
 .search-form input, .search-form select { padding: .5rem; }
-.results { display: grid; gap: 1rem; }
+.search-form .keyword input { padding: .5rem; font-size: 1rem; }
+.results { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 .result-card { border: 1px solid #d9e2ec; border-radius: .5rem; padding: 1rem; background: #f8fafc; }
 .result-card h2 { margin: 0 0 .5rem; font-size: 1.2rem; }
+.result-card p { margin: .25rem 0; }
 .price { font-weight: 700; color: #102a43; }
-.meta { color: #52606d; }
-.paging { display: flex; align-items: center; justify-content: space-between; margin-top: 1rem; }
-.count { margin: 1rem 0; color: #52606d; }
-.empty { margin: 1rem 0; color: #52606d; }
+.result-card .meta { color: #627d98; font-size: .9rem; }
+.paging { display: flex; gap: 1rem; align-items: center; justify-content: space-between; margin-top: 1rem; }
+.count { margin: 1rem 0; color: #627d98; font-size: .9rem; }
+.empty { margin: 1rem 0; color: #627d98; }
