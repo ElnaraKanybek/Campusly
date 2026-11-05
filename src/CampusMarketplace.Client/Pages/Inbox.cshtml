@@ -1,8 +1,39 @@
 @page "/inbox"
-@using Microsoft.AspNetCore.Authorization
-@attribute [Authorize]
+@model CampusMarketplace.Client.Pages.InboxModel
 @{
     ViewData["Title"] = "Inbox";
 }
-<h1>Inbox</h1>
-<p>Placeholder: conversations and chat arrive with the Messaging frontend ticket.</p>
+<h1>Inbox @if (Model.TotalUnread > 0) { <span class="badge unread" aria-label="@Model.TotalUnread unread">@Model.TotalUnread</span> }</h1>
+
+@if (Model.NoAccess)
+{
+    <p class="error" role="alert">You do not have access to messages with this account.</p>
+}
+else if (Model.Unavailable)
+{
+    <p class="error" role="alert">Your messages could not be loaded right now. Please try again in a moment.</p>
+    <a class="button" href="/inbox">Retry</a>
+}
+else if (Model.Rows.Count == 0)
+{
+    <p class="empty">No conversations yet. Open a listing and choose "Message seller" to start one.</p>
+}
+else
+{
+    <ul class="conversations">
+        @foreach (var row in Model.Rows)
+        {
+            <li class="conversation @(row.Conversation.UnreadCount > 0 ? "has-unread" : "")">
+                <a asp-page="/Conversations/Chat" asp-route-id="@row.Conversation.Id">
+                    <strong>@row.Title</strong>
+                    <span class="role">@(row.IAmBuyer ? "You are buying" : "You are selling")</span>
+                    <time datetime="@row.Conversation.LastMessageAt.ToString("o")">@row.Conversation.LastMessageAt.ToString("yyyy-MM-dd HH:mm") UTC</time>
+                    @if (row.Conversation.UnreadCount > 0)
+                    {
+                        <span class="badge unread" aria-label="@row.Conversation.UnreadCount unread messages">@row.Conversation.UnreadCount</span>
+                    }
+                </a>
+            </li>
+        }
+    </ul>
+}

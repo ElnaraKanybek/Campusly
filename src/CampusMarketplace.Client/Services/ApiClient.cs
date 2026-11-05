@@ -65,6 +65,12 @@ namespace CampusMarketplace.Client.Services
             return Send<TResponse>(() => http.PostAsJsonAsync(path, body, cancellationToken), cancellationToken);
         }
 
+        // For endpoints that take no body, such as marking a conversation read.
+        public Task<ApiResult<T>> PostResult<T>(string path, CancellationToken cancellationToken = default)
+        {
+            return Send<T>(() => http.PostAsync(path, null, cancellationToken), cancellationToken);
+        }
+
         public Task<ApiResult<TResponse>> PutResult<TRequest, TResponse>(string path, TRequest body, CancellationToken cancellationToken = default)
         {
             return Send<TResponse>(() => http.PutAsJsonAsync(path, body, cancellationToken), cancellationToken);

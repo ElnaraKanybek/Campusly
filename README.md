@@ -37,6 +37,14 @@ to the API only over HTTP and has no project reference to the Api, Data or Domai
   hard-coded) and is used on the search page. `/admin/categories` lists every category including retired ones and
   supports create, rename and retire; it is only offered when the access token has `catalog.admin` (the API
   enforces the scope regardless), and 400/409 messages from the API are shown inline.
+- **Messaging:** `/inbox` lists the caller's conversations (newest first, an unread badge per conversation and a
+  total) with the listing title. `/conversations/{id}` is the chat: it opens on the newest page of messages
+  (50 per page, "Earlier"/"Later" links), marks the other person's messages read, sends with a 1-2000 character
+  check and shows the API's own message if it rejects one, and reloads itself every 20 seconds unless you are
+  typing. A 403 shows a no-access state and a 404 a not-found state. Listing detail has a "Message seller"
+  button (a sign-in link when signed out, hidden on your own listing) that posts only the listing id to
+  `/conversations/start`; that page opens the conversation (201 new or 200 reused), retries a 409 once, then opens
+  the existing conversation. No request carries a buyer, sender or reader id: the API takes the user from the token.
 - **Errors:** pages inject `IUsersApi`, `ICategoriesApi` and `IListingsApi` (thin modules over `ApiClient`), which
   return an `ApiResult` carrying the status and the API's `{ error }` message. A 401 redirects to sign-in and a 403
   shows a no-access message.
