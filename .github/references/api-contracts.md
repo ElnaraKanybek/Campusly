@@ -74,9 +74,9 @@ Agreed in #70. **Policy** is the scope the token must carry (enforced by #6/#7);
 | GET | `/api/media/listings/{listingId:guid}` | — | public | 200 `MediaAssetItemDto[]` | — |
 | GET | `/api/media/{id:guid}` | — | public | 200 `MediaAssetItemDto` | 404 |
 | GET | `/api/media/{id:guid}/content` | — (raw bytes) | public | 200 image | 404 |
-| POST | `/api/media/listings/{listingId:guid}` | multipart `file` (uploader = caller) | `listings.write` | 201 `MediaAssetItemDto` | 400, 404 |
-| PUT | `/api/media/listings/{listingId:guid}/order` | `ReorderRequest` | `listings.write` | 200 `MediaAssetItemDto[]` | 400 |
-| DELETE | `/api/media/{id:guid}` | — | `listings.write` | 204 | 404 |
+| POST | `/api/media/listings/{listingId:guid}` | multipart `file` (uploader = caller, must be the listing's seller) | `listings.write` | 201 `MediaAssetItemDto` | 400 (empty, over 5 MB, not jpeg/png/webp, signature mismatch, ninth image), 403 (not the seller), 404 (unknown listing) |
+| PUT | `/api/media/listings/{listingId:guid}/order` | `ReorderRequest` (each image exactly once) | `listings.write` | 200 `MediaAssetItemDto[]` | 400, 403 (not the seller), 404 (unknown listing) |
+| DELETE | `/api/media/{id:guid}` | — (removes the record and the file; seller only) | `listings.write` | 204 | 403 (not the seller), 404 (unknown image or listing) |
 | **Messaging** | | | | | |
 | GET | `/api/conversations` | — (caller's conversations) | `messages.read` | 200 `ConversationItemDto[]` | — |
 | GET | `/api/conversations/{id:guid}` | — | `messages.read` | 200 `ConversationItemDto` | 403, 404 |
