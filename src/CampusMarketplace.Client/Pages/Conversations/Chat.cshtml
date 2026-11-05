@@ -1,0 +1,73 @@
+@page "/conversations/{id:guid}"
+@model CampusMarketplace.Client.Pages.Conversations.ChatModel
+@{
+    ViewData["Title"] = "Conversation";
+}
+<p><a asp-page="/Inbox">&larr; Back to inbox</a></p>
+
+@if (Model.NoAccess)
+{
+    <h1>Conversation</h1>
+    <p class="error" role="alert">You do not have access to this conversation. Only the buyer and the seller can read it.</p>
+}
+else if (Model.Missing)
+{
+    <h1>Conversation</h1>
+    <p class="error" role="alert">This conversation was not found.</p>
+}
+else if (Model.Unavailable)
+{
+    <h1>Conversation</h1>
+    <p class="error" role="alert">This conversation could not be loaded right now. Please try again in a moment.</p>
+    <a class="button" href="@Request.Path">Retry</a>
+}
+else if (Model.Conversation is { } conversation)
+{
+    <h1>Conversation</h1>
+    <p>
+        <a asp-page="/Listings/Detail" asp-route-id="@conversation.ListingId">View the listing</a>
+        &middot; <a href="@Request.Path">Refresh</a>
+    </p>
+
+    @if (Model.HasPrevious)
+    {
+        <p><a asp-page="/Conversations/Chat" asp-route-id="@Model.Id" asp-route-page="@(Model.CurrentPage - 1)">Earlier messages</a></p>
+    }
+
+    @if (Model.Lines.Count == 0)
+    {
+        <p class="empty">No messages yet. Say hello below.</p>
+    }
+    else
+    {
+        <ol class="chat" aria-label="Messages">
+            @foreach (var line in Model.Lines)
+            {
+                <li class="@(line.Mine ? "mine" : "theirs")">
+                    <span class="who">@(line.Mine ? "You" : "Them")</span>
+                    <p class="body">@line.Message.Body</p>
+                    <time datetime="@line.Message.SentAt.ToString("o")">@line.Message.SentAt.ToString("yyyy-MM-dd HH:mm") UTC</time>
+                </li>
+            }
+        </ol>
+    }
+
+    @if (Model.HasNext)
+    {
+        <p><a asp-page="/Conversations/Chat" asp-route-id="@Model.Id" asp-route-page="@(Model.CurrentPage + 1)">Later messages</a></p>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.Error))
+    {
+        <p class="error" role="alert">@Model.Error</p>
+    }
+    <form method="post" asp-page-handler="Send" asp-route-id="@Model.Id" class="send" data-chat-form>
+        <label for="Body">Your message (1-2000 characters)</label>
+        <textarea id="Body" name="Body" rows="3" maxlength="2000" required>@Model.Body</textarea>
+        <button type="submit">Send</button>
+    </form>
+}
+
+@section Scripts {
+    <script src="~/chat.js"></script>
+}

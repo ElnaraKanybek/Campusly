@@ -32,6 +32,7 @@ namespace CampusMarketplace.Client
             builder.Services.AddScoped<IUsersApi, UsersApi>();
             builder.Services.AddScoped<ICategoriesApi, CategoriesApi>();
             builder.Services.AddScoped<IListingsApi, ListingsApi>();
+            builder.Services.AddScoped<IConversationsApi, ConversationsApi>();
             builder.Services.AddTransient<FiltersApi>();
             builder.Services.AddTransient<SearchApi>();
             builder.Services.AddScoped<IMediaApi, MediaApi>();

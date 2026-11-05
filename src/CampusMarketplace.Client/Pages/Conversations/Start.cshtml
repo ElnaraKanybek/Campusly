@@ -1,0 +1,19 @@
+@page "/conversations/start"
+@model CampusMarketplace.Client.Pages.Conversations.StartModel
+@{
+    ViewData["Title"] = "Message seller";
+}
+<h1>Message the seller</h1>
+@if (Model.NoAccess)
+{
+    <p class="error" role="alert">You do not have access to send messages with this account.</p>
+}
+else if (!string.IsNullOrEmpty(Model.Error))
+{
+    <p class="error" role="alert">@Model.Error</p>
+    <p>You may need a profile before you can message a seller: <a asp-page="/Profile/Index">set up your profile</a>.</p>
+}
+@if (Model.ListingId != Guid.Empty)
+{
+    <p><a asp-page="/Listings/Detail" asp-route-id="@Model.ListingId">Back to the listing</a></p>
+}

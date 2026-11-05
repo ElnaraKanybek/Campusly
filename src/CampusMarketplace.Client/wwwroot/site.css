@@ -45,3 +45,17 @@ form.inline { display: inline; margin-left: .5rem; }
 .notice.warn { background: #ffe8a3; }
 .notice.error { background: #ffd0d0; }
 .timeline { padding-left: 1.2rem; }
+.badge.unread { background: #c62828; color: #fff; border-radius: 999px; padding: 0 .5rem; font-size: .8rem; }
+.conversations { list-style: none; padding: 0; }
+.conversation a { display: flex; gap: 1rem; align-items: center; padding: .6rem .8rem; border-bottom: 1px solid #d9e2ec; text-decoration: none; color: inherit; }
+.conversation.has-unread strong { color: #102a43; }
+.conversation .role { color: #52606d; font-size: .85rem; }
+.conversation time { margin-left: auto; color: #52606d; font-size: .85rem; }
+.chat { list-style: none; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.chat li { max-width: 32rem; padding: .5rem .75rem; border-radius: 8px; background: #f0f4f8; }
+.chat li.mine { align-self: flex-end; background: #d9ecff; }
+.chat .who { font-size: .75rem; color: #52606d; }
+.chat .body { margin: .2rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat time { font-size: .75rem; color: #52606d; }
+.send { display: flex; flex-direction: column; gap: .5rem; max-width: 32rem; margin-top: 1rem; }
+.message-seller { margin: 1rem 0; }
