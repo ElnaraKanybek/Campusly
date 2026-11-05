@@ -318,6 +318,180 @@ namespace CampusMarketplace.UnitTests.Services
             Assert.Equal(listingId, item.ListingId);
         }
 
+        [Theory]
+        [InlineData(1)]
+        [InlineData(72)]
+        public async Task Reserve_HoldHoursAtTheLimits_Succeeds(int holdHours)
+        {
+            var item = Existing(AvailabilityStatus.Available);
+
+            ActAs(buyerId);
+            var result = await service.Reserve(item.ListingId, new ReserveRequest(holdHours));
+
+            Assert.Equal(AvailabilityStatus.Reserved, result!.Status);
+            Assert.InRange(result.ReservedUntil!.Value, DateTime.UtcNow.AddHours(holdHours).AddMinutes(-1), DateTime.UtcNow.AddHours(holdHours).AddMinutes(1));
+        }
+
+        [Fact]
+        public async Task Reserve_HoldHoursOutOfRange_NeverReadsOrWritesTheItem()
+        {
+            ActAs(buyerId);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.Reserve(Guid.NewGuid(), new ReserveRequest(0)));
+
+            await repository.DidNotReceive().GetById(Arg.Any<Guid>());
+            await repository.DidNotReceive().Update(Arg.Any<ItemAvailability>(), Arg.Any<List<AvailabilityHistory>>());
+        }
+
+        [Fact]
+        public async Task Reserve_CallerWithNoIdentity_Throws()
+        {
+            var item = Existing(AvailabilityStatus.Available);
+
+            ActAs(Guid.Empty);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.Reserve(item.ListingId, new ReserveRequest()));
+
+            await repository.DidNotReceive().Update(Arg.Any<ItemAvailability>(), Arg.Any<List<AvailabilityHistory>>());
+        }
+
+        [Fact]
+        public async Task Reserve_BySeller_WritesNothing()
+        {
+            var item = Existing(AvailabilityStatus.Available);
+
+            ActAs(sellerId);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.Reserve(item.ListingId, new ReserveRequest()));
+
+            await repository.DidNotReceive().Update(Arg.Any<ItemAvailability>(), Arg.Any<List<AvailabilityHistory>>());
+            Assert.Equal(AvailabilityStatus.Available, item.Status);
+        }
+
+        [Fact]
+        public async Task Reserve_TakesTheBuyerFromTheCurrentUserOnly()
+        {
+            var first = Guid.NewGuid();
+            var second = Guid.NewGuid();
+            var item = Existing(AvailabilityStatus.Available);
+
+            ActAs(first);
+            await service.Reserve(item.ListingId, new ReserveRequest());
+            ActAs(second);
+
+            Assert.Equal(first, item.ReservedByUserId);
+            await Assert.ThrowsAsync<ConflictException>(() => service.Reserve(item.ListingId, new ReserveRequest()));
+            Assert.Equal(first, item.ReservedByUserId);
+        }
+
+        [Fact]
+        public async Task Release_BySeller_MakesAvailable()
+        {
+            var item = Existing(AvailabilityStatus.Reserved, reservedBy: buyerId, reservedUntil: DateTime.UtcNow.AddHours(2));
+
+            ActAs(sellerId);
+            var result = await service.Release(item.ListingId);
+
+            Assert.Equal(AvailabilityStatus.Available, result!.Status);
+            await repository.Received(1).Update(item, Arg.Is<List<AvailabilityHistory>>(h => h.Count == 1 && h[0].ChangedByUserId == sellerId));
+        }
+
+        [Fact]
+        public async Task Release_ConcurrentChange_ThrowsConflict()
+        {
+            var item = Existing(AvailabilityStatus.Reserved, reservedBy: buyerId, reservedUntil: DateTime.UtcNow.AddHours(1));
+            repository.Update(item, Arg.Any<List<AvailabilityHistory>>()).ThrowsAsync(new DbUpdateConcurrencyException("changed"));
+
+            ActAs(buyerId);
+            var exception = await Assert.ThrowsAsync<ConflictException>(() => service.Release(item.ListingId));
+
+            Assert.Equal("The item was changed by another request. Please retry.", exception.Message);
+        }
+
+        [Fact]
+        public async Task Release_MissingListing_ReturnsNull()
+        {
+            ActAs(buyerId);
+            Assert.Null(await service.Release(Guid.NewGuid()));
+        }
+
+        [Fact]
+        public async Task Sell_FromAvailable_MarksSoldAndRecordsHistory()
+        {
+            var item = Existing(AvailabilityStatus.Available);
+
+            ActAs(sellerId);
+            var result = await service.Sell(item.ListingId);
+
+            Assert.Equal(AvailabilityStatus.Sold, result!.Status);
+            await repository.Received(1).Update(item, Arg.Is<List<AvailabilityHistory>>(h =>
+                h.Count == 1 && h[0].FromStatus == AvailabilityStatus.Available && h[0].ToStatus == AvailabilityStatus.Sold && h[0].ChangedByUserId == sellerId));
+        }
+
+        [Fact]
+        public async Task Sell_ByNonSeller_WritesNothing()
+        {
+            var item = Existing(AvailabilityStatus.Reserved, reservedBy: buyerId, reservedUntil: DateTime.UtcNow.AddHours(1));
+
+            ActAs(buyerId);
+            await Assert.ThrowsAsync<ForbiddenException>(() => service.Sell(item.ListingId));
+
+            await repository.DidNotReceive().Update(Arg.Any<ItemAvailability>(), Arg.Any<List<AvailabilityHistory>>());
+            Assert.Equal(AvailabilityStatus.Reserved, item.Status);
+        }
+
+        [Fact]
+        public async Task Sell_ConcurrentChange_ThrowsConflict()
+        {
+            var item = Existing(AvailabilityStatus.Available);
+            repository.Update(item, Arg.Any<List<AvailabilityHistory>>()).ThrowsAsync(new DbUpdateConcurrencyException("changed"));
+
+            ActAs(sellerId);
+            await Assert.ThrowsAsync<ConflictException>(() => service.Sell(item.ListingId));
+        }
+
+        [Fact]
+        public async Task Sell_MissingListing_ReturnsNull()
+        {
+            ActAs(sellerId);
+            Assert.Null(await service.Sell(Guid.NewGuid()));
+        }
+
+        [Fact]
+        public async Task Delete_ExistingRow_DeletesItAndReturnsTrue()
+        {
+            var item = Existing(AvailabilityStatus.Available);
+
+            var deleted = await service.Delete(item.ListingId);
+
+            Assert.True(deleted);
+            await repository.Received(1).Delete(item);
+        }
+
+        [Fact]
+        public async Task Delete_MissingRow_ReturnsFalse()
+        {
+            var deleted = await service.Delete(Guid.NewGuid());
+
+            Assert.False(deleted);
+            await repository.DidNotReceive().Delete(Arg.Any<ItemAvailability>());
+        }
+
+        [Fact]
+        public async Task Create_EmptyListingId_Throws()
+        {
+            ActAs(sellerId);
+
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => service.Create(new CreateAvailabilityRequest(Guid.Empty)));
+
+            Assert.Equal("ListingId is required.", exception.Message);
+            await repository.DidNotReceive().Add(Arg.Any<ItemAvailability>(), Arg.Any<AvailabilityHistory?>());
+        }
+
+        [Fact]
+        public async Task GetById_MissingListing_ReturnsNull()
+        {
+            Assert.Null(await service.GetById(Guid.NewGuid()));
+        }
+
         private void ActAs(Guid userId)
         {
             currentUser.UserId.Returns(userId);
