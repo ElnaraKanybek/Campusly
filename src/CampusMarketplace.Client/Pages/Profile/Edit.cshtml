@@ -1,0 +1,36 @@
+@page "/profile/edit"
+@model CampusMarketplace.Client.Pages.Profile.EditModel
+@{
+    ViewData["Title"] = "Edit profile";
+}
+<h1>Your profile</h1>
+
+@if (Model.Exists)
+{
+    <p class="notice" role="status">You already have a profile, so here it is to edit.</p>
+}
+@if (Model.Created)
+{
+    <p class="notice" role="status">Profile created.</p>
+}
+@if (Model.Saved)
+{
+    <p class="notice" role="status">Changes saved.</p>
+}
+
+@if (Model.NoAccess)
+{
+    <p class="error" role="alert">You do not have access to edit this profile with this account.</p>
+}
+else
+{
+    @if (Model.Error is not null)
+    {
+        <p class="error" role="alert">@Model.Error</p>
+    }
+    <p>Signed in as <strong>@Model.Email</strong> (your email cannot be changed here).</p>
+    <form method="post">
+        @await Html.PartialAsync("_ProfileFields", Model.Form)
+        <button type="submit">Save changes</button>
+    </form>
+}

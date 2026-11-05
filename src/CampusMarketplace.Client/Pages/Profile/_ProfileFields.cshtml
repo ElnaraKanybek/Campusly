@@ -1,0 +1,23 @@
+@model CampusMarketplace.Client.Pages.Profile.ProfileForm
+
+@* maxlength only hints the limits; the API validates and its message is shown above the form. *@
+<div class="field">
+    <label for="Form_FirstName">First name (max 50)</label>
+    <input id="Form_FirstName" name="Form.FirstName" value="@Model.FirstName" maxlength="50" />
+</div>
+<div class="field">
+    <label for="Form_LastName">Last name (max 50)</label>
+    <input id="Form_LastName" name="Form.LastName" value="@Model.LastName" maxlength="50" />
+</div>
+<div class="field">
+    <label for="Form_Campus">Campus (max 50)</label>
+    <input id="Form_Campus" name="Form.Campus" value="@Model.Campus" maxlength="50" />
+</div>
+<div class="field">
+    <label for="Form_PhoneNumber">Phone number (optional, max 20)</label>
+    <input id="Form_PhoneNumber" name="Form.PhoneNumber" value="@Model.PhoneNumber" maxlength="20" />
+</div>
+<div class="field">
+    <label for="Form_Bio">Bio (optional, max 500)</label>
+    <textarea id="Form_Bio" name="Form.Bio" maxlength="500" rows="4">@Model.Bio</textarea>
+</div>

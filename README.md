@@ -24,8 +24,20 @@ Profile require sign-in and need Keycloak running.
 toolchain (`dotnet build`, `dotnet test`) and it needs no Node install. It is a separate web app that talks
 to the API only over HTTP and has no project reference to the Api, Data or Domain projects.
 
-- **Routing:** `/` (home), `/search`, `/listings/{id}`, `/my-listings`, `/inbox`, `/profile`. The last three
-  require sign-in. `/signin` and `/signout` start and end the session.
+- **Routing:** `/` (home), `/search`, `/listings/{id}`, `/my-listings`, `/inbox`, `/profile`,
+  `/profile/create`, `/profile/edit` and `/admin/categories`. Everything except home, search and listing detail
+  requires sign-in. `/signin` and `/signout` start and end the session.
+- **Profile screens:** `/profile` asks `GET /api/users/me`; a 404 goes to Create, a 200 goes to Edit. Create posts
+  only the editable fields (the API takes the email and id from the token), a 409 opens Edit with a "you already
+  have a profile" notice, and the API's 400 message is shown next to the form. Edit always updates the caller's own
+  id. Listing detail shows the public seller summary from `GET /api/users/{id}/summary`.
+- **Categories:** the reusable `CategoryPicker` view component loads active categories from the API (nothing is
+  hard-coded) and is used on the search page. `/admin/categories` lists every category including retired ones and
+  supports create, rename and retire; it is only offered when the access token has `catalog.admin` (the API
+  enforces the scope regardless), and 400/409 messages from the API are shown inline.
+- **Errors:** pages inject `IUsersApi`, `ICategoriesApi` and `IListingsApi` (thin modules over `ApiClient`), which
+  return an `ApiResult` carrying the status and the API's `{ error }` message. A 401 redirects to sign-in and a 403
+  shows a no-access message.
 - **Sign-in:** OpenID Connect Authorization Code flow with PKCE as a public client. The access token is kept
   in the encrypted sign-in cookie, not exposed to browser JavaScript. There is no client secret.
 - **Calling the API:** pages inject `ApiClient`, the single HTTP wrapper. It applies the API base URL from

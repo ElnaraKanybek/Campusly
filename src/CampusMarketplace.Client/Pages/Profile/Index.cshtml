@@ -1,0 +1,14 @@
+@page "/profile"
+@model CampusMarketplace.Client.Pages.Profile.IndexModel
+@{
+    ViewData["Title"] = "Profile";
+}
+<h1>Profile</h1>
+@if (Model.NoAccess)
+{
+    <p class="error" role="alert">You do not have access to profiles with this account.</p>
+}
+else
+{
+    <p>We could not load your profile right now. Please try again.</p>
+}
