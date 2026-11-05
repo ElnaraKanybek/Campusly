@@ -25,13 +25,15 @@ namespace CampusMarketplace.Client.Services
 
         public bool IsNetworkFailure => NetworkFailure;
 
+        public bool IsUnavailable => Status == 503 || NetworkFailure;
+
         public string? Error => Messages.FirstOrDefault();
 
         public static ApiResult<T> Success(T? value, int status) => new(value, status, [], false);
 
         public static ApiResult<T> Rejected(int status, IReadOnlyList<string> messages) => new(default, status, messages, false);
 
-        public static ApiResult<T> Unreachable() => new(default, 0, [], true);
+        public static ApiResult<T> Unreachable() => new(default, 503, [ApiClient.UnavailableMessage], true);
     }
 
     public static class ApiErrorBody

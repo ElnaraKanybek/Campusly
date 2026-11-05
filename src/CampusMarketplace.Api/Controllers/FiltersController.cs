@@ -11,6 +11,7 @@ namespace CampusMarketplace.Api.Controllers
     [Route("api/[controller]")]
     public class FiltersController(IFilterService service) : ControllerBase
     {
+        [AllowAnonymous]
         [HttpGet("options")]
         public async Task<ActionResult<FilterOptionsDto>> Options()
         {
@@ -18,6 +19,7 @@ namespace CampusMarketplace.Api.Controllers
             return Ok(options.ToDto());
         }
 
+        [AllowAnonymous]
         [HttpGet("conditions")]
         public async Task<ActionResult<List<FilterOptionItemDto>>> Conditions()
         {
@@ -25,6 +27,7 @@ namespace CampusMarketplace.Api.Controllers
             return Ok(conditions.Select(o => o.ToDto()).ToList());
         }
 
+        [AllowAnonymous]
         [HttpGet("campuses")]
         public async Task<ActionResult<List<FilterOptionItemDto>>> Campuses()
         {
@@ -32,6 +35,7 @@ namespace CampusMarketplace.Api.Controllers
             return Ok(campuses.Select(o => o.ToDto()).ToList());
         }
 
+        [AllowAnonymous]
         [HttpGet("price-ranges")]
         public async Task<ActionResult<List<PriceRangeItemDto>>> PriceRanges()
         {
@@ -39,6 +43,7 @@ namespace CampusMarketplace.Api.Controllers
             return Ok(priceRanges.Select(p => p.ToDto()).ToList());
         }
 
+        [AllowAnonymous]
         [HttpPost("validate")]
         public async Task<ActionResult<FilterValidationDto>> Validate(FilterCriteriaRequest request)
         {

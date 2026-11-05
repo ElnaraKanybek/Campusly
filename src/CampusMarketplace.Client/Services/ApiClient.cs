@@ -7,6 +7,8 @@ namespace CampusMarketplace.Client.Services
     // HttpClient registration, so callers only pass paths such as "api/conversations".
     public sealed partial class ApiClient(HttpClient http)
     {
+        public const string UnavailableMessage = "The service is unavailable right now. Please try again in a moment.";
+
         public async Task<T?> Get<T>(string path, CancellationToken cancellationToken = default)
         {
             using var response = await http.GetAsync(path, cancellationToken);

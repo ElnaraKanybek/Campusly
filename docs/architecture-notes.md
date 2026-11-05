@@ -20,7 +20,7 @@ Each area owns a controller, a service interface and implementation, one or more
 
 **Users** (`/api/users`) owns user profiles: name, campus, contact details, and whether the account is active. It never stores passwords. Inactive users are reported as not found, which gives every other area a single rule for "does this person exist".
 
-**Authentication** (`/api/auth`) owns credentials, login attempts and lockouts, refresh sessions, and password reset tokens. It stores only hashes, using `PasswordHasher<T>` for passwords and SHA-256 for refresh and reset tokens, and issues signed JWT access tokens. Registration creates the profile through `IUserService` and the credential in the same transaction.
+**Authentication** is not an area of this API. Following Lecture 09, the API is an OAuth 2.0 resource server: Keycloak (an OpenID Connect provider) owns sign-up, sign-in, passwords, refresh and reset, and issues RS256 access tokens. The API validates them with the ASP.NET Core JWT bearer handler and enforces one named policy per scope (`users.read`, `listings.write`, `messages.read`, …). The caller is the token's `sub`, linked to a profile through `UserProfile.IdentitySubject`. An earlier in-API credential store was removed for this. See `docs/authentication.md` for the flow, validation settings, endpoint-to-policy map, and test results.
 
 **Categories** (`/api/categories`) owns the category catalogue as reference data. Deletion is a soft delete so existing listings stay valid.
 
@@ -52,10 +52,10 @@ Search reads the listings table directly and excludes soft-deleted listings, so 
 
 ## 6. API conventions
 
-Every area uses `[ApiController]` with `[Route("api/[controller]")]`, returns `201 Created` from creates via `CreatedAtAction`, `200` from updates, and `204` from deletes. Business-rule violations return `400 { "error": "..." }`, missing resources `404`, rule conflicts such as selling an already-sold item `409`, participant or ownership violations `403`, and a locked account `423`. JSON uses camelCase with enums as strings. Swagger UI is at `/swagger`; a copy of the OpenAPI document is saved in `docs/swagger.json`, and every endpoint is documented with examples in `docs/api-reference.md`. `GET /health` reports whether the database is reachable.
+Every area uses `[ApiController]` with `[Route("api/[controller]")]`, returns `201 Created` from creates via `CreatedAtAction`, `200` from updates, and `204` from deletes. Business-rule violations return `400 { "error": "..." }`, missing resources `404`, rule conflicts such as selling an already-sold item `409`, participant or ownership violations `403`. A missing or invalid access token returns `401`, and a valid token without the endpoint's scope returns `403`. JSON uses camelCase with enums as strings. Swagger UI is at `/swagger`; a copy of the OpenAPI document is saved in `docs/swagger.json`, and every request is exercised in `src/CampusMarketplace.Api/CampusMarketplace.Api.http`. `GET /health` reports whether the database is reachable.
 
 ## 7. Known gaps and Milestone 2 candidates
 
-The main gap is authentication on user-facing endpoints. The Authentication area issues and validates JWTs, but other endpoints do not require them yet. User identity is passed as IDs in request bodies and query strings (`sellerId`, `buyerId`, `actingUserId`) and trusted. Milestone 2 will add JWT bearer authentication to the pipeline and take the user id from the `sub` claim.
+Authentication and scope-based authorization are in place (`docs/authentication.md`). One gap remains: in the development realm any user may request `catalog.admin`. A production realm should grant it only to an admin role or group.
 
 Deleting a listing does not delete its images. `POST /api/inventory` is still exposed for testing and does not check that the listing exists. Listings do not validate the campus against the filter vocabulary. Search uses `LIKE` matching, which is fine for a campus-sized catalogue but would move to SQL Server full-text search if the catalogue grew. Operational candidates are Docker Compose for the API and SQL Server, and moving image storage from local disk to blob storage.

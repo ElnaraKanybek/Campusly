@@ -84,6 +84,16 @@ namespace CampusMarketplace.UnitTests.Client
         }
 
         [Fact]
+        public async Task GetResult_ApiUnreachable_ReturnsUnavailableInsteadOfThrowing()
+        {
+            var result = await new FiltersApi(Client(_ => throw new HttpRequestException("connection refused"))).Options();
+
+            Assert.True(result.IsUnavailable);
+            Assert.False(result.IsSuccess);
+            Assert.Equal(ApiClient.UnavailableMessage, result.Error);
+        }
+
+        [Fact]
         public async Task GetResult_Timeout_IsANetworkFailure()
         {
             var result = await new FiltersApi(Client(_ => throw new TaskCanceledException("timeout"))).Options();
