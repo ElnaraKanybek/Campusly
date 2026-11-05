@@ -8,7 +8,7 @@ namespace CampusMarketplace.IntegrationTests.Inventory
     // The inventory endpoints through the production pipeline: public reads, inventory.write for reserve/release/sell,
     // catalog.admin for direct create and delete, and the status code of every business rule.
     [Collection(ApiCollection.Name)]
-    public sealed class InventoryEndpointTests(CampusApiFactory factory) : IAsyncLifetime
+    public sealed class InventoryEndpointsTests(CampusApiFactory factory) : IAsyncLifetime
     {
         private static readonly Guid UnknownListing = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
@@ -55,6 +55,56 @@ namespace CampusMarketplace.IntegrationTests.Inventory
             var history = (await Anonymous().GetFromJsonAsync<JsonElement>($"/api/inventory/{listingId}/history")).EnumerateArray().ToList();
             Assert.Equal(["Sold", "Reserved", "Available", "Reserved"], history.Select(row => row.GetProperty("toStatus").GetString()));
             Assert.Equal([seller, buyer, buyer, buyer], history.Select(row => row.GetProperty("changedByUserId").GetGuid()));
+        }
+
+        [Fact]
+        public async Task SoldLockFlow_ReserveEditBuyerSellsSellerSellsEditAgain_LocksTheListingOnlyAfterTheSale()
+        {
+            var listingId = await CreateListing();
+            var sellerClient = factory.CreateClient(TestTokenIssuer.Valid(seller, "listings.write"));
+
+            Assert.Equal(HttpStatusCode.OK, (await Reserve(listingId, buyer)).StatusCode);
+
+            var editWhileReserved = await sellerClient.PutAsJsonAsync($"/api/listings/{listingId}", ListingBody("TI-84 Plus calculator (reserved)", 55m));
+            Assert.Equal(HttpStatusCode.OK, editWhileReserved.StatusCode);
+            Assert.Equal("TI-84 Plus calculator (reserved)", (await Body(editWhileReserved)).GetProperty("title").GetString());
+
+            var buyerTriesToSell = await Post(listingId, "sell", buyer);
+            Assert.Equal(HttpStatusCode.Forbidden, buyerTriesToSell.StatusCode);
+            Assert.Equal("Reserved", (await Body(await Anonymous().GetAsync($"/api/inventory/{listingId}"))).GetProperty("status").GetString());
+
+            Assert.Equal(HttpStatusCode.OK, (await Post(listingId, "sell", seller)).StatusCode);
+
+            var editAfterSale = await sellerClient.PutAsJsonAsync($"/api/listings/{listingId}", ListingBody("TI-84 Plus calculator (sold)", 10m));
+            Assert.Equal(HttpStatusCode.Conflict, editAfterSale.StatusCode);
+            Assert.Equal("This listing has been sold and can no longer be edited.", (await Body(editAfterSale)).GetProperty("error").GetString());
+
+            var listing = await Anonymous().GetFromJsonAsync<JsonElement>($"/api/listings/{listingId}");
+            Assert.Equal("TI-84 Plus calculator (reserved)", listing.GetProperty("title").GetString());
+        }
+
+        [Fact]
+        public async Task Reserve_TokenWithOnlyMessagesWrite_Returns403AndTheItemStaysAvailable()
+        {
+            var listingId = await CreateListing();
+
+            var response = await factory.CreateClient(TestTokenIssuer.Valid(buyer, "messages.write"))
+                .PostAsJsonAsync($"/api/inventory/{listingId}/reserve", new { holdHours = 24 });
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+            Assert.Equal("Available", (await Body(await Anonymous().GetAsync($"/api/inventory/{listingId}"))).GetProperty("status").GetString());
+        }
+
+        [Fact]
+        public async Task History_Anonymous_Returns200()
+        {
+            var listingId = await CreateListing();
+            Assert.Equal(HttpStatusCode.OK, (await Reserve(listingId, buyer)).StatusCode);
+
+            var response = await Anonymous().GetAsync($"/api/inventory/{listingId}/history");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(1, (await Body(response)).GetArrayLength());
         }
 
         [Fact]
@@ -346,6 +396,19 @@ namespace CampusMarketplace.IntegrationTests.Inventory
                 "create" => client.PostAsJsonAsync("/api/inventory", new { listingId }),
                 "delete" => client.DeleteAsync($"/api/inventory/{listingId}"),
                 _ => throw new ArgumentOutOfRangeException(nameof(action), action, null)
+            };
+        }
+
+        private static object ListingBody(string title, decimal price)
+        {
+            return new
+            {
+                title,
+                description = "Works perfectly, new batteries.",
+                price,
+                condition = "Good",
+                categoryId = 1,
+                campus = "Downtown"
             };
         }
 
