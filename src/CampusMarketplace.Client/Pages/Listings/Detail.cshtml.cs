@@ -58,6 +58,14 @@ namespace CampusMarketplace.Client.Pages.Listings
                 return new PageResult { StatusCode = StatusCodes.Status503ServiceUnavailable };
             }
 
+            // ApiClient reports an unreachable API as a 503 result rather than throwing.
+            if (listingResult.IsUnavailable)
+            {
+                Notice = "This listing could not be loaded right now. Please try again shortly.";
+                NoticeKind = "error";
+                return new PageResult { StatusCode = StatusCodes.Status503ServiceUnavailable };
+            }
+
             if (!listingResult.IsSuccess || listingResult.Value is null)
             {
                 return new NotFoundResult();

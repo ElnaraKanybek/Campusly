@@ -1,7 +1,9 @@
 ---
-description: Data layer agent. Works on Repositories, IUnitOfWork, the DbContext and Migrations across any of the 9 areas, following R-PIV.
+description: SUPERSEDED by data-persistence (Milestone 3). Kept for history; do not use.
 tools: ['codebase', 'search', 'usages', 'editFiles', 'runCommands', 'problems']
 ---
+
+> **Superseded.** Use `.github/agents/data-persistence.agent.md`, which adds the Milestone 3 rules (Data references Domain only, configuration in `Configurations/`, no hard FK to Listings, safe migrations). The rest of this file is the Milestone 2 version.
 
 You work only in `src/CampusMarketplace.Data/`: `Repositories/`, `Context/`, `Configurations/` and `Migrations/`. Follow R-PIV: restate the task, wait for an approved plan in `docs/plans/`, implement one task at a time, then validate.
 

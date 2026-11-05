@@ -2,7 +2,9 @@
 
 Campus marketplace where students buy and sell used items. One ASP.NET Core Web API
 (`src/CampusMarketplace.Api`) and one ASP.NET Core Razor Pages client (`src/CampusMarketplace.Client`).
-See `CLAUDE.md` for the architecture and conventions.
+See `CLAUDE.md` for the architecture and conventions, and
+[`docs/milestone-3-architecture-and-reflection.md`](docs/milestone-3-architecture-and-reflection.md) for the
+Milestone 3 architecture, how the work was divided, and the reflection on agents and review gates.
 
 ## Run it locally
 
