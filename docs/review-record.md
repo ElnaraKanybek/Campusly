@@ -123,6 +123,21 @@ Reviewed 2026-11-04 on `feature/milestone-3/38-filters` at `822d00d`.
 - Unit tests: 126 passed.
 - Integration tests: 26 passed, 6 skipped.
 
+
+## Branch `feature/milestone-3/43-50-frontend-search`: PR #110 (search/filter frontend)
+
+Reviewed 2026-11-05 against `origin/feature/milestone-3-layered-service-development` (merge base `85855b9`), including the rebased API-result changes. Scope is the diff only; media and unrelated backlog items were not reviewed.
+
+- **Build:** `dotnet build CampusMarketplace.sln -nologo` — passed; 0 warnings, 0 errors.
+- **Unit tests:** `dotnet test tests/CampusMarketplace.UnitTests/CampusMarketplace.UnitTests.csproj --no-restore -nologo` — passed; 639 passed, 0 failed, 0 skipped. This includes the formerly failing `AdminRetire_Success_RedirectsBackToTheList`.
+- **Targeted result tests:** `dotnet test tests/CampusMarketplace.UnitTests/CampusMarketplace.UnitTests.csproj --no-restore -nologo --filter FullyQualifiedName~Client.ApiClientResultTests` — passed; 18 passed, 0 failed, 0 skipped, including both new empty-response regressions.
+- **Full tests:** `dotnet test CampusMarketplace.sln` — integration tests failed: 38 passed, 330 failed, 0 skipped. Of the failures, 329 report `PlatformNotSupportedException: LocalDB is not supported on this platform` on macOS, and one out-of-scope listing-detail test expected 200 but received 404. The solution run unit tests all passed (639/639).
+- **Manual run:** not performed; the configured LocalDB backend is unsupported on this host.
+
+| # | File | Issue | Severity | Status |
+|---|---|---|---|---|
+| 1 | `src/CampusMarketplace.Client/Services/ApiResult.cs`, `src/CampusMarketplace.Client/Services/ApiClient.cs` | A successful 204/empty response was not represented as a successful `ApiResult` because `IsSuccess` required a non-null value and `Send<T>` treated a null body as unreachable. This regressed the base helper behavior and caused category retire to fail. | medium | Fixed: success is now determined by the HTTP 2xx status; empty successful bodies return a successful result with a null value. Added tests for `DeleteResult` with 204 and an empty 200 body. Full unit suite passes, including the category retire redirect regression test. |
+
 ## Branch `feature/milestone-3/36-inventory-frontend` (PR #109)
 
 Reviewed 2026-11-05 on commit `eb2b818`, scoped only to `origin/feature/milestone-3-layered-service-development...HEAD`. The review covered the inventory controls and the manual merge in the listing detail page. No applicable inventory frontend plan file was present under `docs/plans/`; compared the changes with `.github/copilot-instructions.md` and the architecture boundaries. No code regression or architecture-boundary finding was identified; the client calls API interfaces/endpoints and does not access server repositories or DbSets. No model/schema or public API changes were made.

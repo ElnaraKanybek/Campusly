@@ -1,0 +1,7 @@
+@model CampusMarketplace.Client.Pages.ResultCardModel
+<article class="result-card">
+    <h2><a asp-page="/Listings/Detail" asp-route-id="@Model.Item.ListingId">@Model.Item.Title</a></h2>
+    <p>@Model.Item.Snippet</p>
+    <p class="price">@Model.Item.Price.ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("en-CA"))</p>
+    <p class="meta">@Model.ConditionLabel · @Model.Item.Campus@(Model.CategoryName is null ? "" : " · " + Model.CategoryName)</p>
+</article>

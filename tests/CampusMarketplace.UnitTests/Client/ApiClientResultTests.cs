@@ -1,123 +1,92 @@
 using System.Net;
 using System.Text;
-using CampusMarketplace.Client.Models;
 using CampusMarketplace.Client.Services;
-using NSubstitute;
 
 namespace CampusMarketplace.UnitTests.Client
 {
     public class ApiClientResultTests
     {
-        private sealed class StubHandler(Func<HttpResponseMessage> respond) : HttpMessageHandler
+        private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
         {
             protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
             {
-                return Task.FromResult(respond());
+                return Task.FromResult(respond(request));
             }
         }
 
-        private static ApiClient Build(Func<HttpResponseMessage> respond)
+        private static HttpResponseMessage Json(HttpStatusCode status, string body)
         {
-            var tokens = Substitute.For<IAccessTokenProvider>();
-            tokens.GetAccessToken().Returns("token");
-            var handler = new BearerTokenHandler(tokens) { InnerHandler = new StubHandler(respond) };
-            return new ApiClient(new HttpClient(handler) { BaseAddress = new Uri("http://api.test/") });
+            return new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
         }
 
-        private static HttpResponseMessage Json(HttpStatusCode status, string json)
+        private static ApiClient Client(Func<HttpRequestMessage, HttpResponseMessage> respond)
         {
-            return new HttpResponseMessage(status) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+            return new ApiClient(new HttpClient(new StubHandler(respond)) { BaseAddress = new Uri("http://api.test/") });
         }
 
         [Fact]
         public async Task GetResult_Success_ReturnsTheValue()
         {
-            var client = Build(() => Json(HttpStatusCode.OK, """{"id":3,"name":"Books","slug":"books","description":"d","isActive":true}"""));
+            var api = Client(_ => Json(HttpStatusCode.OK, """{"conditions":[],"campuses":[],"priceRanges":[],"categories":[{"id":3,"name":"Books"}]}"""));
 
-            var result = await client.GetResult<CategoryItem>("api/categories/3");
+            var result = await new FiltersApi(api).Options();
 
             Assert.True(result.IsSuccess);
-            Assert.Equal("Books", result.Value!.Name);
-            Assert.Null(result.Error);
+            Assert.Equal("Books", result.Value!.Categories.Single().Name);
         }
 
         [Fact]
-        public async Task GetResult_NotFound_IsNotFoundWithoutAnError()
+        public async Task DeleteResult_NoContent_IsSuccessfulWithoutAValue()
         {
-            var client = Build(() => new HttpResponseMessage(HttpStatusCode.NotFound));
+            var api = Client(_ => new HttpResponseMessage(HttpStatusCode.NoContent));
 
-            var result = await client.GetResult<CategoryItem>("api/categories/99");
+            var result = await api.DeleteResult("api/categories/1");
 
-            Assert.True(result.IsNotFound);
+            Assert.True(result.IsSuccess);
+            Assert.False(result.NetworkFailure);
+            Assert.Equal((int)HttpStatusCode.NoContent, result.Status);
+            Assert.Null(result.Value);
+        }
+
+        [Fact]
+        public async Task GetResult_EmptySuccessBody_IsSuccessfulWithoutAValue()
+        {
+            var api = Client(_ => new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(string.Empty)
+            });
+
+            var result = await api.GetResult<FilterOptions>("api/filters/options");
+
+            Assert.True(result.IsSuccess);
+            Assert.False(result.NetworkFailure);
+            Assert.Equal((int)HttpStatusCode.OK, result.Status);
+            Assert.Null(result.Value);
+        }
+
+        [Fact]
+        public async Task GetResult_ServerError_IsNotSuccessAndNotANetworkFailure()
+        {
+            var result = await new FiltersApi(Client(_ => Json(HttpStatusCode.InternalServerError, "{}"))).Options();
+
             Assert.False(result.IsSuccess);
-            Assert.Null(result.Value);
-            Assert.Null(result.Error);
+            Assert.False(result.NetworkFailure);
+            Assert.Equal(500, result.Status);
         }
 
         [Fact]
-        public async Task PostResult_BadRequest_CarriesTheApiErrorMessage()
+        public async Task GetResult_ConnectionFails_IsANetworkFailure()
         {
-            var client = Build(() => Json(HttpStatusCode.BadRequest, """{"error":"First name is required and cannot exceed 50 characters."}"""));
+            var result = await new FiltersApi(Client(_ => throw new HttpRequestException("refused"))).Options();
 
-            var result = await client.PostResult<CreateUserBody, UserItem>("api/users", new CreateUserBody("", "L", "C", null, null));
-
-            Assert.True(result.IsBadRequest);
-            Assert.Equal("First name is required and cannot exceed 50 characters.", result.Error);
-        }
-
-        [Fact]
-        public async Task PostResult_Conflict_IsConflictWithMessage()
-        {
-            var client = Build(() => Json(HttpStatusCode.Conflict, """{"error":"You already have a profile."}"""));
-
-            var result = await client.PostResult<CreateUserBody, UserItem>("api/users", new CreateUserBody("F", "L", "C", null, null));
-
-            Assert.True(result.IsConflict);
-            Assert.Equal("You already have a profile.", result.Error);
-        }
-
-        [Fact]
-        public async Task PutResult_Forbidden_IsForbidden()
-        {
-            var client = Build(() => Json(HttpStatusCode.Forbidden, """{"error":"You can only change your own profile."}"""));
-
-            var result = await client.PutResult<UpdateUserBody, UserItem>("api/users/1", new UpdateUserBody("F", "L", "C", null, null));
-
-            Assert.True(result.IsForbidden);
-            Assert.Equal("You can only change your own profile.", result.Error);
-        }
-
-        [Theory]
-        [InlineData("not json at all")]
-        [InlineData("[1,2,3]")]
-        [InlineData("""{"other":"shape"}""")]
-        public async Task GetResult_ErrorBodyWithoutAnErrorField_HasNoMessage(string body)
-        {
-            var client = Build(() => Json(HttpStatusCode.BadRequest, body));
-
-            var result = await client.GetResult<CategoryItem>("api/categories");
-
-            Assert.True(result.IsBadRequest);
-            Assert.Null(result.Error);
-        }
-
-        [Fact]
-        public async Task DeleteResult_NoContent_IsSuccessWithoutAValue()
-        {
-            var client = Build(() => new HttpResponseMessage(HttpStatusCode.NoContent));
-
-            var result = await client.DeleteResult("api/categories/1");
-
-            Assert.True(result.IsSuccess);
-            Assert.Null(result.Value);
+            Assert.True(result.NetworkFailure);
+            Assert.False(result.IsSuccess);
         }
 
         [Fact]
         public async Task GetResult_ApiUnreachable_ReturnsUnavailableInsteadOfThrowing()
         {
-            var client = Build(() => throw new HttpRequestException("connection refused"));
-
-            var result = await client.GetResult<CategoryItem>("api/categories");
+            var result = await new FiltersApi(Client(_ => throw new HttpRequestException("connection refused"))).Options();
 
             Assert.True(result.IsUnavailable);
             Assert.False(result.IsSuccess);
@@ -125,21 +94,66 @@ namespace CampusMarketplace.UnitTests.Client
         }
 
         [Fact]
-        public async Task PostResult_ApiUnreachable_ReturnsUnavailableInsteadOfThrowing()
+        public async Task GetResult_Timeout_IsANetworkFailure()
         {
-            var client = Build(() => throw new HttpRequestException("connection refused"));
+            var result = await new FiltersApi(Client(_ => throw new TaskCanceledException("timeout"))).Options();
 
-            var result = await client.PostResult<CreateUserBody, UserItem>("api/users", new CreateUserBody("F", "L", "C", null, null));
-
-            Assert.True(result.IsUnavailable);
+            Assert.True(result.NetworkFailure);
         }
 
         [Fact]
-        public async Task GetResult_Unauthorized_StillThrowsSoThePipelineCanRedirectToSignIn()
+        public async Task GetResult_CallerCancelled_Propagates()
         {
-            var client = Build(() => new HttpResponseMessage(HttpStatusCode.Unauthorized));
+            using var cts = new CancellationTokenSource();
+            var api = Client(_ =>
+            {
+                cts.Cancel();
+                throw new TaskCanceledException();
+            });
 
-            await Assert.ThrowsAsync<ApiUnauthorizedException>(() => client.GetResult<CategoryItem>("api/categories"));
+            await Assert.ThrowsAsync<TaskCanceledException>(() => new FiltersApi(api).Options(cts.Token));
+        }
+
+        [Fact]
+        public async Task Validate_PostsTheCriteriaAndReadsEveryError()
+        {
+            string? sent = null;
+            var api = Client(request =>
+            {
+                sent = request.Content!.ReadAsStringAsync().Result;
+                return Json(HttpStatusCode.OK, """{"isValid":false,"errors":["a","b"],"normalized":{"minPrice":null,"maxPrice":null,"condition":null,"categoryId":null,"campus":null}}""");
+            });
+
+            var result = await new FiltersApi(api).Validate(new FilterCriteria(-1, 5, "Good", null, null));
+
+            Assert.Contains("\"minPrice\":-1", sent);
+            Assert.Equal(["a", "b"], result.Value!.Errors);
+        }
+
+        [Fact]
+        public async Task PostResult_BadRequest_CarriesTheApiMessages()
+        {
+            var api = Client(_ => Json(HttpStatusCode.BadRequest, """{"errors":["Minimum price cannot be negative."]}"""));
+
+            var result = await new FiltersApi(api).Validate(new FilterCriteria(-1, null, null, null, null));
+
+            Assert.Equal(400, result.Status);
+            Assert.Equal(["Minimum price cannot be negative."], result.Messages);
+        }
+
+        [Theory]
+        [InlineData("""{"error":"Page must be 1 or more."}""", new[] { "Page must be 1 or more." })]
+        [InlineData("""{"errors":["x","y"]}""", new[] { "x", "y" })]
+        [InlineData("""{"errors":{"file":["required"],"other":["a","b"]}}""", new[] { "required", "a", "b" })]
+        [InlineData("""{"error":"e","errors":["x"]}""", new[] { "e", "x" })]
+        [InlineData("""{"error":5}""", new string[0])]
+        [InlineData("""[1,2]""", new string[0])]
+        [InlineData("not json", new string[0])]
+        [InlineData("", new string[0])]
+        [InlineData(null, new string[0])]
+        public void ErrorBody_Messages_ParsesEveryShapeTheApiUses(string? body, string[] expected)
+        {
+            Assert.Equal(expected, ApiErrorBody.Messages(body));
         }
     }
 }

@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace CampusMarketplace.Client.Services
 {
@@ -6,6 +7,8 @@ namespace CampusMarketplace.Client.Services
     // HttpClient registration, so callers only pass paths such as "api/conversations".
     public sealed partial class ApiClient(HttpClient http)
     {
+        public const string UnavailableMessage = "The service is unavailable right now. Please try again in a moment.";
+
         public async Task<T?> Get<T>(string path, CancellationToken cancellationToken = default)
         {
             using var response = await http.GetAsync(path, cancellationToken);
@@ -49,6 +52,57 @@ namespace CampusMarketplace.Client.Services
         {
             using var response = await http.DeleteAsync(path, cancellationToken);
             return response.IsSuccessStatusCode;
+        }
+
+        // For pages that must tell a rejection (with the API's messages) from an unreachable API.
+        public Task<ApiResult<T>> GetResult<T>(string path, CancellationToken cancellationToken = default)
+        {
+            return Send<T>(() => http.GetAsync(path, cancellationToken), cancellationToken);
+        }
+
+        public Task<ApiResult<TResponse>> PostResult<TRequest, TResponse>(string path, TRequest body, CancellationToken cancellationToken = default)
+        {
+            return Send<TResponse>(() => http.PostAsJsonAsync(path, body, cancellationToken), cancellationToken);
+        }
+
+        public Task<ApiResult<TResponse>> PutResult<TRequest, TResponse>(string path, TRequest body, CancellationToken cancellationToken = default)
+        {
+            return Send<TResponse>(() => http.PutAsJsonAsync(path, body, cancellationToken), cancellationToken);
+        }
+
+        public Task<ApiResult<object>> DeleteResult(string path, CancellationToken cancellationToken = default)
+        {
+            return Send<object>(() => http.DeleteAsync(path, cancellationToken), cancellationToken);
+        }
+
+        private static async Task<ApiResult<T>> Send<T>(Func<Task<HttpResponseMessage>> request, CancellationToken cancellationToken)
+        {
+            try
+            {
+                using var response = await request();
+                var status = (int)response.StatusCode;
+                if (!response.IsSuccessStatusCode)
+                {
+                    return ApiResult<T>.Rejected(status, ApiErrorBody.Messages(await response.Content.ReadAsStringAsync(cancellationToken)));
+                }
+
+                var body = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+                if (body.Length == 0)
+                {
+                    return ApiResult<T>.Success(default, status);
+                }
+
+                var value = JsonSerializer.Deserialize<T>(body, JsonSerializerOptions.Web);
+                return ApiResult<T>.Success(value, status);
+            }
+            catch (HttpRequestException)
+            {
+                return ApiResult<T>.Unreachable();
+            }
+            catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                return ApiResult<T>.Unreachable();
+            }
         }
 
         // Not-found and validation failures are normal outcomes for a page, so they come back as null
