@@ -59,6 +59,38 @@ Authorization: Bearer {{adminToken}}
 
 ###
 
+# 403: a valid token without catalog.admin (the seller token) cannot write categories.
+POST {{CampusMarketplace.Api_HostAddress}}/api/categories
+Authorization: Bearer {{sellerToken}}
+Content-Type: application/json
+
+{ "name": "Sneaky Category", "description": "" }
+
+###
+
+# 401: no token.
+POST {{CampusMarketplace.Api_HostAddress}}/api/categories
+Content-Type: application/json
+
+{ "name": "Sneaky Category", "description": "" }
+
+###
+
+# 409: name already used (case-insensitive).
+POST {{CampusMarketplace.Api_HostAddress}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "BOOKS", "description": "" }
+
+###
+
+# 404: unknown id.
+GET {{CampusMarketplace.Api_HostAddress}}/api/categories/9999
+Accept: application/json
+
+###
+
 ### ===== Users =====
 
 # One profile per caller (id = token sub): 201 the first time, 409 afterwards. Re-run after ./scripts/reset-databases.ps1.

@@ -139,5 +139,28 @@ namespace CampusMarketplace.UnitTests.Services
         {
             Assert.Null(await service.GetById(99));
         }
+
+        [Fact]
+        public async Task Update_SameNameSameCategory_Succeeds()
+        {
+            var category = new Category { Id = 1, Name = "Textbooks", Slug = "textbooks", IsActive = true };
+            repository.GetById(1).Returns(category);
+            repository.NameOrSlugExists("Textbooks", "textbooks", 1).Returns(false);
+
+            var updated = await service.Update(1, new UpdateCategoryRequest("Textbooks", "New description", true));
+
+            Assert.Equal("New description", updated!.Description);
+            await repository.Received(1).Update(category);
+        }
+
+        [Fact]
+        public async Task Update_DifferentCaseOfOtherCategorysName_ThrowsConflict()
+        {
+            repository.GetById(2).Returns(new Category { Id = 2, Name = "Electronics", Slug = "electronics" });
+            repository.NameOrSlugExists("BOOKS", "books", 2).Returns(true);
+
+            await Assert.ThrowsAsync<ConflictException>(() => service.Update(2, new UpdateCategoryRequest("BOOKS", "", true)));
+            await repository.DidNotReceive().Update(Arg.Any<Category>());
+        }
     }
 }
