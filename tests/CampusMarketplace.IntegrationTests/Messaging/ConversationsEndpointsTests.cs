@@ -253,6 +253,33 @@ namespace CampusMarketplace.IntegrationTests.Messaging
         }
 
         [Fact]
+        public async Task SellerReplies_BuyerInboxShowsUnreadOneAndMarkReadClearsIt()
+        {
+            var id = await StartConversation(initialMessage: null);
+            var buyer = Buyer();
+
+            var reply = await Seller().PostAsJsonAsync($"/api/conversations/{id}/messages", new { body = "Yes, still available." });
+            var before = await buyer.GetFromJsonAsync<JsonElement>("/api/conversations");
+
+            Assert.Equal(HttpStatusCode.Created, reply.StatusCode);
+            Assert.Equal(1, before[0].GetProperty("unreadCount").GetInt32());
+
+            Assert.Equal(HttpStatusCode.NoContent, (await buyer.PostAsync($"/api/conversations/{id}/read", null)).StatusCode);
+
+            var after = await buyer.GetFromJsonAsync<JsonElement>("/api/conversations");
+            Assert.Equal(0, after[0].GetProperty("unreadCount").GetInt32());
+        }
+
+        [Fact]
+        public async Task WrongIssuerToken_Returns401()
+        {
+            var client = factory.CreateClient(TestTokenIssuer.WrongIssuer(buyerId, "messages.read", "messages.write"));
+
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/conversations")).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/api/conversations", new { listingId })).StatusCode);
+        }
+
+        [Fact]
         public async Task ReadOnlyToken_OnWriteEndpoints_Returns403()
         {
             var id = await StartConversation();
