@@ -78,12 +78,14 @@ namespace CampusMarketplace.Client.Services
         // One multipart "file" part and nothing else: the uploader is the token's subject, never a form field.
         public Task<ApiResult<TResponse>> PostFileResult<TResponse>(string path, string fileName, string contentType, Stream content, CancellationToken cancellationToken = default)
         {
-            return Send<TResponse>(() =>
+            return Send<TResponse>(async () =>
             {
+                // Disposing the form also disposes the stream part (the caller's stream); disposing it twice is harmless.
+                using var form = new MultipartFormDataContent();
                 var part = new StreamContent(content);
                 part.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.TryParse(contentType, out var parsed) ? parsed : null;
-                var form = new MultipartFormDataContent { { part, "file", fileName } };
-                return http.PostAsync(path, form, cancellationToken);
+                form.Add(part, "file", fileName);
+                return await http.PostAsync(path, form, cancellationToken);
             }, cancellationToken);
         }
 

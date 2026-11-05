@@ -1,6 +1,6 @@
 # Photo manager and gallery (frontend, #57)
 
-Status: proposed
+Status: implemented
 Created: 2026-11-05
 Issue: #57 (story #52). Depends on #56 (done), #29 (done, PR #111), #8 (done), #70, #69.
 

@@ -30,6 +30,9 @@ namespace CampusMarketplace.Client.Pages.Listings
 
         public IReadOnlyList<PhotoView> Photos { get; private set; } = [];
 
+        // When the current photos cannot be loaded the seller must not start from an empty list: the manager stays off.
+        public bool PhotosUnavailable { get; private set; }
+
         public async Task<IActionResult> OnGet()
         {
             var listing = await listings.Get(Id);
@@ -103,8 +106,13 @@ namespace CampusMarketplace.Client.Pages.Listings
             }
         }
 
-        public async Task<IActionResult> OnPostReorder([FromBody] ReorderBody body)
+        public async Task<IActionResult> OnPostReorder([FromBody] ReorderBody? body)
         {
+            if (body?.OrderedIds is null)
+            {
+                return Failure(400, "Send the order of the photos.");
+            }
+
             try
             {
                 var result = await media.Reorder(Id, body.OrderedIds);
@@ -136,7 +144,8 @@ namespace CampusMarketplace.Client.Pages.Listings
         private async Task LoadPhotos()
         {
             var result = await media.GetByListing(Id);
-            Photos = result.IsSuccess && result.Value is { } items ? items.OrderBy(i => i.DisplayOrder).Select(ToPhoto).ToList() : [];
+            PhotosUnavailable = !(result.IsSuccess && result.Value is not null);
+            Photos = PhotosUnavailable ? [] : result.Value!.OrderBy(i => i.DisplayOrder).Select(ToPhoto).ToList();
         }
 
         private PhotoView ToPhoto(MediaItem item)

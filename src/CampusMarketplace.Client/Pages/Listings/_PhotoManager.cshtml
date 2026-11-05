@@ -7,10 +7,15 @@
          data-delete-url="@Url.Page("/Listings/Edit", "Delete", new { id = Model.Id })"
          data-max-photos="@Model.Limits.MaxPhotos"
          data-max-bytes="@Model.Limits.MaxBytes"
-         data-allowed-types="@string.Join(',', Model.Limits.AllowedTypes)">
+         data-allowed-types="@string.Join(',', Model.Limits.AllowedTypes)"
+         data-unavailable="@(Model.PhotosUnavailable ? "true" : "false")">
     @Html.AntiForgeryToken()
     <h2 id="photos-heading">Photos</h2>
     <p class="hint">Up to @Model.Limits.MaxPhotos photos, JPEG, PNG or WebP, at most @(Model.Limits.MaxBytes / (1024 * 1024)) MB each. Drag a photo, or use the arrows, to change the order.</p>
+    @if (Model.PhotosUnavailable)
+    {
+        <p class="error" role="alert">Your photos could not be loaded right now, so they cannot be changed. Reload the page to try again.</p>
+    }
     <p class="error" role="alert" data-photo-error hidden></p>
     <ul class="photo-list" data-photo-list>
         @foreach (var photo in Model.Photos)

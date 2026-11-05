@@ -170,6 +170,14 @@ namespace CampusMarketplace.UnitTests.Client
             Assert.Equal(401, Json(await NewEdit().OnPostReorder(new ReorderBody([]))).StatusCode);
         }
 
+        [Fact]
+        public async Task Reorder_MissingBody_Is400AndNeverCallsTheApi()
+        {
+            Assert.Equal(400, Json(await NewEdit().OnPostReorder(null)).StatusCode);
+            Assert.Equal(400, Json(await NewEdit().OnPostReorder(new ReorderBody(null!))).StatusCode);
+            await media.DidNotReceiveWithAnyArgs().Reorder(default, default!);
+        }
+
         // Delete
 
         [Fact]
@@ -227,17 +235,49 @@ namespace CampusMarketplace.UnitTests.Client
             Assert.Equal(["first.jpg", "second.jpg"], page.Photos.Select(p => p.Name));
         }
 
+        [Fact]
+        public async Task OnGet_PhotosCannotBeLoaded_FlagsItSoTheManagerStaysOff()
+        {
+            var listings = Substitute.For<IListingsApi>();
+            listings.Get(ListingId).Returns(Result(HttpStatusCode.OK, new ListingItem(ListingId, "Calculus", "x", 45m, "Good", 3, Guid.NewGuid(), "Downtown", DateTime.UtcNow, DateTime.UtcNow)));
+            media.GetByListing(ListingId).Returns(ApiResult<List<MediaItem>>.Unreachable());
+            var availability = Substitute.For<IAvailabilityApi>();
+            availability.GetBatch(Arg.Any<IEnumerable<Guid>>()).Returns(Result(HttpStatusCode.OK, new List<AvailabilityItem>()));
+            var page = new EditModel(listings, availability, media, new ApiLocation("http://api.test"), Limits) { Id = ListingId };
+
+            await page.OnGet();
+
+            Assert.True(page.PhotosUnavailable);
+            Assert.Empty(page.Photos);
+        }
+
+        [Fact]
+        public async Task OnGet_TokenRejected_PropagatesSoThePipelineRedirectsToSignIn()
+        {
+            var listings = Substitute.For<IListingsApi>();
+            listings.Get(ListingId).Returns<Task<ApiResult<ListingItem>>>(_ => throw new ApiUnauthorizedException());
+            var page = new EditModel(listings, Substitute.For<IAvailabilityApi>(), media, new ApiLocation("http://api.test"), Limits) { Id = ListingId };
+
+            await Assert.ThrowsAsync<ApiUnauthorizedException>(() => page.OnGet());
+        }
+
         // The API call itself
 
         private sealed class CaptureHandler : HttpMessageHandler
         {
             public HttpRequestMessage? Request { get; private set; }
-            public string? Body { get; private set; }
+            public List<(string? Name, string? FileName, string? ContentType)> Parts { get; } = [];
 
             protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
             {
                 Request = request;
-                Body = await request.Content!.ReadAsStringAsync(cancellationToken);
+
+                // The form is disposed once the request completes, so the parts are read while it is in flight.
+                foreach (var part in (MultipartFormDataContent)request.Content!)
+                {
+                    Parts.Add((part.Headers.ContentDisposition!.Name!.Trim((char)34), part.Headers.ContentDisposition.FileName!.Trim((char)34), part.Headers.ContentType?.MediaType));
+                }
+
                 return new HttpResponseMessage(HttpStatusCode.Created)
                 {
                     Content = new StringContent($$"""{"id":"{{Guid.NewGuid()}}","listingId":"{{ListingId}}","originalFileName":"a.jpg","contentType":"image/jpeg","sizeBytes":3,"displayOrder":1,"uploadedAt":"2026-11-05T00:00:00Z","contentUrl":"/x"}""", Encoding.UTF8, "application/json")
@@ -256,11 +296,54 @@ namespace CampusMarketplace.UnitTests.Client
             Assert.True(result.IsSuccess);
             Assert.Equal(HttpMethod.Post, capture.Request!.Method);
             Assert.Equal($"/api/media/listings/{ListingId}", capture.Request.RequestUri!.AbsolutePath);
-            var multipart = Assert.IsType<MultipartFormDataContent>(capture.Request.Content);
-            var part = Assert.Single(multipart);
-            Assert.Equal("file", part.Headers.ContentDisposition!.Name!.Trim((char)34));
-            Assert.Equal("image/jpeg", part.Headers.ContentType!.MediaType);
-            Assert.DoesNotContain("uploader", capture.Body!, StringComparison.OrdinalIgnoreCase);
+            var part = Assert.Single(capture.Parts);
+            Assert.Equal(("file", "a.jpg", "image/jpeg"), part);
+        }
+
+        private sealed class RecordingHandler : HttpMessageHandler
+        {
+            public HttpRequestMessage? Request { get; private set; }
+            public string? Body { get; private set; }
+
+            protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            {
+                Request = request;
+                Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+                return request.Method == HttpMethod.Delete
+                    ? new HttpResponseMessage(HttpStatusCode.NoContent)
+                    : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("[]", Encoding.UTF8, "application/json") };
+            }
+        }
+
+        [Fact]
+        public async Task MediaApiReorder_PutsEveryIdOnceInTheGivenOrder()
+        {
+            var recording = new RecordingHandler();
+            var api = new MediaApi(new ApiClient(new HttpClient(recording) { BaseAddress = new Uri("http://api.test/") }));
+            var first = Guid.NewGuid();
+            var second = Guid.NewGuid();
+
+            var result = await api.Reorder(ListingId, [second, first]);
+
+            Assert.True(result.IsSuccess);
+            Assert.Equal(HttpMethod.Put, recording.Request!.Method);
+            Assert.Equal($"/api/media/listings/{ListingId}/order", recording.Request.RequestUri!.AbsolutePath);
+            using var body = System.Text.Json.JsonDocument.Parse(recording.Body!);
+            Assert.Equal([second.ToString(), first.ToString()], body.RootElement.GetProperty("orderedIds").EnumerateArray().Select(e => e.GetString()));
+        }
+
+        [Fact]
+        public async Task MediaApiDelete_SendsDeleteForThePhoto()
+        {
+            var recording = new RecordingHandler();
+            var api = new MediaApi(new ApiClient(new HttpClient(recording) { BaseAddress = new Uri("http://api.test/") }));
+            var id = Guid.NewGuid();
+
+            var result = await api.Delete(id);
+
+            Assert.True(result.IsSuccess);
+            Assert.Equal(HttpMethod.Delete, recording.Request!.Method);
+            Assert.Equal($"/api/media/{id}", recording.Request.RequestUri!.AbsolutePath);
         }
     }
 }
