@@ -14,6 +14,7 @@ namespace CampusMarketplace.Api.Controllers
     {
         [AllowAnonymous]
         [HttpGet("listings/{listingId:guid}")]
+        [ProducesResponseType<List<MediaAssetItemDto>>(StatusCodes.Status200OK)]
         public async Task<ActionResult<List<MediaAssetItemDto>>> GetByListing(Guid listingId)
         {
             var assets = await service.GetByListing(listingId);

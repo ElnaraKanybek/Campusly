@@ -81,13 +81,13 @@ namespace CampusMarketplace.Api.Services
                 UploadedAt = DateTime.UtcNow
             };
 
-            await using (var content = file.OpenReadStream())
-            {
-                await fileStorage.Save(listingId, asset.StoredFileName, content);
-            }
-
             try
             {
+                await using (var content = file.OpenReadStream())
+                {
+                    await fileStorage.Save(listingId, asset.StoredFileName, content);
+                }
+
                 await repository.Add(asset);
             }
             catch

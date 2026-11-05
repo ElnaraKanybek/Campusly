@@ -232,14 +232,14 @@ namespace CampusMarketplace.IntegrationTests.Media
         public async Task Delete_AsSeller_RemovesTheRecordAndTheFile()
         {
             var id = await UploadOne();
-            Assert.NotNull(OpenStoredFile(id));
+            Assert.True(StoredFileExists(id));
 
             var response = await seller.DeleteAsync($"/api/media/{id}");
 
             Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateAnonymousClient().GetAsync($"/api/media/{id}")).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateAnonymousClient().GetAsync($"/api/media/{id}/content")).StatusCode);
-            Assert.Null(OpenStoredFile(id));
+            Assert.False(StoredFileExists(id));
         }
 
         [Fact]
@@ -253,7 +253,7 @@ namespace CampusMarketplace.IntegrationTests.Media
             Assert.Equal(HttpStatusCode.NotFound, (await seller.DeleteAsync($"/api/media/{Guid.NewGuid()}")).StatusCode);
 
             Assert.Equal(HttpStatusCode.OK, (await factory.CreateAnonymousClient().GetAsync($"/api/media/{id}")).StatusCode);
-            Assert.NotNull(OpenStoredFile(id));
+            Assert.True(StoredFileExists(id));
         }
 
         private async Task<Guid> UploadOne()
@@ -271,10 +271,11 @@ namespace CampusMarketplace.IntegrationTests.Media
         }
 
         // The stored name is generated as {id}.jpg, so the test can check the file itself and not only the record.
-        private Stream? OpenStoredFile(Guid assetId)
+        private bool StoredFileExists(Guid assetId)
         {
             using var scope = factory.Services.CreateScope();
-            return scope.ServiceProvider.GetRequiredService<IFileStorage>().Open(listingId, $"{assetId}.jpg");
+            using var stream = scope.ServiceProvider.GetRequiredService<IFileStorage>().Open(listingId, $"{assetId}.jpg");
+            return stream is not null;
         }
 
         private static string SampleImagePath()

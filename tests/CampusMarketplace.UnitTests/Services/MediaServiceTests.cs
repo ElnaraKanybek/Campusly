@@ -181,6 +181,17 @@ namespace CampusMarketplace.UnitTests.Services
         }
 
         [Fact]
+        public async Task Upload_StorageSaveFails_DeletesThePartialFileAndNeverAddsTheRecord()
+        {
+            fileStorage.Save(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Stream>()).Returns(Task.FromException(new IOException("disk full")));
+
+            await Assert.ThrowsAsync<IOException>(() => service.Upload(listing.Id, File("photo.jpg", "image/jpeg", Jpeg(100))));
+
+            await fileStorage.Received(1).Delete(listing.Id, Arg.Is<string>(name => name.EndsWith(".jpg")));
+            await repository.DidNotReceive().Add(Arg.Any<MediaAsset>());
+        }
+
+        [Fact]
         public async Task Reorder_ValidOrder_RenumbersFromOneAndSaves()
         {
             var assets = Assets(3);
