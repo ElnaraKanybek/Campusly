@@ -25,9 +25,24 @@ toolchain (`dotnet build`, `dotnet test`) and it needs no Node install. It is a 
 to the API only over HTTP and has no project reference to the Api, Data or Domain projects.
 
 - **Routing:** `/` (home), `/search`, `/listings/{id}`, `/my-listings`, `/inbox`, `/profile`. The last three
-  require sign-in. `/signin` and `/signout` start and end the session.
+  require sign-in; so does `/profile/create`. `/signin` and `/signout` start and end the session.
 - **Sign-in:** OpenID Connect Authorization Code flow with PKCE as a public client. The access token is kept
-  in the encrypted sign-in cookie, not exposed to browser JavaScript. There is no client secret.
+  in the encrypted sign-in cookie (`HttpOnly`, `SameSite=Lax`, `Secure` outside Development, 8 hours), not
+  exposed to browser JavaScript. There is no client secret and no password field: the student types their
+  password into Keycloak's own page. Keycloak 26 makes the .NET handler use a pushed authorization request, so
+  the authorize URL carries only the client id and a `request_uri`.
+- **After sign-in:** every sign-in lands on `/signed-in`, which calls `GET /api/users/me`. `200` continues to
+  the page the student was heading for; `404` (no profile yet) goes to `/profile/create?returnUrl=...`. The
+  return URL is only honoured if it is a path on this site. If the API rejects the token the student sees a
+  message instead of being sent round the sign-in again.
+- **Sign-out:** `/signout` clears the client's cookie **and** ends the Keycloak session (logout with the id
+  token hint, then back to `/signout-callback-oidc`), so signing in again asks for the password.
+- **Keycloak registration:** `campusly-client` in `deploy/keycloak/campusly-realm.json` is a public client
+  with PKCE `S256` required, no implicit or password flow, and the redirect URIs
+  `http://localhost:5100` and `https://localhost:7100` + `/signin-oidc` and `/signout-callback-oidc`. A
+  Keycloak that was started before these were added still has the old registration and answers
+  `Invalid parameter: redirect_uri`; recreate it with `docker compose -f deploy/keycloak/docker-compose.yml
+  down` then `up -d` so the export is imported again.
 - **Calling the API:** pages inject `ApiClient`, the single HTTP wrapper. It applies the API base URL from
   config and attaches `Authorization: Bearer <token>`. If the API answers `401`, the user is sent to sign in.
 - **Per-environment config** (`appsettings.<Environment>.json`, or environment variables such as
