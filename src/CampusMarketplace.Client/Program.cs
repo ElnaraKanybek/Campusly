@@ -25,11 +25,16 @@ namespace CampusMarketplace.Client
             builder.Services.AddTransient<BearerTokenHandler>();
             builder.Services.AddHttpClient<ApiClient>(client => client.BaseAddress = new Uri(apiBaseUrl.TrimEnd('/') + "/"))
                 .AddHttpMessageHandler<BearerTokenHandler>();
+            builder.Services.AddScoped<InventoryClient>();
+            builder.Services.AddSingleton(TimeProvider.System);
 
             builder.Services.AddScoped<IAccessTokenScopes, AccessTokenScopes>();
             builder.Services.AddScoped<IUsersApi, UsersApi>();
             builder.Services.AddScoped<ICategoriesApi, CategoriesApi>();
             builder.Services.AddScoped<IListingsApi, ListingsApi>();
+            builder.Services.AddScoped<IMediaApi, MediaApi>();
+            builder.Services.AddScoped<IAvailabilityApi, AvailabilityApi>();
+            builder.Services.AddSingleton(new ApiLocation(apiBaseUrl));
 
             builder.Services.AddAuthentication(options =>
                 {

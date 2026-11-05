@@ -19,6 +19,20 @@ namespace CampusMarketplace.Client.Services
             return new ApiResponse<T>(response.StatusCode, value);
         }
 
+        public async Task<ApiResponse<TResponse>> PostWithStatus<TRequest, TResponse>(string path, TRequest body, CancellationToken cancellationToken = default)
+        {
+            using var response = await http.PostAsJsonAsync(path, body, cancellationToken);
+            var value = response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<TResponse>(cancellationToken) : default;
+            return new ApiResponse<TResponse>(response.StatusCode, value);
+        }
+
+        public async Task<ApiResponse<TResponse>> PostWithStatus<TResponse>(string path, CancellationToken cancellationToken = default)
+        {
+            using var response = await http.PostAsync(path, null, cancellationToken);
+            var value = response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<TResponse>(cancellationToken) : default;
+            return new ApiResponse<TResponse>(response.StatusCode, value);
+        }
+
         public async Task<TResponse?> Post<TRequest, TResponse>(string path, TRequest body, CancellationToken cancellationToken = default)
         {
             using var response = await http.PostAsJsonAsync(path, body, cancellationToken);
