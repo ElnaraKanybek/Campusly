@@ -46,6 +46,10 @@ namespace CampusMarketplace.Api.Controllers
             {
                 return BadRequest(new { error = exception.Message });
             }
+            catch (NotFoundException exception)
+            {
+                return NotFound(new { error = exception.Message });
+            }
             catch (UnauthorizedAccessException exception)
             {
                 return Unauthorized(new { error = exception.Message });
@@ -72,9 +76,17 @@ namespace CampusMarketplace.Api.Controllers
             {
                 return BadRequest(new { error = exception.Message });
             }
+            catch (ForbiddenException exception)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+            }
             catch (ConflictException exception)
             {
                 return Conflict(new { error = exception.Message });
+            }
+            catch (UnauthorizedAccessException exception)
+            {
+                return Unauthorized(new { error = exception.Message });
             }
         }
 
@@ -82,13 +94,24 @@ namespace CampusMarketplace.Api.Controllers
         [HttpDelete("{id:guid}")]
         public async Task<IActionResult> Delete(Guid id)
         {
-            var deleted = await service.Delete(id);
-            if (!deleted)
+            try
             {
-                return NotFound();
-            }
+                var deleted = await service.Delete(id);
+                if (!deleted)
+                {
+                    return NotFound();
+                }
 
-            return NoContent();
+                return NoContent();
+            }
+            catch (ForbiddenException exception)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = exception.Message });
+            }
+            catch (UnauthorizedAccessException exception)
+            {
+                return Unauthorized(new { error = exception.Message });
+            }
         }
     }
 }

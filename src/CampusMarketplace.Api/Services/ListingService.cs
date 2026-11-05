@@ -30,11 +30,8 @@ namespace CampusMarketplace.Api.Services
 
             await EnsureCategoryIsActive(request.CategoryId);
 
-            var sellerId = currentUser.UserId;
-            if (await userService.GetById(sellerId) is null)
-            {
-                throw new InvalidOperationException("Create your profile before posting a listing.");
-            }
+            // The seller is the signed-in user's own profile; a caller without one gets a 404 telling them to create it.
+            var seller = await userService.RequireCurrent();
 
             var now = DateTime.UtcNow;
             var listing = new Listing
@@ -45,7 +42,7 @@ namespace CampusMarketplace.Api.Services
                 Price = request.Price,
                 Condition = request.Condition,
                 CategoryId = request.CategoryId,
-                SellerId = sellerId,
+                SellerId = seller.Id,
                 Campus = request.Campus.Trim(),
                 CreatedAt = now,
                 UpdatedAt = now
@@ -70,6 +67,7 @@ namespace CampusMarketplace.Api.Services
                 return null;
             }
 
+            ListingRules.EnsureSeller(listing, currentUser.UserId);
             ListingRules.EnsureEditable(await inventoryService.GetById(id));
 
             if (request.CategoryId != listing.CategoryId)
@@ -96,6 +94,8 @@ namespace CampusMarketplace.Api.Services
             {
                 return false;
             }
+
+            ListingRules.EnsureSeller(listing, currentUser.UserId);
 
             return await unitOfWork.InTransaction(async () =>
             {
