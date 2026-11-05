@@ -137,3 +137,18 @@ Reviewed 2026-11-05 against `origin/feature/milestone-3-layered-service-developm
 | # | File | Issue | Severity | Status |
 |---|---|---|---|---|
 | 1 | `src/CampusMarketplace.Client/Services/ApiResult.cs`, `src/CampusMarketplace.Client/Services/ApiClient.cs` | A successful 204/empty response was not represented as a successful `ApiResult` because `IsSuccess` required a non-null value and `Send<T>` treated a null body as unreachable. This regressed the base helper behavior and caused category retire to fail. | medium | Fixed: success is now determined by the HTTP 2xx status; empty successful bodies return a successful result with a null value. Added tests for `DeleteResult` with 204 and an empty 200 body. Full unit suite passes, including the category retire redirect regression test. |
+
+## Branch `feature/milestone-3/36-inventory-frontend` (PR #109)
+
+Reviewed 2026-11-05 on commit `eb2b818`, scoped only to `origin/feature/milestone-3-layered-service-development...HEAD`. The review covered the inventory controls and the manual merge in the listing detail page. No applicable inventory frontend plan file was present under `docs/plans/`; compared the changes with `.github/copilot-instructions.md` and the architecture boundaries. No code regression or architecture-boundary finding was identified; the client calls API interfaces/endpoints and does not access server repositories or DbSets. No model/schema or public API changes were made.
+
+- **Build:** `dotnet build CampusMarketplace.sln -nologo` — succeeded, 0 warnings and 0 errors.
+- **Solution tests:** `dotnet test CampusMarketplace.sln` — failed overall: 368 integration tests; 38 passed, 330 failed, 0 skipped. The failures report `System.PlatformNotSupportedException: LocalDB is not supported on this platform` (the integration suite requires SQL Server LocalDB, unavailable in this macOS environment).
+- **Relevant unit tests:** `dotnet test tests/CampusMarketplace.UnitTests/CampusMarketplace.UnitTests.csproj --no-restore` — passed, 645 passed, 0 failed, 0 skipped.
+- **Diff hygiene:** `git diff --check origin/feature/milestone-3-layered-service-development...HEAD` — clean.
+
+| # | File | Issue | Severity | Status |
+|---|---|---|---|---|
+| 1 | `tests/CampusMarketplace.IntegrationTests` | Full integration suite cannot be validated here: 330 tests fail because SQL Server LocalDB is unsupported on this platform; 38 passed. | medium | Deferred — rerun the solution test suite on a supported Windows/LocalDB runner; no product-code change is justified by this environment limitation. |
+
+No application-code findings were changed in this validation pass.

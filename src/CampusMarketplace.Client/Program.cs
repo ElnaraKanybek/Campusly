@@ -25,6 +25,8 @@ namespace CampusMarketplace.Client
             builder.Services.AddTransient<BearerTokenHandler>();
             builder.Services.AddHttpClient<ApiClient>(client => client.BaseAddress = new Uri(apiBaseUrl.TrimEnd('/') + "/"))
                 .AddHttpMessageHandler<BearerTokenHandler>();
+            builder.Services.AddScoped<InventoryClient>();
+            builder.Services.AddSingleton(TimeProvider.System);
 
             builder.Services.AddScoped<IAccessTokenScopes, AccessTokenScopes>();
             builder.Services.AddScoped<IUsersApi, UsersApi>();
@@ -32,6 +34,9 @@ namespace CampusMarketplace.Client
             builder.Services.AddScoped<IListingsApi, ListingsApi>();
             builder.Services.AddTransient<FiltersApi>();
             builder.Services.AddTransient<SearchApi>();
+            builder.Services.AddScoped<IMediaApi, MediaApi>();
+            builder.Services.AddScoped<IAvailabilityApi, AvailabilityApi>();
+            builder.Services.AddSingleton(new ApiLocation(apiBaseUrl));
 
             builder.Services.AddAuthentication(options =>
                 {

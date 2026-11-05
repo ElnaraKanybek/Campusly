@@ -21,9 +21,33 @@ namespace CampusMarketplace.UnitTests.Client
         private readonly ICategoriesApi categories = Substitute.For<ICategoriesApi>();
         private readonly IAccessTokenScopes scopes = Substitute.For<IAccessTokenScopes>();
 
+        private static IMediaApi NoPhotos()
+        {
+            var media = Substitute.For<IMediaApi>();
+            media.GetByListing(Arg.Any<Guid>()).Returns(new ApiResult<List<MediaItem>>(HttpStatusCode.OK, [], null));
+            return media;
+        }
+
+        private sealed class MissingAvailabilityHandler : HttpMessageHandler
+        {
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+            }
+        }
+
         private static ApiResult<T> Result<T>(HttpStatusCode status, T? value = default, string? error = null)
         {
             return new ApiResult<T>(status, value, error);
+        }
+
+        private static DetailModel ListingDetail(IListingsApi listings, IUsersApi users)
+        {
+            var api = new ApiClient(new HttpClient(new MissingAvailabilityHandler())
+            {
+                BaseAddress = new Uri("http://api.test/")
+            });
+            return new DetailModel(listings, users, NoPhotos(), new ApiLocation("http://api.test"), new InventoryClient(api), api, TimeProvider.System);
         }
 
         private CategoriesModel Admin(bool isAdmin = true)
@@ -220,9 +244,10 @@ namespace CampusMarketplace.UnitTests.Client
             var listing = new ListingItem(Guid.NewGuid(), "Calculator", "TI-84", 60m, "Good", 1, sellerId, "Downtown", DateTime.UtcNow, DateTime.UtcNow);
             listings.Get(listing.Id).Returns(Result(HttpStatusCode.OK, listing));
             users.GetSummary(sellerId).Returns(Result(HttpStatusCode.OK, new UserSummary(sellerId, "Sam", "Seller", "Downtown")));
-            var page = new DetailModel(listings, users) { Id = listing.Id };
+            var page = ListingDetail(listings, users);
+            page.Id = listing.Id;
 
-            var result = await page.OnGet();
+            var result = await page.OnGetAsync(CancellationToken.None);
 
             Assert.IsType<PageResult>(result);
             Assert.Equal("Calculator", page.Listing!.Title);
@@ -237,9 +262,10 @@ namespace CampusMarketplace.UnitTests.Client
             var listing = new ListingItem(Guid.NewGuid(), "Calculator", "TI-84", 60m, "Good", 1, Guid.NewGuid(), "Downtown", DateTime.UtcNow, DateTime.UtcNow);
             listings.Get(listing.Id).Returns(Result(HttpStatusCode.OK, listing));
             users.GetSummary(listing.SellerId).Returns(Result<UserSummary>(HttpStatusCode.NotFound));
-            var page = new DetailModel(listings, users) { Id = listing.Id };
+            var page = ListingDetail(listings, users);
+            page.Id = listing.Id;
 
-            await page.OnGet();
+            await page.OnGetAsync(CancellationToken.None);
 
             Assert.NotNull(page.Listing);
             Assert.Null(page.Seller);
@@ -252,7 +278,9 @@ namespace CampusMarketplace.UnitTests.Client
             var users = Substitute.For<IUsersApi>();
             listings.Get(Arg.Any<Guid>()).Returns(Result<ListingItem>(HttpStatusCode.NotFound));
 
-            var result = await new DetailModel(listings, users) { Id = Guid.NewGuid() }.OnGet();
+            var page = ListingDetail(listings, users);
+            page.Id = Guid.NewGuid();
+            var result = await page.OnGetAsync(CancellationToken.None);
 
             Assert.IsType<NotFoundResult>(result);
             await users.DidNotReceive().GetSummary(Arg.Any<Guid>());

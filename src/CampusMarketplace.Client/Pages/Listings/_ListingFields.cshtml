@@ -1,0 +1,32 @@
+@model CampusMarketplace.Client.Pages.Listings.ListingForm
+
+@* maxlength, min and max only hint the API's limits; the API validates and its message is shown above the form. *@
+<div class="field">
+    <label for="Form_Title">Title (3-100 characters)</label>
+    <input id="Form_Title" name="Form.Title" value="@Model.Title" maxlength="100" />
+</div>
+<div class="field">
+    <label for="Form_Description">Description (optional, max 1000)</label>
+    <textarea id="Form_Description" name="Form.Description" maxlength="1000" rows="5">@Model.Description</textarea>
+</div>
+<div class="field">
+    <label for="Form_Price">Price (0 to 100000)</label>
+    <input id="Form_Price" name="Form.Price" type="number" min="0" max="100000" step="0.01" value="@Model.Price" />
+</div>
+<div class="field">
+    <label for="Form_Condition">Condition</label>
+    <select id="Form_Condition" name="Form.Condition">
+        @foreach (var (value, label) in CampusMarketplace.Client.Pages.Listings.ListingForm.Conditions)
+        {
+            <option value="@value" selected="@(value == (Model.Condition ?? "Good"))">@label</option>
+        }
+    </select>
+</div>
+<div class="field">
+    <label for="Form.CategoryId">Category</label>
+    @await Component.InvokeAsync("CategoryPicker", new { selectedId = Model.CategoryId, name = "Form.CategoryId", allowAny = false })
+</div>
+<div class="field">
+    <label for="Form_Campus">Campus (max 50)</label>
+    <input id="Form_Campus" name="Form.Campus" value="@Model.Campus" maxlength="50" />
+</div>

@@ -1,0 +1,36 @@
+@page "/listings/{id:guid}/edit"
+@model CampusMarketplace.Client.Pages.Listings.EditModel
+@{
+    ViewData["Title"] = "Edit listing";
+}
+<h1>Edit listing</h1>
+
+@if (Model.NoAccess)
+{
+    <p class="error" role="alert">This is not your listing, so you cannot change it.</p>
+    <p><a asp-page="/Listings/Detail" asp-route-id="@Model.Id">Back to the listing</a></p>
+}
+else if (Model.Sold)
+{
+    @if (Model.Error is not null)
+    {
+        <p class="error" role="alert">@Model.Error</p>
+    }
+    else
+    {
+        <p class="notice" role="status">This listing has been sold and can no longer be edited.</p>
+    }
+    <p><a asp-page="/Listings/Detail" asp-route-id="@Model.Id">Back to the listing</a></p>
+}
+else
+{
+    @if (Model.Error is not null)
+    {
+        <p class="error" role="alert">@Model.Error</p>
+    }
+    <form method="post">
+        @await Html.PartialAsync("_ListingFields", Model.Form)
+        <button type="submit">Save changes</button>
+        <a asp-page="/Listings/Detail" asp-route-id="@Model.Id">Cancel</a>
+    </form>
+}

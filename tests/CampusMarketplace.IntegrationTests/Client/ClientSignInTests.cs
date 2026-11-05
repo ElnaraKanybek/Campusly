@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Web;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using CampusMarketplace.Client.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -20,6 +21,45 @@ namespace CampusMarketplace.IntegrationTests.Client
     {
         private const string AuthorizationEndpoint = "https://idp.test/realms/campusly/protocol/openid-connect/auth";
         private const string EndSessionEndpoint = "https://idp.test/realms/campusly/protocol/openid-connect/logout";
+
+        private static readonly Guid KnownListingId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+
+        // The pages under test call the API; answering from memory keeps these tests independent of a running API.
+        private sealed class StubApiHandler : HttpMessageHandler
+        {
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            {
+                var path = request.RequestUri!.AbsolutePath;
+                if (path.StartsWith("/api/categories", StringComparison.Ordinal))
+                {
+                    return Task.FromResult(Json("[]"));
+                }
+
+                if (path == $"/api/listings/{KnownListingId}")
+                {
+                    return Task.FromResult(Json(JsonSerializer.Serialize(new
+                    {
+                        id = KnownListingId,
+                        title = "Calculus textbook",
+                        description = "Stewart",
+                        price = 45.0,
+                        condition = "Good",
+                        categoryId = 1,
+                        sellerId = Guid.Parse("22222222-2222-2222-2222-222222222222"),
+                        campus = "Downtown",
+                        createdAt = DateTime.UtcNow,
+                        updatedAt = DateTime.UtcNow
+                    })));
+                }
+
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+            }
+
+            private static HttpResponseMessage Json(string body)
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json") };
+            }
+        }
 
         private static readonly string[] ExpectedScopes =
         [
@@ -39,6 +79,8 @@ namespace CampusMarketplace.IntegrationTests.Client
 
                 builder.ConfigureServices(services =>
                 {
+                    services.AddHttpClient<ApiClient>().ConfigurePrimaryHttpMessageHandler(() => new StubApiHandler());
+
                     // A static configuration stops the OpenID Connect handler fetching discovery metadata over the network.
                     services.PostConfigure<OpenIdConnectOptions>(OpenIdConnectDefaults.AuthenticationScheme, options =>
                     {
@@ -173,13 +215,24 @@ namespace CampusMarketplace.IntegrationTests.Client
         }
 
         [Fact]
-        public async Task ListingDetail_Anonymous_Returns200()
+        public async Task ListingDetail_Anonymous_ExistingListing_Returns200()
+        {
+            using var factory = new ClientFactory();
+
+            var response = await NoRedirects(factory).GetAsync($"/listings/{KnownListingId}");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Contains("Calculus textbook", await response.Content.ReadAsStringAsync());
+        }
+
+        [Fact]
+        public async Task ListingDetail_Anonymous_UnknownListing_Returns404()
         {
             using var factory = new ClientFactory();
 
             var response = await NoRedirects(factory).GetAsync($"/listings/{Guid.NewGuid()}");
 
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
 
         // ----- cookie and configuration -----
