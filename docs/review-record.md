@@ -2,6 +2,32 @@
 
 Code Review agent findings per pull request (`.github/agents/reviewer.agent.md` → `.github/skills/validate/SKILL.md`). The review runs in a fresh, read-only agent session on the PR branch diff; fixes are applied afterwards by the author with the user's approval.
 
+## Branch `feature/milestone-3/57-media-frontend`: photo manager (#57)
+
+Reviewed 2026-11-05 on commit `ed32c66`, before the PR was opened.
+
+- **Build:** 0 warnings. **Unit tests:** 727 passed. The reviewer did not run integration tests or the script.
+- **Acceptance criteria:** all met (pre-checks, progress, no uploader id, reorder and delete calls, 400/403/401 handling, public gallery, no secrets).
+- **Security checks, all fine:** antiforgery on the handlers, XSS (`textContent` and Razor encoding), the sign-in URL (fixed path, escaped), non-owner access (the API decides, 403), no information leaks in error messages.
+- **Verdict:** approve with fixes.
+
+| # | File | Issue | Severity | Status |
+|---|---|---|---|---|
+| 1 | `photos.js` reorder | A failed save restored a stale snapshot, and two quick moves could be answered out of order | medium | Fixed: saves are serialized, the last confirmed order is kept and restored on failure |
+| 2 | `Program.cs`, Edit handlers | With an expired sign-in cookie the script got the Keycloak redirect and showed "check your connection" | medium | Fixed: a script request (`X-Requested-With`) gets 401 JSON with a sign-in URL. Integration test for it, plus one proving normal pages still redirect. |
+| 3 | `photos.js` upload | A second pick during an upload started a parallel chain, and the cap ignored queued files | medium | Fixed: one shared queue that counts queued files |
+| 4 | `photos.js` | Duplicate error call; after a 401 the rest of the batch still tried | low | Fixed |
+| 5 | `photos.js` drag | A non-item drag target threw, and Escape still saved the order | low | Fixed: guarded, and a cancelled drag restores the confirmed order |
+| 6 | `Edit.cshtml.cs` | A null reorder body gave a 500 | low | Fixed: 400, with a test |
+| 7 | `ApiClient.PostFileResult` | The multipart content was not disposed | low | Fixed |
+| 8 | Tests | Reorder and Delete request shapes, a null body and the `OnGet` 401 were untested | low | Fixed: added |
+| 9 | Upload test | The "no uploader" assertion was weak | low | Fixed: asserts the single part's name, file name and type |
+| 10 | `LoadPhotos` | If the API failed, the seller saw an empty list with an enabled Add | low | Fixed: a notice, and the manager stays off |
+| 11 | `MediaLimits` | The Client and API use different config key names for the same limits | low | Accepted: the API stays the authority and its message is shown if they drift |
+| 12 | Request limit | The 6 MB limit is class-wide; how the production error page shapes a 413 was not checked | info | Accepted: the other handlers' bodies are tiny, and the script handles 413 |
+
+**After the fixes** (not re-reviewed by the agent): build 0 warnings, 732 unit tests and 371 integration tests passed, none skipped. The scenario was re-run in headless Chrome against real Keycloak, the API and the Client. The new cases, an expired session, a second pick during an upload and two quick moves, all behaved as intended.
+
 ## Branch `feature/milestone-3/52-media`: Media story (#52: #53, #54, #55, #56, #58)
 
 Reviewed 2026-11-04 on commit `1abc7fb`, before the PR was opened.

@@ -20,6 +20,12 @@ namespace CampusMarketplace.UnitTests.Client
         private readonly IUsersApi users = Substitute.For<IUsersApi>();
         private readonly IMediaApi media = Substitute.For<IMediaApi>();
         private readonly IAvailabilityApi availability = Substitute.For<IAvailabilityApi>();
+        private static readonly MediaLimits Limits = new(8, 5 * 1024 * 1024, ["image/jpeg", "image/png", "image/webp"]);
+
+        public ListingPagesTests()
+        {
+            media.GetByListing(Arg.Any<Guid>()).Returns(new ApiResult<List<MediaItem>>(HttpStatusCode.OK, []));
+        }
 
         private static ApiResult<T> Result<T>(HttpStatusCode status, T? value = default, string? error = null)
         {
@@ -57,7 +63,7 @@ namespace CampusMarketplace.UnitTests.Client
 
         private EditModel NewEdit()
         {
-            return new EditModel(listings, availability) { Id = ListingId, Form = Filled() };
+            return new EditModel(listings, availability, media, new ApiLocation("http://api.test"), Limits) { Id = ListingId, Form = Filled() };
         }
 
         private void SoldStatus(string status)

@@ -36,6 +36,7 @@ namespace CampusMarketplace.Client
             builder.Services.AddTransient<FiltersApi>();
             builder.Services.AddTransient<SearchApi>();
             builder.Services.AddScoped<IMediaApi, MediaApi>();
+            builder.Services.AddSingleton(MediaLimits.From(builder.Configuration));
             builder.Services.AddScoped<IAvailabilityApi, AvailabilityApi>();
             builder.Services.AddSingleton(new ApiLocation(apiBaseUrl));
 
@@ -72,6 +73,22 @@ namespace CampusMarketplace.Client
                     {
                         options.Scope.Add(scope);
                     }
+
+                    // The photo script calls page handlers with XMLHttpRequest/fetch. If the sign-in cookie has expired it must get a
+                    // 401 it can act on, not Keycloak's login page (which it cannot follow). Ordinary page requests are unchanged.
+                    options.Events.OnRedirectToIdentityProvider = context =>
+                    {
+                        if (context.Request.Headers.XRequestedWith == "XMLHttpRequest")
+                        {
+                            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                            context.Response.ContentType = "application/json";
+                            var signIn = "/signin?returnUrl=" + Uri.EscapeDataString(LocalUrl.Local(context.Request.Path));
+                            context.HandleResponse();
+                            return context.Response.WriteAsJsonAsync(new { error = "Please sign in again.", signInUrl = signIn });
+                        }
+
+                        return Task.CompletedTask;
+                    };
 
                     // A cancelled or failed sign-in (for example the user pressing "back" at the login page) goes home, not to a 500.
                     options.Events.OnRemoteFailure = context =>

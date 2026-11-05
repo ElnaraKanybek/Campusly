@@ -202,6 +202,32 @@ namespace CampusMarketplace.IntegrationTests.Client
             Assert.StartsWith(AuthorizationEndpoint, response.Headers.Location!.AbsoluteUri);
         }
 
+        [Fact]
+        public async Task ScriptRequest_WithoutASignIn_Gets401JsonInsteadOfTheLoginRedirect()
+        {
+            using var factory = new ClientFactory();
+            var listingId = Guid.NewGuid();
+            var request = new HttpRequestMessage(HttpMethod.Post, $"/listings/{listingId}/edit?handler=Reorder");
+            request.Headers.Add("X-Requested-With", "XMLHttpRequest");
+
+            var response = await NoRedirects(factory).SendAsync(request);
+
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            Assert.Equal($"/signin?returnUrl={Uri.EscapeDataString($"/listings/{listingId}/edit")}", body.RootElement.GetProperty("signInUrl").GetString());
+        }
+
+        [Fact]
+        public async Task NormalRequest_WithoutASignIn_StillRedirectsToTheProvider()
+        {
+            using var factory = new ClientFactory();
+
+            var response = await NoRedirects(factory).GetAsync($"/listings/{Guid.NewGuid()}/edit");
+
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            Assert.StartsWith(AuthorizationEndpoint, response.Headers.Location!.AbsoluteUri);
+        }
+
         [Theory]
         [InlineData("/")]
         [InlineData("/search")]

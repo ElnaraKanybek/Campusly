@@ -45,6 +45,16 @@ form.inline { display: inline; margin-left: .5rem; }
 .notice.warn { background: #ffe8a3; }
 .notice.error { background: #ffd0d0; }
 .timeline { padding-left: 1.2rem; }
+.photo-manager { margin-top: 1.5rem; }
+.photo-list { list-style: none; padding: 0; display: flex; gap: .75rem; flex-wrap: wrap; }
+.photo-list .photo { width: 10rem; border: 1px solid #d9e2ec; border-radius: .4rem; padding: .4rem; display: grid; gap: .3rem; background: #fff; }
+.photo-list .photo[draggable="true"] { cursor: grab; }
+.photo-list img { width: 100%; height: 7rem; object-fit: cover; border-radius: .25rem; }
+.photo-name { font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.photo-controls { display: flex; gap: .25rem; }
+.photo-controls button { padding: .15rem .5rem; }
+.photo-add input { display: block; margin-top: .25rem; }
+.hint { color: #627d98; font-size: .9rem; }
 .badge.unread { background: #c62828; color: #fff; border-radius: 999px; padding: 0 .5rem; font-size: .8rem; }
 .conversations { list-style: none; padding: 0; }
 .conversation a { display: flex; gap: 1rem; align-items: center; padding: .6rem .8rem; border-bottom: 1px solid #d9e2ec; text-decoration: none; color: inherit; }
