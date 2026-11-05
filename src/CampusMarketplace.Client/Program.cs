@@ -35,6 +35,7 @@ namespace CampusMarketplace.Client
             builder.Services.AddTransient<FiltersApi>();
             builder.Services.AddTransient<SearchApi>();
             builder.Services.AddScoped<IMediaApi, MediaApi>();
+            builder.Services.AddSingleton(MediaLimits.From(builder.Configuration));
             builder.Services.AddScoped<IAvailabilityApi, AvailabilityApi>();
             builder.Services.AddSingleton(new ApiLocation(apiBaseUrl));
 

@@ -22,6 +22,8 @@ namespace CampusMarketplace.Client.Models
 
     public sealed record UpdateListingBody(string Title, string Description, decimal Price, string Condition, int CategoryId, string Campus);
 
+    public sealed record ReorderBody(List<Guid> OrderedIds);
+
     public sealed record MediaItem(Guid Id, Guid ListingId, string OriginalFileName, string ContentType, long SizeBytes, int DisplayOrder, DateTime UploadedAt, string ContentUrl);
 
     // Only what the screens read from the availability DTO; the status arrives as a string (Available, Reserved, Sold).

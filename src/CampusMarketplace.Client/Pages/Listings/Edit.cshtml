@@ -33,4 +33,10 @@ else
         <button type="submit">Save changes</button>
         <a asp-page="/Listings/Detail" asp-route-id="@Model.Id">Cancel</a>
     </form>
+
+    <partial name="_PhotoManager" model="Model" />
+}
+
+@section Scripts {
+    <script src="~/photos.js"></script>
 }
