@@ -36,6 +36,20 @@ namespace CampusMarketplace.UnitTests.Client
             return new ListingForm { Title = "Calculus", Description = "Stewart", Price = 45m, Condition = "Good", CategoryId = 3, Campus = "Downtown" };
         }
 
+        private DetailModel NewDetail(string apiAddress)
+        {
+            var api = new ApiClient(new HttpClient(new MissingAvailabilityHandler()) { BaseAddress = new Uri("http://api.test/") });
+            return new DetailModel(listings, users, media, new ApiLocation(apiAddress), new InventoryClient(api), api, TimeProvider.System) { Id = ListingId };
+        }
+
+        private sealed class MissingAvailabilityHandler : HttpMessageHandler
+        {
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+            }
+        }
+
         private CreateModel NewCreate()
         {
             return new CreateModel(listings) { Form = Filled() };
@@ -351,9 +365,9 @@ namespace CampusMarketplace.UnitTests.Client
                 new(second, ListingId, "b.jpg", "image/jpeg", 10, 1, DateTime.UtcNow, $"/api/media/{second}/content"),
                 new(first, ListingId, "a.jpg", "image/jpeg", 10, 0, DateTime.UtcNow, $"/api/media/{first}/content")
             }));
-            var page = new DetailModel(listings, users, media, new ApiLocation("http://api.test/")) { Id = ListingId };
+            var page = NewDetail("http://api.test/");
 
-            await page.OnGet();
+            await page.OnGetAsync(CancellationToken.None);
 
             Assert.Equal([$"http://api.test/api/media/{first}/content", $"http://api.test/api/media/{second}/content"], page.Photos.Select(p => p.Url));
         }
@@ -364,9 +378,9 @@ namespace CampusMarketplace.UnitTests.Client
             listings.Get(ListingId).Returns(Result(HttpStatusCode.OK, Listing()));
             users.GetSummary(MyId).Returns(Result<UserSummary>(HttpStatusCode.NotFound));
             media.GetByListing(ListingId).Returns(Result<List<MediaItem>>(HttpStatusCode.InternalServerError));
-            var page = new DetailModel(listings, users, media, new ApiLocation("http://api.test")) { Id = ListingId };
+            var page = NewDetail("http://api.test");
 
-            var result = await page.OnGet();
+            var result = await page.OnGetAsync(CancellationToken.None);
 
             Assert.IsType<PageResult>(result);
             Assert.NotNull(page.Listing);

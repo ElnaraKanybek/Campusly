@@ -25,6 +25,8 @@ namespace CampusMarketplace.Client
             builder.Services.AddTransient<BearerTokenHandler>();
             builder.Services.AddHttpClient<ApiClient>(client => client.BaseAddress = new Uri(apiBaseUrl.TrimEnd('/') + "/"))
                 .AddHttpMessageHandler<BearerTokenHandler>();
+            builder.Services.AddScoped<InventoryClient>();
+            builder.Services.AddSingleton(TimeProvider.System);
 
             builder.Services.AddScoped<IAccessTokenScopes, AccessTokenScopes>();
             builder.Services.AddScoped<IUsersApi, UsersApi>();
