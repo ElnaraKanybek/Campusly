@@ -397,10 +397,16 @@
       "serviceAccountsEnabled": false,
       "redirectUris": [
         "campusly://auth/callback",
-        "http://localhost:8081/*"
+        "http://localhost:8081/*",
+        "http://localhost:5100/signin-oidc",
+        "http://localhost:5100/signout-callback-oidc",
+        "https://localhost:7100/signin-oidc",
+        "https://localhost:7100/signout-callback-oidc"
       ],
       "webOrigins": [
-        "http://localhost:8081"
+        "http://localhost:8081",
+        "http://localhost:5100",
+        "https://localhost:7100"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",

@@ -30,7 +30,16 @@ namespace CampusMarketplace.Client
                     options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
                     options.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;
                 })
-                .AddCookie()
+                .AddCookie(options =>
+                {
+                    // The cookie holds the tokens (SaveTokens), so it must never be readable by script or sent over plain HTTP.
+                    options.Cookie.Name = ".Campusly.Auth";
+                    options.Cookie.HttpOnly = true;
+                    options.Cookie.SameSite = SameSiteMode.Lax;
+                    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+                    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+                    options.SlidingExpiration = false;
+                })
                 .AddOpenIdConnect(options =>
                 {
                     options.Authority = authority;
@@ -49,6 +58,14 @@ namespace CampusMarketplace.Client
                     {
                         options.Scope.Add(scope);
                     }
+
+                    // A cancelled or failed sign-in (for example the user pressing "back" at the login page) goes home, not to a 500.
+                    options.Events.OnRemoteFailure = context =>
+                    {
+                        context.Response.Redirect("/?signin=failed");
+                        context.HandleResponse();
+                        return Task.CompletedTask;
+                    };
                 });
             builder.Services.AddAuthorization();
 
@@ -80,7 +97,11 @@ namespace CampusMarketplace.Client
             app.UseAuthentication();
             app.UseAuthorization();
 
-            app.MapGet("/signin", (string? returnUrl) => Results.Challenge(new AuthenticationProperties { RedirectUri = LocalOrRoot(returnUrl) }));
+            // Every sign-in finishes at /signed-in, which sends a student without a profile to Create Profile.
+            app.MapGet("/signin", (string? returnUrl) => Results.Challenge(new AuthenticationProperties
+            {
+                RedirectUri = "/signed-in?returnUrl=" + Uri.EscapeDataString(LocalUrl.Local(returnUrl))
+            }));
             app.MapGet("/signout", () => Results.SignOut(
                 new AuthenticationProperties { RedirectUri = "/" },
                 [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]));
@@ -95,14 +116,6 @@ namespace CampusMarketplace.Client
             return string.IsNullOrWhiteSpace(value)
                 ? throw new InvalidOperationException($"Configuration value '{key}' is required. Set it in appsettings.<Environment>.json or as an environment variable.")
                 : value;
-        }
-
-        // Only same-site paths are honoured so a crafted returnUrl cannot bounce the user to another site.
-        private static string LocalOrRoot(string? returnUrl)
-        {
-            return !string.IsNullOrEmpty(returnUrl) && returnUrl.StartsWith('/') && !returnUrl.StartsWith("//") && !returnUrl.StartsWith("/\\")
-                ? returnUrl
-                : "/";
         }
     }
 }
