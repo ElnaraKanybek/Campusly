@@ -81,6 +81,11 @@ namespace CampusMarketplace.Api
             builder.Services.AddScoped<IMessageRepository, MessageRepository>();
             builder.Services.AddScoped<IConversationService, ConversationService>();
 
+            // Only the configured client origins may call the API from a browser; an empty list allows none.
+            var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+            builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
+                policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
+
             var app = builder.Build();
 
             if (app.Environment.IsDevelopment())
@@ -103,6 +108,8 @@ namespace CampusMarketplace.Api
             }
 
             app.UseHttpsRedirection();
+
+            app.UseCors();
 
             app.UseAuthentication();
             app.UseAuthorization();
