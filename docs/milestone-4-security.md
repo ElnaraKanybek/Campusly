@@ -103,10 +103,21 @@ Reproducible with `docker compose -f deploy/keycloak/docker-compose.yml up -d` (
 | M2 | Another user (real identities) | Sign in as the seeded buyer; `GET /api/users/me/picture` | 404; the seller's image is never returned |
 | M3 | Sign-out removes local access | In the client, sign in, open DevTools → Application → Cookies, note `.Campusly.Auth`, click Sign out | Cookie is gone, the browser lands on Keycloak's logout page then `/`; `/profile` redirects to sign-in. (The cookie flags `HttpOnly`/`Secure`/`SameSite` can be read in the same panel) |
 | M4 | Token not in URLs or logs | Run steps M1 with the API console visible; search the console output and the browser history for the token string | No match |
-| M5 | Kestrel's 4 MiB request cap | `curl -X PUT -H "Authorization: Bearer $T" -F "file=@big.jpg;type=image/jpeg" https://localhost:5001/api/users/me/picture` with a file of 10 MiB | 413 (Kestrel's real server enforces the attribute; the in-memory test server does not) |
+| M5 | Kestrel's 4 MiB request cap | `curl -X PUT -H "Authorization: Bearer $T" -F "file=@big.jpg;type=image/jpeg" https://localhost:5001/api/users/me/picture` with a file of 10 MiB | 400 with "Request body too large" (Kestrel enforces the `[RequestSizeLimit]` cap and ASP.NET reports it as a form-read error; the in-memory test server does not enforce it) |
 | M6 | Deployed storage permissions | On the host, confirm the process account can write `ProfilePicture:StorageRoot` and that no web server serves that folder | The folder is not reachable by URL |
 
-`Authentication` against live Keycloak could not be exercised in the authoring session because Docker/Keycloak was not running there; M1–M4 are the steps to record when it is.
+### Results of the manual run
+
+Run 2026-11-19 against the real Keycloak (realm `campusly`, Docker) and the API under Kestrel on `http://localhost:5000`, with tokens from `scripts/get-dev-token.ps1`. Tokens were never printed or committed; only their decoded claims were checked.
+
+| # | Result | What was observed |
+|---|---|---|
+| M1 | Pass | Seller signed in twice and got two different tokens (different `jti`; both `sub` = the seller's id). Token A created the profile and uploaded `textbook.jpg` (200). Token B, with no copy of A's token, saw `hasProfilePicture = true` and downloaded a byte-identical image with `Content-Type: image/jpeg`, `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`. A script sent as `image/png` got 400 and B's picture was unchanged. No token: 401. Note: both seller sign-ins shared one Keycloak browser session (same `sid`), so a sign-in from a browser with no existing session would be the stricter demonstration |
+| M2 | Pass | Buyer (different `sub` and `sid`): picture 404 before and after creating a profile, while the seller had one; `/api/users/{sellerId}/picture` 404; `DELETE` 404; a `PUT` with the seller's id in the query string, a header and a form field replaced only the buyer's own picture. The buyer uploaded a different image; the buyer then got that image, the seller still got `textbook.jpg`, unchanged |
+| M3 | Not run | Needs the Razor client with a browser (cookie inspection); steps above |
+| M4 | Pass | The API log (15 lines) contains neither token, nor `Bearer`, `eyJ` or `password` |
+| M5 | Pass, with a different status than first documented | 10 MiB upload: 400 "Request body too large" (the 4 MiB request cap). 3 MiB upload: 400 "The file exceeds the maximum size of 2097152 bytes" (the 2 MiB rule) |
+| M6 | Not run | Deployment check; no deployed environment yet |
 
 ## 6. Running the checks
 
