@@ -123,7 +123,7 @@ namespace CampusMarketplace.Api.Controllers
                 var removed = await service.RemoveProfilePicture();
                 if (!removed)
                 {
-                    return NotFound();
+                    return NotFound(new { error = "You have no profile picture." });
                 }
 
                 return NoContent();

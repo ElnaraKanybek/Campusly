@@ -107,7 +107,9 @@ namespace CampusMarketplace.IntegrationTests.Users
             Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await user.GetAsync("/api/users/me/picture")).StatusCode);
             Assert.False((await user.GetFromJsonAsync<JsonElement>("/api/users/me")).GetProperty("hasProfilePicture").GetBoolean());
-            Assert.Equal(HttpStatusCode.NotFound, (await user.DeleteAsync("/api/users/me/picture")).StatusCode);
+            var second = await user.DeleteAsync("/api/users/me/picture");
+            Assert.Equal(HttpStatusCode.NotFound, second.StatusCode);
+            Assert.Equal("You have no profile picture.", await ErrorOf(second));
         }
 
         [Fact]

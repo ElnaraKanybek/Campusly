@@ -178,3 +178,25 @@ Reviewed 2026-11-05 on commit `eb2b818`, scoped only to `origin/feature/mileston
 | 1 | `tests/CampusMarketplace.IntegrationTests` | Full integration suite cannot be validated here: 330 tests fail because SQL Server LocalDB is unsupported on this platform; 38 passed. | medium | Deferred — rerun the solution test suite on a supported Windows/LocalDB runner; no product-code change is justified by this environment limitation. |
 
 No application-code findings were changed in this validation pass.
+
+## Branch `feature/milestone-4-security`: PR #132 (Milestone 4: Security)
+
+Reviewed 2026-11-19 on commit `cc849c1` by a fresh, read-only Code Review agent (`/code-review high 132`), before any teammate review.
+
+- **Build:** 0 warnings. **Tests:** 845 unit and 439 integration passed (before the fixes below).
+- **Verdict:** no blockers. 10 findings: 3 fixed, 7 accepted with a reason.
+
+| # | File | Issue | Severity | Status |
+|---|---|---|---|---|
+| 1 | `UserService` | Account deletion left the private picture file and its columns behind, and the user can no longer reach it to remove it | medium | Fixed: `Delete` clears the reference and removes the file; test added, including a cleanup failure not blocking deactivation |
+| 2 | `UserService.SetProfilePicture` | A failed storage write could leave a truncated file nothing references | low | Fixed: the new file name is cleaned up on any failure; test added |
+| 3 | `UsersController.DeletePicture` | A second `DELETE` returned an empty 404 body, unlike `GET` and the `{ error }` convention | low | Fixed: returns `{ "error": "You have no profile picture." }`; assertion added |
+| 4 | `UserService` | Read-modify-write with no concurrency token: a profile save and a picture upload racing could point the row at a deleted file, or orphan a file | low | Accepted: the window is within one request, single-instance deployment, a rowversion needs a migration. Listed as a follow-up in `docs/threat-model.md` |
+| 5 | `ProfilePictureRules` | Exact terminators are required, so a valid JPEG/PNG/WebP with trailing bytes is rejected | low | Accepted: deliberate strictness against truncated and tampered files; documented as a structure check, not a decode (threat I3) |
+| 6 | `UsersController` | `[RequestSizeLimit(4 MiB)]` is fixed while the picture limit is configurable; a missing `file` part gives ProblemDetails, not `{ error }` | low | Accepted: the setting is documented as "configurable downwards" and the missing part behaves like the existing Media upload |
+| 7 | `UserService.OpenProfilePicture` | A row pointing at a missing file returns 404 while `hasProfilePicture` is true | low | Accepted: nothing in normal operation causes it; `DELETE` clears the state |
+| 8 | `ApiClient.Send` | A `JsonException` on any endpoint is reported as "unavailable" | low | Accepted: the user message is the same for any unusable answer; the contract tests show the real cause |
+| 9 | `UsersApi.UploadPicture` | No page calls it yet; only the contract tests use it | low | Accepted: the milestone demonstrates the journey at the API level; a picture screen is future work |
+| 10 | `UserService.TryDelete` | Cleanup failures are swallowed without a log line | low | Accepted: a leftover file is harmless; add a logger if operators need to find them |
+
+**After the fixes** (not re-reviewed by the agent): build 0 warnings, 848 unit tests and 439 integration tests passed, none skipped.

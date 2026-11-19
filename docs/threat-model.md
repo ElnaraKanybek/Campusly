@@ -118,4 +118,5 @@ Design decision: these routes have no `{id}`. A caller cannot ask for someone el
 2. Image decoding is not performed (I3), and EXIF is not stripped (I10). Revisit before any picture becomes visible to other users.
 3. Local-disk storage (I11) needs a shared volume or object store for multi-instance hosting.
 4. Request logging of personal data is controlled by review, not by a test (P4).
-5. No rate limiting on uploads: a signed-in user can upload repeatedly (each upload replaces the last, so storage per user is bounded to one picture of ≤ 2 MiB).
+5. No concurrency token on the profile row (found in code review): a profile save racing a picture upload can leave the row pointing at a deleted file. Narrow window on a single instance; a rowversion column would close it.
+6. No rate limiting on uploads: a signed-in user can upload repeatedly (each upload replaces the last, so storage per user is bounded to one picture of ≤ 2 MiB).

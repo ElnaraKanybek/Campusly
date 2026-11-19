@@ -150,6 +150,42 @@ namespace CampusMarketplace.UnitTests.Services
         }
 
         [Fact]
+        public async Task SetProfilePicture_StorageFailsMidWrite_RemovesTheTruncatedFile()
+        {
+            pictureStorage.Save(default, default!, default!).ReturnsForAnyArgs(Task.FromException(new IOException("disk full")));
+
+            await Assert.ThrowsAsync<DependencyUnavailableException>(() => service.SetProfilePicture(File("image/png", TestImages.Png())));
+
+            await pictureStorage.Received(1).Delete(callerId, Arg.Is<string>(name => name.EndsWith(".png")));
+        }
+
+        [Fact]
+        public async Task Delete_UserWithAPicture_RemovesTheFileAndTheReferenceWithTheAccount()
+        {
+            profile.ProfilePictureFileName = "me.png";
+            profile.ProfilePictureContentType = "image/png";
+            repository.GetById(callerId).Returns(profile);
+
+            var deleted = await service.Delete(callerId);
+
+            Assert.True(deleted);
+            Assert.False(profile.IsActive);
+            Assert.Null(profile.ProfilePictureFileName);
+            await pictureStorage.Received(1).Delete(callerId, "me.png");
+        }
+
+        [Fact]
+        public async Task Delete_PictureCleanupFails_StillDeactivatesTheAccount()
+        {
+            profile.ProfilePictureFileName = "me.png";
+            repository.GetById(callerId).Returns(profile);
+            pictureStorage.Delete(callerId, "me.png").ThrowsAsync(new IOException("locked"));
+
+            Assert.True(await service.Delete(callerId));
+            Assert.False(profile.IsActive);
+        }
+
+        [Fact]
         public async Task OpenProfilePicture_NoPicture_ReturnsNull()
         {
             Assert.Null(await service.OpenProfilePicture());

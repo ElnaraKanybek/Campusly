@@ -123,9 +123,19 @@ namespace CampusMarketplace.Api.Services
 
             UserRules.EnsureSelf(user, currentUser.UserId);
 
+            // A deactivated user can no longer reach their private picture to remove it, so remove it with the account.
+            var pictureFileName = user.ProfilePictureFileName;
+            user.ProfilePictureFileName = null;
+            user.ProfilePictureContentType = null;
             user.IsActive = false;
             user.UpdatedAt = DateTime.UtcNow;
             await repository.Update(user);
+
+            if (pictureFileName is not null)
+            {
+                await TryDelete(user.Id, pictureFileName);
+            }
+
             return true;
         }
 
@@ -155,7 +165,16 @@ namespace CampusMarketplace.Api.Services
             var storedFileName = $"{Guid.NewGuid()}{MediaRules.ExtensionFor(contentType)}";
             var previousFileName = user.ProfilePictureFileName;
 
-            await Storage(() => pictureStorage.Save(user.Id, storedFileName, new MemoryStream(bytes)));
+            try
+            {
+                await Storage(() => pictureStorage.Save(user.Id, storedFileName, new MemoryStream(bytes)));
+            }
+            catch
+            {
+                // A failed write can leave a truncated file behind; nothing references it, so remove it.
+                await TryDelete(user.Id, storedFileName);
+                throw;
+            }
 
             user.ProfilePictureFileName = storedFileName;
             user.ProfilePictureContentType = contentType;
