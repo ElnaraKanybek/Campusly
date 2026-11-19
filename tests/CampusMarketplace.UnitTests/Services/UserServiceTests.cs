@@ -4,6 +4,8 @@ using CampusMarketplace.Api.Services;
 using CampusMarketplace.Data.Repositories;
 using CampusMarketplace.Domain.Entities;
 using CampusMarketplace.Domain.Exceptions;
+using CampusMarketplace.Data.Storage;
+using Microsoft.Extensions.Configuration;
 using NSubstitute;
 
 namespace CampusMarketplace.UnitTests.Services
@@ -12,6 +14,7 @@ namespace CampusMarketplace.UnitTests.Services
     {
         private readonly IUserRepository repository = Substitute.For<IUserRepository>();
         private readonly ICurrentUser currentUser = Substitute.For<ICurrentUser>();
+        private readonly IFileStorage pictureStorage = Substitute.For<IFileStorage>();
         private readonly UserService service;
         private readonly Guid callerId = Guid.NewGuid();
         private readonly string subject;
@@ -22,7 +25,7 @@ namespace CampusMarketplace.UnitTests.Services
             currentUser.UserId.Returns(callerId);
             currentUser.Subject.Returns(subject);
             currentUser.Email.Returns("Riley.Park@Example.edu");
-            service = new UserService(repository, currentUser);
+            service = new UserService(repository, currentUser, pictureStorage, new ConfigurationBuilder().Build());
         }
 
         [Fact]
