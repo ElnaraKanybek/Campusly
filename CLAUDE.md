@@ -39,7 +39,7 @@ Within that, code is organised by **feature area**: Controller → Service inter
 - `[ApiController]` + `[Route("api/[controller]")]`, primary-constructor injection of the service interface only.
 - Map models → DTOs with `ToDto()` extensions in `Controllers/DtoMappings.cs`. Never return models.
 - Translate exceptions with explicit `try/catch` per action (no global filter/middleware):
-  `InvalidOperationException`→400, `NotFoundException`→404, `ConflictException`→409, `ForbiddenException`→403, `UnauthorizedAccessException`→401, `LockedException`→423, `FilterValidationFailedException`→400 with `errors`.
+  `InvalidOperationException`→400, `NotFoundException`→404, `ConflictException`→409, `ForbiddenException`→403, `UnauthorizedAccessException`→401, `LockedException`→423, `FilterValidationFailedException`→400 with `errors`, `DependencyUnavailableException`→503 (message is fixed and safe; never pass a storage or database exception message through).
 - Error body is always `new { error = exception.Message }`.
 - Create → `CreatedAtAction` (201); update → 200; delete → 204; service returning `null`/`false` → 404.
 

@@ -2,7 +2,7 @@ namespace CampusMarketplace.Client.Models
 {
     // Mirrors of the API's published DTOs. The client never references the API project, so these are
     // the only shapes it knows about.
-    public sealed record UserItem(Guid Id, string Email, string FirstName, string LastName, string Campus, string? PhoneNumber, string? Bio, bool IsActive, DateTime CreatedAt);
+    public sealed record UserItem(Guid Id, string Email, string FirstName, string LastName, string Campus, string? PhoneNumber, string? Bio, bool IsActive, DateTime CreatedAt, bool HasProfilePicture = false);
 
     public sealed record UserSummary(Guid Id, string FirstName, string LastName, string Campus);
 
