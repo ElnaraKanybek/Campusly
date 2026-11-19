@@ -31,6 +31,13 @@ namespace CampusMarketplace.Domain.Entities
         [MaxLength(500)]
         public string? Bio { get; set; }
 
+        // Name of the file in the private profile-picture store; never a path and never a URL.
+        [MaxLength(100)]
+        public string? ProfilePictureFileName { get; set; }
+
+        [MaxLength(50)]
+        public string? ProfilePictureContentType { get; set; }
+
         public bool IsActive { get; set; } = true;
 
         public DateTime CreatedAt { get; set; }
