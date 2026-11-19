@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.IdentityModel.Tokens;
 
 namespace CampusMarketplace.Api.Authorization
 {
@@ -32,6 +33,10 @@ namespace CampusMarketplace.Api.Authorization
                     options.TokenValidationParameters.RequireExpirationTime = true;
                     options.TokenValidationParameters.RequireSignedTokens = true;
                     options.TokenValidationParameters.NameClaimType = "sub";
+                    // Keycloak signs with RS256; pinning it rejects a token that picks a weaker or different algorithm.
+                    options.TokenValidationParameters.ValidAlgorithms = [SecurityAlgorithms.RsaSha256];
+                    // A token is dead 30 s after `exp`, not the library default of 5 minutes.
+                    options.TokenValidationParameters.ClockSkew = TimeSpan.FromSeconds(30);
 
                     options.Events = new JwtBearerEvents
                     {
