@@ -72,7 +72,7 @@ A rejected token gets `401` with `WWW-Authenticate: Bearer error="invalid_token"
 
 Every authenticated endpoint uses a named policy whose name is the scope string (`[Authorize(Policy = Scopes.X)]`): the caller must be authenticated and the space-separated `scope` claim must contain the scope exactly (case-sensitive, whole word). A fallback policy requires an authenticated user for anything not explicitly marked `[AllowAnonymous]`, and a reflection test fails the test run if an action carries neither attribute.
 
-44 operations, 26 protected, 18 public. Generated from `docs/swagger.json`, which is generated from the running API:
+47 operations, 29 protected, 18 public. Generated from `docs/swagger.json`, which is generated from the running API:
 
 | Method | Path | Access |
 |---|---|---|
@@ -115,6 +115,9 @@ Every authenticated endpoint uses a named policy whose name is the scope string 
 | `GET` | `/api/Users` | `users.read` |
 | `POST` | `/api/Users` | `users.write` |
 | `GET` | `/api/Users/me` | `users.read` |
+| `GET` | `/api/Users/me/picture` | `users.read` |
+| `PUT` | `/api/Users/me/picture` | `users.write` |
+| `DELETE` | `/api/Users/me/picture` | `users.write` |
 | `GET` | `/api/Users/{id}` | `users.read` |
 | `PUT` | `/api/Users/{id}` | `users.write` |
 | `DELETE` | `/api/Users/{id}` | `users.write` |
@@ -123,8 +126,8 @@ Every authenticated endpoint uses a named policy whose name is the scope string 
 
 | Scope | Grants |
 |---|---|
-| `users.read` | List and read user profiles |
-| `users.write` | Create the caller's own profile; update and deactivate profiles by id (see Known gaps) |
+| `users.read` | List and read user profiles; read the caller's own profile picture |
+| `users.write` | Create the caller's own profile; update and deactivate it (by id, owner only); replace or remove the caller's own profile picture |
 | `listings.write` | Create, edit and delete listings; manage listing photos |
 | `inventory.write` | Reserve, release and mark items sold; create availability |
 | `messages.read` | Read the caller's conversations and messages |
@@ -172,11 +175,13 @@ The protected-endpoint list is built from the application's own action descripto
 
 ## 6. Known gaps
 
-Found while writing this document; none is fixed by it.
+Found in Milestone 3 and resolved in Milestone 4:
 
-1. **Profile update and delete are not limited to the owner.** `PUT` and `DELETE /api/users/{id}` act on the id in the URL and only require `users.write`; nothing compares that id with the caller's `sub`. Any signed-in student with that scope can edit or deactivate another student's profile. (`Create` is safe: the id and email always come from the token.) Needs an ownership check in `UserService.Update` / `Delete` plus a test in `Auth/AuthorizationTests`.
-2. **Clock skew is the library default (5 minutes) in production**, so a token is accepted up to five minutes after `exp`. Setting `TokenValidationParameters.ClockSkew` to about 30 seconds would tighten this; the tests already run with zero skew.
-3. **Allowed algorithms are not pinned in code.** Unsigned tokens and tokens that do not verify against the realm's keys are rejected, but setting `ValidAlgorithms = [RS256]` would make the intent explicit.
+1. ~~Profile update and delete were not limited to the owner.~~ `UserService.Update` / `Delete` call `UserRules.EnsureSelf`; `UsersEndpointsTests.Update_AnotherUsersProfile_Returns403` and `Delete_AnotherUsersProfile_Returns403` cover it.
+2. ~~Clock skew was the library default (5 minutes).~~ Now 30 seconds (`AuthenticationSetupTests.Configured_PinsRs256AndKeepsClockSkewShort`).
+3. ~~Allowed algorithms were not pinned.~~ `ValidAlgorithms = [RS256]`; a validly signed RS512 token is rejected (`Put_TokenSignedWithAnUnpinnedAlgorithm_Returns401`).
+
+Open items and accepted risks are listed in [threat-model.md §5](threat-model.md).
 
 ## 7. Running it locally
 

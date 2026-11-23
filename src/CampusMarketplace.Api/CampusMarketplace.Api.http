@@ -193,6 +193,73 @@ Content-Type: application/json
 
 ###
 
+### ===== Profile picture (private; caller only, no id in the route) =====
+
+# 200: replaces the caller's picture. JPEG, PNG or WebP, at most 2 MiB. Uses the sample image from docs/.
+PUT {{CampusMarketplace.Api_HostAddress}}/api/users/me/picture
+Authorization: Bearer {{sellerToken}}
+Content-Type: multipart/form-data; boundary=pic
+
+--pic
+Content-Disposition: form-data; name="file"; filename="avatar.jpg"
+Content-Type: image/jpeg
+
+< ../../docs/sample-images/textbook.jpg
+--pic--
+
+###
+
+# 200: the image bytes. Cache-Control: private, no-store. Sign in on a second device and this returns the same image.
+GET {{CampusMarketplace.Api_HostAddress}}/api/users/me/picture
+Authorization: Bearer {{sellerToken}}
+
+###
+
+# 404: the buyer has no picture of their own; the seller's is never served to them.
+GET {{CampusMarketplace.Api_HostAddress}}/api/users/me/picture
+Authorization: Bearer {{buyerToken}}
+
+###
+
+# 401: no token.
+GET {{CampusMarketplace.Api_HostAddress}}/api/users/me/picture
+
+###
+
+# 403: a users.read-only token cannot change the picture.
+PUT {{CampusMarketplace.Api_HostAddress}}/api/users/me/picture
+Authorization: Bearer {{readOnlyToken}}
+Content-Type: multipart/form-data; boundary=pic
+
+--pic
+Content-Disposition: form-data; name="file"; filename="avatar.jpg"
+Content-Type: image/jpeg
+
+< ../../docs/sample-images/textbook.jpg
+--pic--
+
+###
+
+# 400: the content type says PNG but the bytes are not an image. The saved picture is unchanged.
+PUT {{CampusMarketplace.Api_HostAddress}}/api/users/me/picture
+Authorization: Bearer {{sellerToken}}
+Content-Type: multipart/form-data; boundary=pic
+
+--pic
+Content-Disposition: form-data; name="file"; filename="avatar.png"
+Content-Type: image/png
+
+<script>alert(1)</script>
+--pic--
+
+###
+
+# 204: removes the picture. A second call returns 404.
+DELETE {{CampusMarketplace.Api_HostAddress}}/api/users/me/picture
+Authorization: Bearer {{sellerToken}}
+
+###
+
 ### ===== Listings =====
 
 GET {{CampusMarketplace.Api_HostAddress}}/api/listings

@@ -78,6 +78,10 @@ namespace CampusMarketplace.Api
             builder.Services.AddScoped<IFileStorage>(_ => new LocalFileStorage(mediaRoot));
             builder.Services.AddScoped<IMediaService, MediaService>();
 
+            // Profile pictures are private, so they live in their own root, apart from the publicly served listing images.
+            var pictureRoot = Path.Combine(builder.Environment.ContentRootPath, builder.Configuration["ProfilePicture:StorageRoot"] ?? "App_Data/profile-pictures");
+            builder.Services.AddKeyedScoped<IFileStorage>(UserService.PictureStorageKey, (_, _) => new LocalFileStorage(pictureRoot));
+
             builder.Services.AddScoped<IConversationRepository, ConversationRepository>();
             builder.Services.AddScoped<IMessageRepository, MessageRepository>();
             builder.Services.AddScoped<IConversationService, ConversationService>();
