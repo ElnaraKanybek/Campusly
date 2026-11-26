@@ -1,3 +1,4 @@
+using CampusMarketplace.Client.Models;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -91,6 +92,32 @@ namespace CampusMarketplace.Client.Services
         public Task<ApiResult<TResponse>> PutFileResult<TResponse>(string path, string fileName, string contentType, Stream content, CancellationToken cancellationToken = default)
         {
             return SendFile<TResponse>(HttpMethod.Put, path, fileName, contentType, content, cancellationToken);
+        }
+
+        // The picture is private, so the browser cannot call the API itself: the page streams these bytes with the caller's token.
+        public async Task<ApiResult<PictureContent>> GetPictureResult(string path, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                using var response = await http.GetAsync(path, cancellationToken);
+                var status = (int)response.StatusCode;
+                if (!response.IsSuccessStatusCode)
+                {
+                    return ApiResult<PictureContent>.Rejected(status, ApiErrorBody.Messages(await response.Content.ReadAsStringAsync(cancellationToken)));
+                }
+
+                var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+                var contentType = response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream";
+                return ApiResult<PictureContent>.Success(new PictureContent(bytes, contentType), status);
+            }
+            catch (HttpRequestException)
+            {
+                return ApiResult<PictureContent>.Unreachable();
+            }
+            catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                return ApiResult<PictureContent>.Unreachable();
+            }
         }
 
         private Task<ApiResult<TResponse>> SendFile<TResponse>(HttpMethod method, string path, string fileName, string contentType, Stream content, CancellationToken cancellationToken)

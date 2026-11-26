@@ -10,6 +10,8 @@ namespace CampusMarketplace.Client.Api
         Task<ApiResult<UserItem>> Update(Guid id, UpdateUserBody body);
         Task<ApiResult<UserSummary>> GetSummary(Guid id);
         Task<ApiResult<UserItem>> UploadPicture(string fileName, string contentType, Stream content);
+        Task<ApiResult<PictureContent>> GetPicture();
+        Task<ApiResult<object>> DeletePicture();
     }
 
     public sealed class UsersApi(ApiClient client) : IUsersApi
@@ -32,6 +34,16 @@ namespace CampusMarketplace.Client.Api
         public Task<ApiResult<UserItem>> UploadPicture(string fileName, string contentType, Stream content)
         {
             return client.PutFileResult<UserItem>("api/users/me/picture", fileName, contentType, content);
+        }
+
+        public Task<ApiResult<PictureContent>> GetPicture()
+        {
+            return client.GetPictureResult("api/users/me/picture");
+        }
+
+        public Task<ApiResult<object>> DeletePicture()
+        {
+            return client.DeleteResult("api/users/me/picture");
         }
 
         public Task<ApiResult<UserSummary>> GetSummary(Guid id)
