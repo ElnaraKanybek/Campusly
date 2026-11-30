@@ -2,59 +2,69 @@
 
 ## Review identity
 
-- Reviewed repository: https://github.com/ElnaraKanybek/Campusly
-- Reviewed branch: `feature/milestone-4-security-part2-Elnara`
-- Reviewed commit: `41f44ec15235b3219a2de8796cb7ae376fa1fcd5`
+- Reviewing team repository: https://github.com/ElnaraKanybek/Campusly
+- Reviewed repository: https://2468641@dev.azure.com/2468641/Home%20Service%20Booking%20Platform/_git/HomeServiceBookingPlatform
+- Reviewed team members: Youana, Carlos, Brianna, and Gabriel
+- Reviewed branch: `feature/milestone-4-security`
+- Reviewed commit: `f373c14` — Verify Booking and Payment authorization boundaries AB#40
 - Reviewer: Elnara Kanybek
-- Human confirmation before filing: confirmed by Elnara Kanybek; the finding is approved for filing.
+- Human confirmation: confirmed by Elnara Kanybek; the finding is approved for filing.
 
 ## Confirmed finding
 
-### P1 — Implement an account-scoped profile-picture flow
+### P1 — Implement secure cross-device account profile pictures
 
 **Area:** profile picture  
-**Status:** Draft work item for the owning team
+**Reviewed team:** HomeServiceBookingPlatform
 
-Milestone 4 requires a user to upload an image on Device A, sign in independently on Device B, and retrieve the same image from shared persistent storage. The reviewed implementation provides media operations only for listing images. It has no account-profile picture field, profile-picture endpoint, or cross-device account retrieval flow.
+### Description
+
+Milestone 4 requires an account profile picture that follows the user across independently authenticated devices. The reviewed implementation contains user and provider text profiles and listing media, but no account profile-picture field, upload route, retrieval route, shared profile image reference, or cross-device profile-picture workflow.
 
 ### Evidence
 
-- `src/CampusMarketplace.Api/Controllers/MediaController.cs`: upload, read, reorder, and delete routes are listing-scoped; no account-profile picture route exists.
-- `src/CampusMarketplace.Api/Services/MediaService.cs`: upload authorization calls `EnsureSeller(listingId, ...)`, and the asset is associated with a listing, not a user account.
-- `src/CampusMarketplace.Domain/Entities/UserProfile.cs`: no profile-image reference is present.
-- `tests/CampusMarketplace.IntegrationTests/Media/MediaEndpointsTests.cs`: tests cover listing-image validation and ownership, but no Device A/Device B account-picture workflow.
-- `docs/authentication.md` and `docs/architecture-notes.md`: do not document the required account-picture contract, ownership policy, or device/session behavior.
+- `src/User.Domain/Entities/UserProfile.cs`: the profile contains only `Id`, `Name`, and `Email`; no image reference or picture behavior exists.
+- `src/Provider.Domain/Entities/ProviderProfile.cs`: the provider profile contains only text profile fields; no image reference exists.
+- `src/User.Api/Controllers/UserController.cs`: only text profile list, get, create, and update endpoints are defined; no profile-picture operation exists.
+- `src/Provider.Api/Controllers/ProviderController.cs`: only text provider profile operations are defined; no profile-picture operation exists.
+- `src/HomeServiceBookingPlatform.Client/Services/ProfileApiClients.cs`: client profile calls send only name, email, skills, and service area.
+- `tests/HomeServiceBookingPlatform.Api.Tests/ProfileApiTests.cs`: tests cover text profile CRUD and validation only.
+- `tests/HomeServiceBookingPlatform.Api.Tests/ProfileClientTests.cs`: tests cover profile pages, forms, antiforgery, and API calls, but no profile-picture success or failure cases.
 
-### User and data impact
+### Impact
 
-A user cannot complete the required secure cross-device profile-picture journey. Listing-image authorization and persistence do not demonstrate that private account data follows the same account across independently authenticated devices.
+The required Device A to Device B account-data handoff cannot be demonstrated. The existing listing or text-profile behavior does not prove that a private picture is stored with the account, protected from another user, or retrieved after an independent sign-in.
 
 ### Acceptance criteria
 
-- [ ] A signed-in user can upload an allowed profile image through an account-scoped API operation.
-- [ ] Unsupported formats, misleading content types, malformed image content, empty files, and oversized files are rejected without changing the saved picture.
-- [ ] The image reference and bytes use shared persistent storage; tokens are not stored in profile data, image URLs, logs, or handoff links.
+- [ ] An authenticated user can upload an allowed profile image through an account-scoped operation.
+- [ ] Unsupported formats, misleading content types, malformed images, and files over the documented limit are rejected without changing the saved picture.
+- [ ] The picture reference and bytes use shared persistent storage; tokens are not stored in profile data, image URLs, logs, or handoff links.
 - [ ] Another authenticated user cannot read or replace the picture by changing an identifier.
-- [ ] Device B signs in independently and retrieves the image saved on Device A without copying its token or session.
+- [ ] Device B signs in independently as the same user and retrieves the picture saved by Device A without copying Device A token or session.
 - [ ] Sign-out removes Device A local authenticated access.
-- [ ] Unit, integration/API, and focused end-to-end tests cover success and failure cases.
+- [ ] Automated unit, integration/API, and focused end-to-end tests cover success and documented failure cases.
 
 ### Work-item disposition
 
-The open and closed Campusly issues were searched for profile-picture and media duplicates. Existing issue #52 (Upload, reorder, and remove listing photos) covers public listing photos, not account-scoped profile pictures, so it is not a duplicate. Existing issue #10 (Create and manage my marketplace profile) covers text profile fields and does not include image storage or the cross-device flow. No duplicate issue was found. A new issue has not been created yet; the owning Campusly team should file this confirmed finding, link it to Milestone 4, and assign ownership themselves. This document contains no patch to the reviewed implementation.
+This is a confirmed draft work item for the reviewed team. No Azure DevOps work item was created from this session because the reviewed team owns that tracker and the review was read-only. The reviewed team should search its existing work items, file or update a Milestone 4 item, assign ownership internally, and link the item to this evidence.
 
 ## Findings considered and rejected
 
-- Listing-media upload validation: rejected as a new finding because `MediaRules` validates content type, size, and magic-byte signatures, and `MediaEndpointsTests` exercises invalid and oversized content.
-- Listing-media ownership: rejected as a new finding because `MediaService.EnsureSeller` is used and tests cover anonymous, non-owner, missing-listing, and seller paths.
-- JWT/scope validation and layering: no additional behavior-based finding was confirmed from the reviewed documentation, implementation, and tests.
+- Authentication: rejected as a new finding. `src/HomeServiceBookingPlatform.ApiSecurity/WorkspaceApiSecurity.cs` enables issuer, audience, signature, lifetime, expiration, and signed-token validation, and the security branch adds negative JWT tests.
+- Booking authorization: rejected as a new finding. `src/Booking.Api/Controllers/BookingsController.cs` resolves the customer identity from claims and queries by the resolved identity rather than a client-supplied customer ID.
+- Payment authorization: rejected as a new finding. `src/Payment.Api/Controllers/PaymentsController.cs` applies the dedicated `WorkspacePolicies.PaymentsManage` policy.
+- Configuration transport controls: rejected as a new finding. `WorkspaceApiSecurity.cs` and the client startup validate authority and protected service URL rules.
+- Layering: rejected as a new finding. The reviewed code keeps profile entities free of ASP.NET Core and EF Core references, and the client uses API clients over HTTP.
 
 ## Skills and agents
 
-No skill or agent was changed. The confirmed item is an absent product capability, not a missing repeatable review procedure or an agent layer constraint.
+No skill or agent change is included in this review record. The confirmed issue is a missing implementation capability. A repeatable profile-picture acceptance check should be added to the reviewing team guidance if its existing review/test guidance does not already require the Device A/Device B, ownership, malformed-content, size, and sign-out checks.
 
 ## Validation record
 
-- `git ls-remote` resolved the reviewed branch to commit `41f44ec15235b3219a2de8796cb7ae376fa1fcd5`.
-- The targeted MediaEndpointsTests command completed a project build successfully but produced no test summary in this session; the test suite is not claimed as passed.
-- The reviewed implementation was not modified.
+- The reviewed branch and commit were recorded before code inspection.
+- Startup, architecture, security, and Milestone 3 evidence were read before implementation files and tests.
+- The review was read-only against HomeServiceBookingPlatform; no files were changed in that repository.
+- Relevant implementation and test paths are listed above.
+- The Campusly branch contains this evidence document; this document does not contain a patch to the reviewed repository.
