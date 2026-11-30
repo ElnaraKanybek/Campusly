@@ -47,7 +47,7 @@ The required Device A to Device B account-data handoff cannot be demonstrated. T
 
 ### Work-item disposition
 
-This is a confirmed draft work item for the reviewed team. No Azure DevOps work item was created from this session because the reviewed team owns that tracker and the review was read-only. The reviewed team should search its existing work items, file or update a Milestone 4 item, assign ownership internally, and link the item to this evidence.
+GitHub Issue #137 was created in the reviewing team repository: https://github.com/ElnaraKanybek/Campusly/issues/137. The issue is linked to Milestone 4 and records the reviewed repository, team members, evidence, severity P1, profile-picture area, and acceptance criteria. No files were changed in the reviewed HomeServiceBookingPlatform repository.
 
 ## Findings considered and rejected
 
