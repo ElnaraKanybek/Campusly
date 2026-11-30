@@ -6,7 +6,7 @@
 - Reviewed branch: `feature/milestone-4-security-part2-Elnara`
 - Reviewed commit: `41f44ec15235b3219a2de8796cb7ae376fa1fcd5`
 - Reviewer: Elnara Kanybek
-- Human confirmation before filing: pending; this is a draft until the reviewing team confirms the finding.
+- Human confirmation before filing: confirmed by Elnara Kanybek; the finding is approved for filing.
 
 ## Confirmed finding
 
@@ -41,7 +41,7 @@ A user cannot complete the required secure cross-device profile-picture journey.
 
 ### Work-item disposition
 
-No GitHub issue was created because tracker creation and duplicate-search permission was not available from this session. The owning Campusly team should search existing Milestone 4 items and file or update one, link it to Milestone 4, and assign ownership themselves. This draft contains no patch to the reviewed implementation.
+The open and closed Campusly issues were searched for profile-picture and media duplicates. Existing issue #52 (Upload, reorder, and remove listing photos) covers public listing photos, not account-scoped profile pictures, so it is not a duplicate. Existing issue #10 (Create and manage my marketplace profile) covers text profile fields and does not include image storage or the cross-device flow. No duplicate issue was found. A new issue has not been created yet; the owning Campusly team should file this confirmed finding, link it to Milestone 4, and assign ownership themselves. This document contains no patch to the reviewed implementation.
 
 ## Findings considered and rejected
 
