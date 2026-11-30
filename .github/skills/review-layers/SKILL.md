@@ -30,7 +30,7 @@ Used by the `code-review` agent. It is read-only: findings are recorded, fixes g
 
 **Scope policy on every endpoint**
 - [ ] Every action has `[Authorize(Policy = Scopes.X)]` or an explicit, justified `[AllowAnonymous]`.
-- [ ] No write endpoint is anonymous; the scope fits the action (`.read` / `.write` / `catalog.admin`).
+- [ ] No write endpoint (`POST`/`PUT`/`PATCH`/`DELETE`) is anonymous or guarded only by a `.read` scope; the scope fits the action (`.read` / `.write` / `catalog.admin`).
 - [ ] `AuthorizationReflectionTests` still passes (it fails when an action has neither).
 
 **User id from token claims only**
@@ -40,19 +40,20 @@ Used by the `code-review` agent. It is read-only: findings are recorded, fixes g
 
 **401 / 403 test coverage** (for each new or changed protected endpoint)
 - [ ] no token → 401, expired token → 401
-- [ ] valid token without the scope → 403
+- [ ] valid token without the scope → 403 (including a `.read`-only token against every state-mutating endpoint)
 - [ ] outsider on an owner- or participant-only resource → 403
 - [ ] public endpoints: an anonymous 200
 
 **Client**
 - [ ] Authorization Code + PKCE, public client, no secret anywhere in source or config.
+- [ ] Client token/session storage matches what the threat model documents (no undocumented persistence in `localStorage`/`sessionStorage`).
 - [ ] API base URL, authority and client id come from per-environment config.
 - [ ] 401 → sign-in, 403 → no-access message, API `{ error }` shown on 400 / 409, an unreachable API does not crash a public page.
 
 **Housekeeping**
 - [ ] A model change has a new migration (applied ones untouched) and `dotnet ef migrations has-pending-model-changes` is clean.
 - [ ] New endpoints have `.http` requests; `docs/swagger.json` updated if the public API changed.
-- [ ] No secrets, `bin/`, `obj/`, `.vs/` or uploaded files in the diff.
+- [ ] No secrets, shared service keys, fallback dev credentials in base `appsettings.json`, `bin/`, `obj/`, `.vs/` or uploaded files in the diff.
 
 ## 4. Record
 
