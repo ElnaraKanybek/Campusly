@@ -35,5 +35,5 @@ Record the completed read-only review of another team’s Milestone 4 security b
 - Working-tree review — only the plan and review record are added; no secrets or source changes.
 
 ## Risks / open questions
-- The assignment requires a named human confirmer and a GitHub PR link. These must be supplied by the reviewing team and cannot be fabricated.
+- Human confirmation is recorded as Semen Kovalenko, and GitHub PR [#138](https://github.com/ElnaraKanybek/Campusly/pull/138) contains the submission evidence.
 - The read-only review’s PostgreSQL and live Supabase checks were documented as unexecuted prerequisites; they must not be reported as passed.

@@ -73,6 +73,6 @@ The considered finding was “no independent real-account two-browser test.” I
 - Skills/agents diff: none; no update was warranted.
 - Work-item links: none; no confirmed finding.
 - Human confirmation: confirmed by Semen Kovalenko; no finding was filed.
-- GitHub PR: not created by this repository-side change. After human confirmation, open a PR from `feature/milestone-4-part-2-review` to `feature/milestone-3-layered-service-development` with the Milestone 4 Part 2 title, reviewed team, this review record, work-item status, and guidance decision.
+- GitHub PR: [#138](https://github.com/ElnaraKanybek/Campusly/pull/138), open from `feature/milestone-4-part-2-review` to `feature/milestone-3-layered-service-development` with the Milestone 4 Part 2 title, reviewed team, this review record, work-item status, and guidance decision.
 
 The reviewed repository remains unchanged.
