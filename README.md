@@ -1,7 +1,7 @@
 # Campusly
 
-Campus marketplace where students buy and sell used items. One ASP.NET Core Web API
-(`src/CampusMarketplace.Api`) and one ASP.NET Core Razor Pages client (`src/CampusMarketplace.Client`).
+Campus marketplace where students buy and sell used items. The application is composed of three independently
+runnable ASP.NET Core APIs (Catalog, Listings, and Messaging) and an ASP.NET Core Razor Pages client.
 See `CLAUDE.md` for the architecture and conventions, and
 [`docs/milestone-3-architecture-and-reflection.md`](docs/milestone-3-architecture-and-reflection.md) for the
 Milestone 3 architecture, how the work was divided, and the reflection on agents and review gates.
@@ -13,9 +13,18 @@ Prerequisites: .NET 10 SDK, SQL Server LocalDB, and a Keycloak realm `campusly` 
 
 ```powershell
 dotnet tool restore
-dotnet run --project src/CampusMarketplace.Api      # API:    http://localhost:5000/swagger
+aspire run --project src/CampusMarketplace.AppHost  # Aspire dashboard and all local resources
+dotnet run --project src/CampusMarketplace.Catalog.Api
+dotnet run --project src/CampusMarketplace.Listings.Api
+dotnet run --project src/CampusMarketplace.Messaging.Api
 dotnet run --project src/CampusMarketplace.Client   # Client: http://localhost:5100
 ```
+
+The AppHost uses stable resource names: `catalog`, `listings`, `messaging`, `client`, `catalog-db`,
+`listings-db`, and `messaging-db`. SQL Server data is persisted in the `campusly-catalog-data`,
+`campusly-listings-data`, and `campusly-messaging-data` volumes. Each API can also be started directly;
+the AppHost is a local orchestrator, not a runtime dependency. API database health is available at `/health`
+and the shared liveness check is available at `/alive`.
 
 The client's home, search and listing-detail pages work without Keycloak. Inbox, My listings and
 Profile require sign-in and need Keycloak running.

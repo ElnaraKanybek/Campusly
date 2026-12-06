@@ -1,5 +1,6 @@
 using CampusMarketplace.Client.Api;
 using CampusMarketplace.Client.Services;
+using CampusMarketplace.ServiceDefaults;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -11,6 +12,7 @@ namespace CampusMarketplace.Client
         public static void Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
+            builder.AddServiceDefaults();
 
             // No secrets live here: this is a public client (Authorization Code + PKCE). Per-environment
             // values come from appsettings.<Environment>.json or environment variables.
@@ -119,6 +121,7 @@ namespace CampusMarketplace.Client
             app.UseHttpsRedirection();
             app.UseStaticFiles();
             app.UseRouting();
+            app.MapDefaultEndpoints();
 
             // A 401 from the API means the token is missing, expired or rejected: send the user back to sign-in.
             app.Use(async (context, next) =>

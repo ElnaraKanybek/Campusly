@@ -16,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\CampusMarketplace.ServiceDefaults\CampusMarketplace.ServiceDefaults.csproj" />
     <ProjectReference Include="..\CampusMarketplace.Listings.Data\CampusMarketplace.Listings.Data.csproj" />
     <ProjectReference Include="..\CampusMarketplace.Contracts\CampusMarketplace.Contracts.csproj" />
   </ItemGroup>

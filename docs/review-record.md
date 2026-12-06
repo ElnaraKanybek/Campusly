@@ -2,6 +2,19 @@
 
 Code Review agent findings per pull request (`.github/agents/reviewer.agent.md` → `.github/skills/validate/SKILL.md`). The review runs in a fresh, read-only agent session on the PR branch diff; fixes are applied afterwards by the author with the user's approval.
 
+## Branch `feature/milestone-5/144-apphost-foundations`: Aspire integration and CI (#144–#146)
+
+Reviewed 2026-12-06 before opening the pull request.
+
+- **Build:** passed with no new warnings. **Tests:** 908 passed, 0 failed.
+- **Aspire:** `aspire run --project src/CampusMarketplace.AppHost` started the dashboard and the integrated resource graph.
+
+| # | File | Issue | Severity | Status |
+|---|---|---|---|---|
+| 1 | `src/CampusMarketplace.AppHost/Program.cs` | Service and database references must be supplied through Aspire so the Client, Listings, and Messaging hosts use service discovery locally | high | Fixed: added `WithReference` and stable `https+http://` environment values |
+| 2 | `.github/workflows/ci.yml` | Split test projects need a reproducible restore, build, test, and artifact-reporting workflow | high | Fixed |
+| 3 | Working tree | Generated `aspire.config.json` must not be committed | low | Fixed: removed generated file |
+
 ## Branch `feature/milestone-3/57-media-frontend`: photo manager (#57)
 
 Reviewed 2026-11-05 on commit `ed32c66`, before the PR was opened.
