@@ -1,5 +1,7 @@
 # Campus Marketplace — Architecture Notes (Milestone 1)
 
+> **Milestone 5 update:** Section 2 ("Why a single application") is superseded by [`docs/milestone-5-architecture.md`](milestone-5-architecture.md), which splits Campusly into three independently runnable .NET services (`Catalog`, `Listings`, and `Messaging`) with separate databases, shared `CampusMarketplace.Contracts`, and HTTP boundaries.
+
 ## 1. Overview
 
 Campus Marketplace lets students buy and sell used items on campus: textbooks, calculators, dorm furniture, lab kits. A seller registers, lists an item with a photo, and buyers find it through search, message the seller, reserve it, and complete the sale. Milestone 1 delivers the back end for that flow as a single ASP.NET Core Web API (.NET 10) with one SQL Server database. There is no user interface yet; every capability is exercised through HTTP and documented with Swagger.
