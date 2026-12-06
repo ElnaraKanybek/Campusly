@@ -5,7 +5,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@ViewData["Title"] - Campusly</title>
-    <link rel="stylesheet" href="~/site.css" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="~/site.css" asp-append-version="true" />
 </head>
 <body>
     <header>
@@ -36,6 +37,7 @@
     <main>
         @RenderBody()
     </main>
+    <footer class="site-footer">Campusly &middot; the campus marketplace</footer>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

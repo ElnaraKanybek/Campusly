@@ -12,5 +12,8 @@ namespace CampusMarketplace.Api.Services
         Task<UserProfile> Create(CreateUserRequest request);
         Task<UserProfile?> Update(Guid id, UpdateUserRequest request);
         Task<bool> Delete(Guid id);
+        Task<UserProfile> SetProfilePicture(IFormFile file);
+        Task<ProfilePictureContent?> OpenProfilePicture();
+        Task<bool> RemoveProfilePicture();
     }
 }

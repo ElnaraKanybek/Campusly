@@ -42,7 +42,7 @@ else
                             <a asp-page="/Listings/Edit" asp-route-id="@row.Listing.Id">Edit</a>
                         }
                         <form method="post" asp-page-handler="Delete" asp-route-id="@row.Listing.Id" class="inline">
-                            <button type="submit">Delete</button>
+                            <button type="submit" class="danger">Delete</button>
                         </form>
                     </td>
                 </tr>

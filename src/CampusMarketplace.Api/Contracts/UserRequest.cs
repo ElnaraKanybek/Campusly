@@ -1,6 +1,6 @@
 namespace CampusMarketplace.Api.Contracts
 {
-    public sealed record UserItemDto(Guid Id, string Email, string FirstName, string LastName, string Campus, string? PhoneNumber, string? Bio, bool IsActive, DateTime CreatedAt);
+    public sealed record UserItemDto(Guid Id, string Email, string FirstName, string LastName, string Campus, string? PhoneNumber, string? Bio, bool IsActive, DateTime CreatedAt, bool HasProfilePicture);
 
     public sealed record UserSummaryDto(Guid Id, string FirstName, string LastName, string Campus);
 

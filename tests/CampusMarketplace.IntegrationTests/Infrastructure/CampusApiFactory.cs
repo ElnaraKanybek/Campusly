@@ -1,6 +1,8 @@
 using System.Net.Http.Headers;
 using CampusMarketplace.Api;
+using CampusMarketplace.Api.Services;
 using CampusMarketplace.Data.Context;
+using CampusMarketplace.Data.Storage;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -32,8 +34,11 @@ namespace CampusMarketplace.IntegrationTests.Infrastructure
         }.ConnectionString;
 
         private readonly string mediaRoot = Path.Combine(Path.GetTempPath(), "campusly-integration-uploads", Guid.NewGuid().ToString());
+        private readonly string pictureRoot = Path.Combine(Path.GetTempPath(), "campusly-integration-pictures", Guid.NewGuid().ToString());
         private readonly SemaphoreSlim respawnerLock = new(1, 1);
         private Respawner? respawner;
+
+        public StorageFaults StorageFaults { get; } = new();
 
         public HttpClient CreateAnonymousClient()
         {
@@ -86,12 +91,17 @@ namespace CampusMarketplace.IntegrationTests.Infrastructure
             builder.UseEnvironment("Development");
             builder.UseSetting("ConnectionStrings:CampusMarketplaceDatabase", connectionString);
             builder.UseSetting("Media:StorageRoot", mediaRoot);
+            builder.UseSetting("ProfilePicture:StorageRoot", pictureRoot);
             builder.UseSetting("Authentication:Authority", TestTokenIssuer.Issuer);
             builder.UseSetting("Authentication:Audience", TestTokenIssuer.Audience);
             builder.UseSetting("Authentication:RequireHttpsMetadata", "false");
 
             builder.ConfigureTestServices(services =>
             {
+                services.AddSingleton(StorageFaults);
+                services.AddKeyedScoped<IFileStorage>(UserService.PictureStorageKey, (provider, _) =>
+                    new FaultableFileStorage(new LocalFileStorage(pictureRoot), provider.GetRequiredService<StorageFaults>()));
+
                 // Takes effect once the API registers JWT bearer (#6). A static configuration manager stops
                 // the handler from fetching discovery metadata from the (unresolvable) test authority.
                 services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
@@ -129,9 +139,12 @@ namespace CampusMarketplace.IntegrationTests.Infrastructure
             if (disposing)
             {
                 respawnerLock.Dispose();
-                if (Directory.Exists(mediaRoot))
+                foreach (var root in new[] { mediaRoot, pictureRoot })
                 {
-                    Directory.Delete(mediaRoot, recursive: true);
+                    if (Directory.Exists(root))
+                    {
+                        Directory.Delete(root, recursive: true);
+                    }
                 }
             }
         }

@@ -64,6 +64,12 @@ namespace CampusMarketplace.IntegrationTests.Infrastructure
             return Create(subject, scopes, key: ForeignKey);
         }
 
+        // Signature verifies against the real key, but RS512 is not the pinned algorithm.
+        public static string WrongAlgorithm(Guid subject, params string[] scopes)
+        {
+            return Create(subject, scopes, algorithm: SecurityAlgorithms.RsaSha512);
+        }
+
         public static string NotYetValid(Guid subject, params string[] scopes)
         {
             var now = DateTime.UtcNow;
@@ -100,10 +106,12 @@ namespace CampusMarketplace.IntegrationTests.Infrastructure
             string audience = Audience,
             RsaSecurityKey? key = null,
             DateTime? notBefore = null,
-            DateTime? expires = null)
+            DateTime? expires = null,
+            string algorithm = SecurityAlgorithms.RsaSha256)
         {
             var now = DateTime.UtcNow;
-            var claims = new Dictionary<string, object>();
+            // A fresh id per token, like a real sign-in, so two logins of one user never mint the same string.
+            var claims = new Dictionary<string, object> { ["jti"] = Guid.NewGuid().ToString() };
             if (subject is not null)
             {
                 claims["sub"] = subject.Value.ToString();
@@ -124,7 +132,7 @@ namespace CampusMarketplace.IntegrationTests.Infrastructure
                 IssuedAt = notBefore ?? now,
                 NotBefore = notBefore ?? now,
                 Expires = expires ?? now.AddMinutes(5),
-                SigningCredentials = new SigningCredentials(key ?? SigningKey, SecurityAlgorithms.RsaSha256)
+                SigningCredentials = new SigningCredentials(key ?? SigningKey, algorithm)
             });
         }
 

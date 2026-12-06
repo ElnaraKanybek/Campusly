@@ -85,7 +85,7 @@
                 }
                 @if (Model.Actions.CanCancelHold)
                 {
-                    <form method="post" asp-page-handler="Release" asp-route-id="@Model.Id"><button type="submit">Cancel my hold</button></form>
+                    <form method="post" asp-page-handler="Release" asp-route-id="@Model.Id"><button type="submit" class="danger">Cancel my hold</button></form>
                 }
                 @if (Model.Actions.CanRelease)
                 {

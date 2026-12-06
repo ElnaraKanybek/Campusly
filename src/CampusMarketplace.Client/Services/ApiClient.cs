@@ -1,3 +1,4 @@
+using CampusMarketplace.Client.Models;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -84,6 +85,43 @@ namespace CampusMarketplace.Client.Services
         // One multipart "file" part and nothing else: the uploader is the token's subject, never a form field.
         public Task<ApiResult<TResponse>> PostFileResult<TResponse>(string path, string fileName, string contentType, Stream content, CancellationToken cancellationToken = default)
         {
+            return SendFile<TResponse>(HttpMethod.Post, path, fileName, contentType, content, cancellationToken);
+        }
+
+        // Same single "file" part, replacing a resource that already exists (the profile picture).
+        public Task<ApiResult<TResponse>> PutFileResult<TResponse>(string path, string fileName, string contentType, Stream content, CancellationToken cancellationToken = default)
+        {
+            return SendFile<TResponse>(HttpMethod.Put, path, fileName, contentType, content, cancellationToken);
+        }
+
+        // The picture is private, so the browser cannot call the API itself: the page streams these bytes with the caller's token.
+        public async Task<ApiResult<PictureContent>> GetPictureResult(string path, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                using var response = await http.GetAsync(path, cancellationToken);
+                var status = (int)response.StatusCode;
+                if (!response.IsSuccessStatusCode)
+                {
+                    return ApiResult<PictureContent>.Rejected(status, ApiErrorBody.Messages(await response.Content.ReadAsStringAsync(cancellationToken)));
+                }
+
+                var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+                var contentType = response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream";
+                return ApiResult<PictureContent>.Success(new PictureContent(bytes, contentType), status);
+            }
+            catch (HttpRequestException)
+            {
+                return ApiResult<PictureContent>.Unreachable();
+            }
+            catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                return ApiResult<PictureContent>.Unreachable();
+            }
+        }
+
+        private Task<ApiResult<TResponse>> SendFile<TResponse>(HttpMethod method, string path, string fileName, string contentType, Stream content, CancellationToken cancellationToken)
+        {
             return Send<TResponse>(async () =>
             {
                 // Disposing the form also disposes the stream part (the caller's stream); disposing it twice is harmless.
@@ -91,7 +129,8 @@ namespace CampusMarketplace.Client.Services
                 var part = new StreamContent(content);
                 part.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.TryParse(contentType, out var parsed) ? parsed : null;
                 form.Add(part, "file", fileName);
-                return await http.PostAsync(path, form, cancellationToken);
+                using var request = new HttpRequestMessage(method, path) { Content = form };
+                return await http.SendAsync(request, cancellationToken);
             }, cancellationToken);
         }
 
@@ -121,6 +160,11 @@ namespace CampusMarketplace.Client.Services
             }
             catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
+                return ApiResult<T>.Unreachable();
+            }
+            catch (JsonException)
+            {
+                // A 2xx body that does not match the contract is treated like no answer, never shown to the user.
                 return ApiResult<T>.Unreachable();
             }
         }

@@ -25,4 +25,8 @@
     <ProjectReference Include="..\..\src\CampusMarketplace.Client\CampusMarketplace.Client.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../Shared/TestImages.cs" Link="Support/TestImages.cs" />
+  </ItemGroup>
+
 </Project>

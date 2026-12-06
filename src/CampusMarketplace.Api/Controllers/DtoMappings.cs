@@ -18,7 +18,7 @@ namespace CampusMarketplace.Api.Controllers
 
         public static UserItemDto ToDto(this UserProfile user)
         {
-            return new UserItemDto(user.Id, user.Email, user.FirstName, user.LastName, user.Campus, user.PhoneNumber, user.Bio, user.IsActive, user.CreatedAt);
+            return new UserItemDto(user.Id, user.Email, user.FirstName, user.LastName, user.Campus, user.PhoneNumber, user.Bio, user.IsActive, user.CreatedAt, user.ProfilePictureFileName is not null);
         }
 
         public static UserSummaryDto ToSummaryDto(this UserProfile user)
