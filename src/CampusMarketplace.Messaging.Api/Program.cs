@@ -4,6 +4,7 @@ using CampusMarketplace.Messaging.Api.Clients;
 using CampusMarketplace.Messaging.Api.Services;
 using CampusMarketplace.Messaging.Data.Context;
 using CampusMarketplace.Messaging.Data.Repositories;
+using CampusMarketplace.ServiceDefaults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using System.Text.Json.Serialization;
@@ -15,6 +16,7 @@ namespace CampusMarketplace.Messaging.Api
         public static void Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
+            builder.AddServiceDefaults();
 
             builder.Services.AddControllers()
                 .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -105,6 +107,7 @@ namespace CampusMarketplace.Messaging.Api
             app.UseAuthorization();
 
             app.MapControllers();
+            app.MapDefaultEndpoints();
 
             app.MapGet("/health", async (MessagingDbContext db) =>
             {

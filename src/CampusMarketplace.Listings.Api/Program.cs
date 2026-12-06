@@ -5,6 +5,7 @@ using CampusMarketplace.Listings.Api.Services;
 using CampusMarketplace.Listings.Data.Context;
 using CampusMarketplace.Listings.Data.Repositories;
 using CampusMarketplace.Listings.Data.Storage;
+using CampusMarketplace.ServiceDefaults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using System.Text.Json.Serialization;
@@ -16,6 +17,7 @@ namespace CampusMarketplace.Listings.Api
         public static void Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
+            builder.AddServiceDefaults();
 
             builder.Services.AddControllers()
                 .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -113,6 +115,7 @@ namespace CampusMarketplace.Listings.Api
             app.UseAuthorization();
 
             app.MapControllers();
+            app.MapDefaultEndpoints();
 
             app.MapGet("/health", async (ListingsDbContext db) =>
             {
