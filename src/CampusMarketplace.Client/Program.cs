@@ -14,7 +14,10 @@ namespace CampusMarketplace.Client
 
             // No secrets live here: this is a public client (Authorization Code + PKCE). Per-environment
             // values come from appsettings.<Environment>.json or environment variables.
-            var apiBaseUrl = Required(builder.Configuration, "Api:BaseUrl");
+            var fallbackBaseUrl = builder.Configuration["Api:BaseUrl"];
+            var catalogBaseUrl = RequiredOrFallback(builder.Configuration, "Api:CatalogBaseUrl", fallbackBaseUrl);
+            var listingsBaseUrl = RequiredOrFallback(builder.Configuration, "Api:ListingsBaseUrl", fallbackBaseUrl);
+            var messagingBaseUrl = RequiredOrFallback(builder.Configuration, "Api:MessagingBaseUrl", fallbackBaseUrl);
             var authority = Required(builder.Configuration, "Auth:Authority");
             var clientId = Required(builder.Configuration, "Auth:ClientId");
             var scopes = builder.Configuration.GetSection("Auth:Scopes").Get<string[]>() ?? [];
@@ -23,7 +26,12 @@ namespace CampusMarketplace.Client
             builder.Services.AddHttpContextAccessor();
             builder.Services.AddScoped<IAccessTokenProvider, HttpContextAccessTokenProvider>();
             builder.Services.AddTransient<BearerTokenHandler>();
-            builder.Services.AddHttpClient<ApiClient>(client => client.BaseAddress = new Uri(apiBaseUrl.TrimEnd('/') + "/"))
+            builder.Services.AddTransient(_ => new ServiceRoutingHandler(
+                new Uri(catalogBaseUrl.TrimEnd('/') + "/"),
+                new Uri(listingsBaseUrl.TrimEnd('/') + "/"),
+                new Uri(messagingBaseUrl.TrimEnd('/') + "/")));
+            builder.Services.AddHttpClient<ApiClient>(client => client.BaseAddress = new Uri(listingsBaseUrl.TrimEnd('/') + "/"))
+                .AddHttpMessageHandler<ServiceRoutingHandler>()
                 .AddHttpMessageHandler<BearerTokenHandler>();
             builder.Services.AddScoped<InventoryClient>();
             builder.Services.AddSingleton(TimeProvider.System);
@@ -38,7 +46,7 @@ namespace CampusMarketplace.Client
             builder.Services.AddScoped<IMediaApi, MediaApi>();
             builder.Services.AddSingleton(MediaLimits.From(builder.Configuration));
             builder.Services.AddScoped<IAvailabilityApi, AvailabilityApi>();
-            builder.Services.AddSingleton(new ApiLocation(apiBaseUrl));
+            builder.Services.AddSingleton(new ApiLocation(listingsBaseUrl));
 
             builder.Services.AddAuthentication(options =>
                 {
@@ -136,9 +144,26 @@ namespace CampusMarketplace.Client
             app.MapGet("/signout", () => Results.SignOut(
                 new AuthenticationProperties { RedirectUri = "/" },
                 [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]));
+            app.MapGet("/health", () => Results.Ok(new { service = "client", status = "Healthy", timestamp = DateTime.UtcNow })).AllowAnonymous();
             app.MapRazorPages();
 
             app.Run();
+        }
+
+        private static string RequiredOrFallback(IConfiguration configuration, string key, string? fallback)
+        {
+            var value = configuration[key];
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                return value;
+            }
+
+            if (!string.IsNullOrWhiteSpace(fallback))
+            {
+                return fallback;
+            }
+
+            throw new InvalidOperationException($"Configuration value '{key}' is required. Set it in appsettings.<Environment>.json or as an environment variable.");
         }
 
         private static string Required(IConfiguration configuration, string key)

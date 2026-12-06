@@ -16,16 +16,25 @@ param(
     [switch] $NoBrowser
 )
 $ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Web   # [Web.HttpUtility] is only preloaded in PowerShell 7
 
 function ConvertTo-Base64Url([byte[]] $bytes) {
     [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
 }
 
+# Instance APIs, because the static GetBytes/HashData only exist in PowerShell 7; this also runs on Windows PowerShell 5.1.
+function Get-RandomBytes([int] $count) {
+    $bytes = New-Object byte[] $count
+    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+    $bytes
+}
+
 $clientId = 'campusly-dev-cli'
 $redirectUri = "http://localhost:$Port/callback"
-$verifier = ConvertTo-Base64Url ([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-$challenge = ConvertTo-Base64Url ([Security.Cryptography.SHA256]::HashData([Text.Encoding]::ASCII.GetBytes($verifier)))
-$state = ConvertTo-Base64Url ([Security.Cryptography.RandomNumberGenerator]::GetBytes(16))
+$verifier = ConvertTo-Base64Url (Get-RandomBytes 32)
+$challenge = ConvertTo-Base64Url ([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::ASCII.GetBytes($verifier)))
+$state = ConvertTo-Base64Url (Get-RandomBytes 16)
 
 $query = @{
     client_id             = $clientId

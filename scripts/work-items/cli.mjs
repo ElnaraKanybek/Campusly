@@ -9,13 +9,16 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { owners, projectTitle, repo, stories } from './items.mjs';
+// `--m4` selects the Milestone 4 set (items-m4.mjs) and renders to docs/work-items-m4.md.
+const milestone4 = process.argv.includes('--m4');
+const { owners, projectTitle, repo, stories } = await import(milestone4 ? './items-m4.mjs' : './items.mjs');
 
 const areaNames = {
   identity: 'Identity', users: 'Users', categories: 'Categories', listings: 'Listings', inventory: 'Inventory',
-  filters: 'Filters', search: 'Search', media: 'Media', messaging: 'Messaging'
+  filters: 'Filters', search: 'Search', media: 'Media', messaging: 'Messaging',
+  security: 'Security', 'profile-picture': 'Profile picture', governance: 'Governance'
 };
-const layerNames = { Domain: 'Domain', Data: 'Data', Api: 'Api', Client: 'Frontend client', Tests: 'Tests' };
+const layerNames = { Domain: 'Domain', Data: 'Data', Api: 'Api', Client: 'Frontend client', Tests: 'Tests', Docs: 'Docs' };
 
 const ownerOf = (story, task) => task?.owner ?? (task?.layer === 'Client' && owners.client ? owners.client : owners[story.area]);
 const taskTitle = (story, task) => `${areaNames[story.area]} · ${layerNames[task.layer]}: ${task.title}`;
@@ -57,7 +60,7 @@ function taskBody(story, task, parentNumber) {
 
 function render() {
   const lines = [
-    '# Work items',
+    milestone4 ? '# Work items: Milestone 4 (Security)' : '# Work items',
     '',
     `Generated from \`scripts/work-items/items.mjs\` by \`node scripts/work-items/cli.mjs render\`. Published as GitHub Issues in \`${repo}\`: one parent **User Story** per service area, with one **sub-issue per task**.`,
     '',
@@ -72,8 +75,9 @@ function render() {
     story.tasks.forEach((task, i) => lines.push(`| ${i + 1} | ${layerNames[task.layer]} | ${task.title} | @${ownerOf(story, task)} | ${task.status === 'done' ? 'Done' : 'To do'} |`));
     lines.push('');
   }
-  fs.writeFileSync('docs/work-items.md', lines.join('\n'));
-  console.log('wrote docs/work-items.md');
+  const output = milestone4 ? 'docs/work-items-m4.md' : 'docs/work-items.md';
+  fs.writeFileSync(output, lines.join('\n'));
+  console.log(`wrote ${output}`);
 }
 
 function gh(args, input) {
