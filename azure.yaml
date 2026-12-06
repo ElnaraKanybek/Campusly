@@ -1,0 +1,31 @@
+name: campusly
+metadata:
+  template: campusly-aca
+services:
+  catalog:
+    project: ./src/CampusMarketplace.Catalog.Api
+    host: containerapp
+    language: docker
+    dockerfile: Dockerfile
+    context: .
+  listings:
+    project: ./src/CampusMarketplace.Listings.Api
+    host: containerapp
+    language: docker
+    dockerfile: Dockerfile
+    context: .
+  messaging:
+    project: ./src/CampusMarketplace.Messaging.Api
+    host: containerapp
+    language: docker
+    dockerfile: Dockerfile
+    context: .
+  client:
+    project: ./src/CampusMarketplace.Client
+    host: containerapp
+    language: docker
+    dockerfile: Dockerfile
+    context: .
+infra:
+  provider: bicep
+  path: ./infra

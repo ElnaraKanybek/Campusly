@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
@@ -14,6 +15,13 @@ namespace CampusMarketplace.ServiceDefaults
         public static IHostApplicationBuilder AddServiceDefaults(this IHostApplicationBuilder builder)
         {
             builder.AddDefaultHealthChecks();
+
+            builder.Services.Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                options.KnownNetworks.Clear();
+                options.KnownProxies.Clear();
+            });
 
             builder.Services.AddServiceDiscovery();
             builder.Services.ConfigureHttpClientDefaults(http =>
@@ -57,6 +65,12 @@ namespace CampusMarketplace.ServiceDefaults
             {
                 Predicate = registration => registration.Tags.Contains("live")
             });
+            return app;
+        }
+
+        public static WebApplication UseServiceDefaults(this WebApplication app)
+        {
+            app.UseForwardedHeaders();
             return app;
         }
     }
