@@ -118,6 +118,7 @@ namespace CampusMarketplace.Client
                 app.UseHsts();
             }
 
+            app.UseServiceDefaults();
             app.UseHttpsRedirection();
             app.UseStaticFiles();
             app.UseRouting();

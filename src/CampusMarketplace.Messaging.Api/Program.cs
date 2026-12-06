@@ -101,6 +101,7 @@ namespace CampusMarketplace.Messaging.Api
                 });
             }
 
+            app.UseServiceDefaults();
             app.UseHttpsRedirection();
             app.UseCors();
             app.UseAuthentication();
