@@ -1,9 +1,12 @@
-body { font-family: system-ui, sans-serif; margin: 0; color: #1f2933; }
-header { display: flex; gap: 1.5rem; align-items: center; padding: .75rem 1.5rem; background: #102a43; color: #fff; }
+* { box-sizing: border-box; }
+body { font-family: system-ui, sans-serif; margin: 0; min-height: 100vh; display: flex; flex-direction: column; color: #1f2933; background: #f7f9fc; line-height: 1.55; }
+header { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; padding: .75rem 1.5rem; background: #102a43; color: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .2); }
 header a { color: #fff; text-decoration: none; }
-header nav { display: flex; gap: 1rem; flex: 1; }
-.brand { font-weight: 700; font-size: 1.2rem; }
-main { padding: 1.5rem; max-width: 60rem; margin: 0 auto; }
+header nav { display: flex; gap: .25rem; flex: 1; flex-wrap: wrap; }
+header nav a { padding: .4rem .8rem; border-radius: .5rem; }
+.brand { font-weight: 800; font-size: 1.3rem; }
+main { flex: 1; width: 100%; padding: 2rem 1.5rem 3rem; max-width: 64rem; margin: 0 auto; }
+.site-footer { text-align: center; padding: 1.5rem; color: #627d98; font-size: .85rem; border-top: 1px solid #d9e2ec; }
 .field { margin-bottom: .75rem; display: flex; flex-direction: column; max-width: 28rem; }
 .field input, .field textarea { padding: .4rem; }
 .error { color: #a61b1b; background: #fdecec; padding: .5rem .75rem; border-radius: 4px; }
@@ -16,7 +19,8 @@ td, th { text-align: left; padding: .4rem; border-bottom: 1px solid #d9e2ec; }
 .filter-panel label, .search-form label { display: grid; gap: .25rem; font-size: .9rem; }
 .filter-panel legend { font-weight: 600; }
 .price-inputs { display: contents; }
-.button, button { padding: .4rem .9rem; border: 1px solid #102a43; background: #fff; color: #102a43; border-radius: .25rem; cursor: pointer; text-decoration: none; width: fit-content; }
+.button, button { padding: .5rem 1rem; border: 1px solid #102a43; background: #102a43; color: #fff; border-radius: .45rem; cursor: pointer; text-decoration: none; width: fit-content; }
+.danger { border-color: #a61b1b; background: #fff; color: #a61b1b; }
 .search-form { display: grid; gap: 1rem; margin-bottom: 1rem; }
 .search-form input, .search-form select { padding: .5rem; }
 .search-form .keyword input { padding: .5rem; font-size: 1rem; }
@@ -69,3 +73,27 @@ form.inline { display: inline; margin-left: .5rem; }
 .chat time { font-size: .75rem; color: #52606d; }
 .send { display: flex; flex-direction: column; gap: .5rem; max-width: 32rem; margin-top: 1rem; }
 .message-seller { margin: 1rem 0; }
+
+/* Profile */
+.profile-picture { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; margin: 0 0 1.5rem; padding: 1.25rem; background: #fff; border: 1px solid #d9e2ec; border-radius: .75rem; box-shadow: 0 1px 3px rgba(16, 24, 40, .08); }
+.profile-picture h2 { flex-basis: 100%; margin: 0; font-size: 1.1rem; }
+.avatar { width: 7rem; height: 7rem; border-radius: 50%; object-fit: cover; border: 3px solid #fff; box-shadow: 0 0 0 2px #1f4fd8, 0 1px 3px rgba(16, 24, 40, .12); background: #e8eefc; }
+.avatar-placeholder { display: grid; place-items: center; color: #1f4fd8; font-size: 2.5rem; font-weight: 800; }
+.profile-picture form { margin: 0; display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; }
+
+/* Home */
+.hero { text-align: center; padding: 3.5rem 1.5rem; margin-bottom: 2rem; border-radius: 1.25rem; color: #fff; background: radial-gradient(circle at 20% 20%, #4d7bff 0, transparent 45%), linear-gradient(135deg, #0d1b3a, #1f4fd8); box-shadow: 0 8px 24px rgba(16, 24, 40, .12); }
+.hero h1 { font-size: clamp(2rem, 5vw, 3.2rem); margin-bottom: .75rem; }
+.hero p { max-width: 36rem; margin: 0 auto 1.5rem; font-size: 1.15rem; color: #dbe6ff; }
+.hero .button { background: #fff; color: #1f4fd8; border-color: #fff; padding: .75rem 1.6rem; font-size: 1.05rem; }
+.categories { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.feature { padding: 1.25rem; background: #fff; border: 1px solid #d9e2ec; border-radius: .75rem; box-shadow: 0 1px 3px rgba(16, 24, 40, .08); }
+.feature h2 { margin: 0 0 .4rem; font-size: 1.1rem; }
+.feature p { margin: 0; color: #627d98; }
+
+@media (max-width: 40rem) {
+  header { padding: .6rem 1rem; }
+  main { padding: 1.25rem 1rem 2rem; }
+  h1 { font-size: 1.6rem; }
+  table { display: block; overflow-x: auto; }
+}
