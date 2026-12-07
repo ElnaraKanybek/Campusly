@@ -484,3 +484,6 @@ $RECYCLE.BIN/
 
 # Media uploads
 App_Data/
+
+# azd environments hold secrets
+.azure/

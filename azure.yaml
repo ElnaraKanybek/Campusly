@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+name: campusly
+infra:
+  provider: bicep
+  path: ./infra
+services:
+  catalog:
+    project: ./src/CampusMarketplace.Catalog.Api
+    host: containerapp
+    language: docker
+    docker:
+      path: ./Dockerfile
+      context: ../..
+      remoteBuild: false
+  listings:
+    project: ./src/CampusMarketplace.Listings.Api
+    host: containerapp
+    language: docker
+    docker:
+      path: ./Dockerfile
+      context: ../..
+      remoteBuild: false
+  messaging:
+    project: ./src/CampusMarketplace.Messaging.Api
+    host: containerapp
+    language: docker
+    docker:
+      path: ./Dockerfile
+      context: ../..
+      remoteBuild: false
+  client:
+    project: ./src/CampusMarketplace.Client
+    host: containerapp
+    language: docker
+    docker:
+      path: ./Dockerfile
+      context: ../..
+      remoteBuild: false
+  keycloak:
+    project: ./deploy/keycloak
+    host: containerapp
+    language: docker
+    docker:
+      path: ./Dockerfile
+      context: .
+      remoteBuild: false
