@@ -29,6 +29,19 @@ and the shared liveness check is available at `/alive`.
 The client's home, search and listing-detail pages work without Keycloak. Inbox, My listings and
 Profile require sign-in and need Keycloak running.
 
+## Deploy to Azure Container Apps
+
+The checked-in `azure.yaml` and `infra/main.bicep` describe a disposable Azure Container Apps
+environment named `aca-env`. The deployment builds the four multi-stage Dockerfiles, uses managed
+identities to pull from ACR, keeps Catalog, Listings, and Messaging on internal ingress, and exposes
+only the Razor Pages client. SQL connection strings, Keycloak settings, service URLs, and the Azure
+region are deployment-time values; no production secrets belong in this repository.
+
+See [`infra/README.md`](infra/README.md) for prerequisites, `azd provision`/`azd deploy` commands,
+secret handling, and health checks. Record redacted results in
+[`docs/evidence/milestone-5-azure.md`](docs/evidence/milestone-5-azure.md), then tear down the
+disposable resource group with `azd down --force --purge` after both operators have verified it.
+
 ## Client (`src/CampusMarketplace.Client`)
 
 **Decision:** an ASP.NET Core Razor Pages app rather than a React/Node app, so the whole project uses one
