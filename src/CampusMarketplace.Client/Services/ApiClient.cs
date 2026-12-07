@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using CampusMarketplace.Client.Models;
 
 namespace CampusMarketplace.Client.Services
 {
@@ -13,6 +14,31 @@ namespace CampusMarketplace.Client.Services
         {
             using var response = await http.GetAsync(path, cancellationToken);
             return await Read<T>(response, cancellationToken);
+        }
+
+        public async Task<ApiResult<PictureContent>> GetPictureResult(string path, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                using var response = await http.GetAsync(path, cancellationToken);
+                var status = (int)response.StatusCode;
+                if (!response.IsSuccessStatusCode)
+                {
+                    return ApiResult<PictureContent>.Rejected(status, ApiErrorBody.Messages(await response.Content.ReadAsStringAsync(cancellationToken)));
+                }
+
+                var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+                var contentType = response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream";
+                return ApiResult<PictureContent>.Success(new PictureContent(bytes, contentType), status);
+            }
+            catch (HttpRequestException)
+            {
+                return ApiResult<PictureContent>.Unreachable();
+            }
+            catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                return ApiResult<PictureContent>.Unreachable();
+            }
         }
 
         public async Task<ApiResponse<T>> GetWithStatus<T>(string path, CancellationToken cancellationToken = default)

@@ -27,6 +27,11 @@ namespace CampusMarketplace.Client.Pages.Profile
 
         public bool NoAccess { get; private set; }
 
+        public bool HasPicture { get; private set; }
+
+        [BindProperty(SupportsGet = true)]
+        public bool PictureChanged { get; set; }
+
         public async Task<IActionResult> OnGet()
         {
             var me = await users.GetMe();
@@ -43,6 +48,7 @@ namespace CampusMarketplace.Client.Pages.Profile
             }
 
             Email = me.Value!.Email;
+            HasPicture = me.Value.HasProfilePicture;
             Form = ToForm(me.Value);
             return new PageResult();
         }
@@ -64,6 +70,7 @@ namespace CampusMarketplace.Client.Pages.Profile
             }
 
             Email = me.Value!.Email;
+            HasPicture = me.Value.HasProfilePicture;
             var result = await users.Update(me.Value.Id, new UpdateUserBody(
                 Form.FirstName ?? string.Empty,
                 Form.LastName ?? string.Empty,
@@ -78,6 +85,56 @@ namespace CampusMarketplace.Client.Pages.Profile
 
             NoAccess = result.IsForbidden;
             Error = result.IsForbidden ? null : result.Error ?? "We could not save your changes. Please try again.";
+            return new PageResult();
+        }
+
+        public async Task<IActionResult> OnGetPicture()
+        {
+            var picture = await users.GetPicture();
+            if (!picture.IsSuccess || picture.Value is not { } content)
+            {
+                return NotFound();
+            }
+
+            Response.Headers.CacheControl = "private, no-store";
+            Response.Headers.XContentTypeOptions = "nosniff";
+            return File(content.Bytes, content.ContentType);
+        }
+
+        public async Task<IActionResult> OnPostPicture(IFormFile? picture)
+        {
+            if (picture is null || picture.Length == 0)
+            {
+                return await ShowPictureError("Choose an image to upload.");
+            }
+
+            await using var stream = picture.OpenReadStream();
+            var result = await users.UploadPicture(picture.FileName, picture.ContentType, stream);
+            return result.IsSuccess
+                ? new RedirectToPageResult("/Profile/Edit", new { pictureChanged = true })
+                : await ShowPictureError(result.Error ?? "We could not upload your picture. Please try again.");
+        }
+
+        public async Task<IActionResult> OnPostRemovePicture()
+        {
+            var result = await users.DeletePicture();
+            return result.IsSuccess || result.IsNotFound
+                ? new RedirectToPageResult("/Profile/Edit", new { pictureChanged = true })
+                : await ShowPictureError(result.Error ?? "We could not remove your picture. Please try again.");
+        }
+
+        private async Task<IActionResult> ShowPictureError(string message)
+        {
+            var me = await users.GetMe();
+            if (!me.IsSuccess)
+            {
+                return new RedirectToPageResult("/Profile/Create");
+            }
+
+            Email = me.Value!.Email;
+            HasPicture = me.Value.HasProfilePicture;
+            Form = ToForm(me.Value);
+            Error = message;
             return new PageResult();
         }
 

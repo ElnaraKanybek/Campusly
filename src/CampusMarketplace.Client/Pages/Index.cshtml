@@ -2,5 +2,22 @@
 @{
     ViewData["Title"] = "Home";
 }
-<h1>Campusly</h1>
-<p>Buy and sell used items on campus: textbooks, calculators and dorm furniture.</p>
+<section class="hero">
+    <h1>Buy and sell on campus</h1>
+    <p>Textbooks, calculators and dorm furniture from students near you. Find what you need, or list what you no longer do.</p>
+    <a class="button" asp-page="/Search">Browse listings</a>
+</section>
+<div class="categories">
+    <div class="feature">
+        <h2>Search</h2>
+        <p>Filter by category, campus, condition and price to find the right item fast.</p>
+    </div>
+    <div class="feature">
+        <h2>Sell</h2>
+        <p>Post a listing with photos in a minute and manage it from My listings.</p>
+    </div>
+    <div class="feature">
+        <h2>Message</h2>
+        <p>Talk to the seller directly and arrange a pickup on campus.</p>
+    </div>
+</div>

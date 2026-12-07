@@ -17,6 +17,10 @@
 {
     <p class="notice" role="status">Changes saved.</p>
 }
+@if (Model.PictureChanged)
+{
+    <p class="notice" role="status">Profile picture updated.</p>
+}
 
 @if (Model.NoAccess)
 {
@@ -28,6 +32,30 @@ else
     {
         <p class="error" role="alert">@Model.Error</p>
     }
+    <section class="profile-picture" aria-labelledby="picture-heading">
+        <h2 id="picture-heading">Profile picture</h2>
+        @if (Model.HasPicture)
+        {
+            <img class="avatar" src="?handler=Picture" alt="Your profile picture" width="112" height="112" />
+        }
+        else
+        {
+            <div class="avatar avatar-placeholder" aria-hidden="true">@(string.IsNullOrEmpty(Model.Form.FirstName) ? "?" : Model.Form.FirstName[..1].ToUpperInvariant())</div>
+        }
+        <form method="post" asp-page-handler="Picture" enctype="multipart/form-data">
+            <div class="field">
+                <label for="picture">Choose an image (JPEG, PNG or WebP, up to 2 MB)</label>
+                <input id="picture" name="picture" type="file" accept="image/jpeg,image/png,image/webp" required />
+            </div>
+            <button type="submit">@(Model.HasPicture ? "Replace picture" : "Upload picture")</button>
+        </form>
+        @if (Model.HasPicture)
+        {
+            <form method="post" asp-page-handler="RemovePicture">
+                <button type="submit" class="danger">Remove picture</button>
+            </form>
+        }
+    </section>
     <p>Signed in as <strong>@Model.Email</strong> (your email cannot be changed here).</p>
     <form method="post">
         @await Html.PartialAsync("_ProfileFields", Model.Form)
