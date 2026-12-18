@@ -1,10 +1,28 @@
-# Campusly
+# Campusly  🎓
 
-Campus marketplace where students buy and sell used items. One ASP.NET Core Web API
-(`src/CampusMarketplace.Api`) and one ASP.NET Core Razor Pages client (`src/CampusMarketplace.Client`).
-See `CLAUDE.md` for the architecture and conventions, and
-[`docs/milestone-3-architecture-and-reflection.md`](docs/milestone-3-architecture-and-reflection.md) for the
-Milestone 3 architecture, how the work was divided, and the reflection on agents and review gates.
+A campus marketplace where students buy and sell used items like textbooks, furniture and electronics, and message each other to arrange the deal. No sharing personal numbers in group chats, no strangers from outside campus.
+
+## Why We Built This
+
+As students, we noticed how much gets wasted every semester. Textbooks sit on shelves after one course, furniture gets left behind at move-out, and other students end up paying full price for the same things. Selling on Facebook Marketplace or in group chats means dealing with strangers, sharing personal numbers and endless back-and-forth.
+
+We wanted one safe place where students can buy and sell from each other on campus. Every user signs in with a verified account, and buyers and sellers chat directly in the app to arrange the deal.
+
+## Features
+
+- **Listings:** post items with photos, price, condition and category
+- **Search and filters:** find items by keyword, category and price
+- **Messaging:** chat with a seller from any listing, with unread badges and pagination
+- **Profiles:** create and edit your profile, see a public seller summary on each listing
+- **Admin:** create, rename and retire categories
+- **Secure sign-in:** Keycloak with OpenID Connect (Authorization Code + PKCE)
+
+## Tech Stack
+
+- ASP.NET Core Web API (.NET 10) + Razor Pages client
+- Entity Framework Core + SQL Server
+- Keycloak (OpenID Connect, OAuth 2.0 scopes)
+- xUnit integration tests
 
 ## Run it locally
 
