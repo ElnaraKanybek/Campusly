@@ -1,4 +1,5 @@
 # Campusly  🎓
+🔗 **[Live Demo](https://client.mangowater-aa55252d.canadacentral.azurecontainerapps.io/)**
 
 A campus marketplace where students buy and sell used items like textbooks, furniture and electronics, and message each other to arrange the deal. No sharing personal numbers in group chats, no strangers from outside campus.
 
